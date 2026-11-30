@@ -1,0 +1,9 @@
+// node dio.js out.jpg scene.glb az el dist  : look at the diorama like the reference picture
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1376,height:768}});
+const N='/tmp/claude-0/node_modules/three/';await p.setContent(`<body style="margin:0"><canvas id=c width=1376 height=768></canvas>`);await p.addScriptTag({path:N+'build/three.min.js'});await p.addScriptTag({path:N+'examples/js/loaders/GLTFLoader.js'});
+const data=fs.readFileSync(process.argv[3]).toString('base64');const [az,el,dist]=process.argv.slice(4).map(Number);
+const info=await p.evaluate(async([t,az,el,dist])=>{const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.outputEncoding=THREE.sRGBEncoding;const s=new THREE.Scene();s.background=new THREE.Color('#e8d8c0');s.add(new THREE.HemisphereLight('#fff','#c96',1.0));const d=new THREE.DirectionalLight('#fff',.35);d.position.set(3,6,5);s.add(d);
+const bin=atob(t),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const g=await new Promise(res=>new THREE.GLTFLoader().parse(u.buffer,'',res));const o=g.scene;const bx=new THREE.Box3().setFromObject(o),sz=bx.getSize(new THREE.Vector3()),ce=bx.getCenter(new THREE.Vector3());o.position.sub(ce);s.add(o);
+const c=new THREE.PerspectiveCamera(24,1376/768,.01,100);const R=dist*Math.max(sz.x,sz.z);c.position.set(Math.sin(az)*Math.cos(el)*R,Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);c.lookAt(0,0,0);r.render(s,c);await new Promise(r=>setTimeout(r,800));r.render(s,c);return [sz.x,sz.y,sz.z]},[data,az,el,dist]);
+console.log(info);await p.screenshot({path:process.argv[2],type:'jpeg',quality:88});await b.close()})();
