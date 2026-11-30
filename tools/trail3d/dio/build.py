@@ -6,8 +6,8 @@ subprocess.check_call([sys.executable,'mk.py'],cwd=d)
 files={'kim':'kim.glb','a_walk':'a_walk.glb','a_run':'a_run.glb','a_all':'a_all.glb','sunja':'sunja.glb','rockA':'rockA.glb','cliff':'cliff.glb','a_idle':'a_idle.glb','s_anim':'s_anim.glb','hat':'prop_hat_bucket.glb','bag':'prop_backpack_brown.glb'}
 glb={k:base64.b64encode(open(os.path.join(M,f),'rb').read()).decode() for k,f in files.items()}
 js='\n'.join(rd(N+'examples/js/'+f).replace('</script','<\\/script') for f in ['loaders/GLTFLoader.js','environments/RoomEnvironment.js','shaders/CopyShader.js','shaders/BokehShader.js','shaders/GammaCorrectionShader.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/ShaderPass.js','postprocessing/BokehPass.js'])
-t=rd(M+'/trail.html').replace('%%THREE%%',rd(N+'build/three.min.js').replace('</script','<\\/script')).replace('%%LOADER%%',js).replace('%%GLB%%',json.dumps(glb)+';window.__TILES={forest:"dio1.glb",rest:"dio2.glb"}').replace('%%DUEL%%',json.dumps(sys.argv[2] if len(sys.argv)>2 else '')).replace('%%JS%%',rd(d+'/trail.js'))
+t=rd(M+'/trail.html').replace('%%THREE%%',rd(N+'build/three.min.js').replace('</script','<\\/script')).replace('%%LOADER%%',js).replace('%%GLB%%',json.dumps(glb)+';window.__TILES={forest:"dio1.glb",rest:"dio2.glb",low:"dio1_low.glb"}').replace('%%DUEL%%',json.dumps(sys.argv[2] if len(sys.argv)>2 else '')).replace('%%JS%%',rd(d+'/trail.js'))
 o=sys.argv[1];os.makedirs(o,exist_ok=True);open(o+'/trail-3d.html','w',encoding='utf-8').write(t)
-for f in ['dio1.glb','dio2.glb']:
+for f in ['dio1.glb','dio2.glb','dio1_low.glb']:
     if os.path.abspath(o)!=d: shutil.copy(d+'/'+f,o+'/'+f)
 print(o,len(t)//1024,'KB')
