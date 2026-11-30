@@ -1,0 +1,5 @@
+{"title":"2-5 내 도끼 찾기 · 2D 대결","encAlt":"연못에 도끼를 빠뜨린 나무꾼 아저씨가 발을 동동 구르는 장면","bubble":"아이고, 돌 대신 도끼를 던져 버렸네!<br>젊은 친구, 내 쇠도끼 좀 건져 줘!",
+"images":{"ENC":{"file":"enc1.webp"},"CUTL":{"file":"k2_fish.png"},"CUTR":{"file":"sn_shuffle.png"},"BG":{"file":"pond0.webp"},
+"K_IDLE":{"file":"kim_idle.png","pad":[400,640],"scale":0.7},"K_FISH":{"file":"k2_fish.png","pad":[400,640],"scale":0.7},"K_POINT":{"file":"k2_point.png","pad":[400,640],"scale":0.7},"K_WIN":{"file":"kim_cheer.png","pad":[400,640],"scale":0.7},
+"W_SHOCK":{"file":"wd_shock.png","pad":[380,650],"scale":0.7},"W_LAUGH":{"file":"wd_laugh.png","pad":[380,650],"scale":0.7},
+"S_OPEN":{"file":"sn_open.png","pad":[400,566],"scale":0.85},"S_SHUF":{"file":"sn_shuffle.png","pad":[400,566],"scale":0.85},"S_ANGRY":{"file":"sn_angry.png","pad":[400,566],"scale":0.85},"S_CLAP":{"file":"sn_clap.png","pad":[400,566],"scale":0.85}}}

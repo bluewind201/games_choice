@@ -17,7 +17,7 @@ const ICONS={
  spatula:SV('<rect x="18" y="4" width="28" height="30" rx="6"/><path d="M26 12 V26 M32 12 V26 M38 12 V26" fill="none"/><rect x="28" y="34" width="8" height="26" rx="4"/>'),
  bottle:SV('<rect x="24" y="4" width="16" height="8" rx="2"/><path d="M22 14 H42 L46 26 V56 Q46 60 42 60 H22 Q18 60 18 56 V26 Z"/><rect x="18" y="32" width="28" height="14" fill="#2a1608" stroke="none" opacity=".25"/>'),
  shoe:SV('<path d="M6 44 V28 Q6 22 14 22 H26 L34 32 Q52 34 58 44 V50 Q58 54 54 54 H10 Q6 54 6 50 Z"/><path d="M26 26 L32 22 M30 31 L36 27" fill="none"/><path d="M6 46 H58" fill="none"/>'),
- axe:SV('<rect x="29" y="6" width="7" height="54" rx="3.5" transform="rotate(20 32 32)"/><path d="M34 8 Q54 8 56 26 Q46 22 30 26 Z"/>'),
+ axe:SV('<rect x="29" y="6" width="7" height="54" rx="3.5" transform="rotate(20 32 32)"/><path d="M27 7 L44 3 Q63 12 60 38 Q47 30 29 29 Z"/>'),
  cloth:SV('<path d="M20 8 L32 14 L44 8 L58 22 L48 30 L46 26 V58 H18 V26 L16 30 L6 22 Z"/><path d="M26 11 Q32 20 38 11" fill="none"/>')
 };
 const COL={z:'#e5484d',x:'#f0a11a',c:'#1fa37a'},LBL={z:'Z',x:'X',c:'C'};
@@ -39,6 +39,7 @@ function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.cl
 function flash(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 function fx(text,x,y,color,burst=true){const g=$('game');const els=[];if(burst){const b=document.createElement('div');b.className='burst';b.style.left=x+'%';b.style.top=y+'%';g.appendChild(b);els.push(b)}const d=document.createElement('div');d.className='fx out';d.textContent=text;d.style.left=x+'%';d.style.top=y+'%';d.style.color=color||'#fff';g.appendChild(d);els.push(d);setTimeout(()=>els.forEach(e=>e.remove()),650)}
 function say(s,col){const c=$('count');c.textContent=s;c.style.color=col||'#ffe14d';c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+function talk(text,ms=1400,x=50,y=5){const d=document.createElement('div');d.className='talk';d.textContent=text;d.style.left=x+'%';d.style.top=y+'%';$('game').appendChild(d);setTimeout(()=>d.remove(),ms)}
 function bump(el,cls='act'){el.classList.remove('act','ouch','step');void el.offsetWidth;el.classList.add(cls)}
 const G=window.__g={state:'intro',score:0,hearts:3};
 let _timers=[],_raf=0,_last=0,_def=null;

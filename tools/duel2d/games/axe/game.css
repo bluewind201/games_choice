@@ -1,0 +1,26 @@
+#game #wd{left:-1%;height:40%;bottom:10%}#game #kim{left:9%;height:40%;bottom:5%}
+#game #san{left:50%;bottom:36%;height:58%;transform:translateX(-50%);display:none}
+#game #san.in{display:block;animation:rise .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes rise{0%{transform:translateX(-50%) translateY(60%) scale(.6);opacity:0}100%{transform:translateX(-50%)}}
+#game #san.act{animation:ssq .22s ease-out}@keyframes ssq{0%{transform:translateX(-50%) scale(1.12,.9)}100%{transform:translateX(-50%)}}
+#game #san.ouch{animation:sou .4s}@keyframes sou{20%{transform:translateX(-53%) rotate(-5deg)}60%{transform:translateX(-47%) rotate(4deg)}100%{transform:translateX(-50%)}}
+#depth{position:absolute;left:44%;top:14%;width:12%;height:62%;border:calc(var(--u)*.5) solid #2a1608;border-radius:calc(var(--u)*1.5);background:linear-gradient(#bfeaf5,#3d8fb5 30%,#1c4f78);overflow:hidden;z-index:3;display:none}
+#depth .ax{position:absolute;left:50%;width:62%;transform:translate(-50%,-50%) rotate(40deg)}#depth .ax svg{width:100%;display:block}#depth .ax svg g{fill:#8d8f96}
+#depth .zone{position:absolute;left:0;right:0;background:#3ddc8455;border-top:calc(var(--u)*.25) dashed #fff;border-bottom:calc(var(--u)*.25) dashed #fff;transform:translateY(-50%)}
+#depth .line{position:absolute;left:50%;top:0;width:calc(var(--u)*.3);background:#fff;transform:translateX(-50%)}
+#depth .hook{position:absolute;left:50%;width:26%;aspect-ratio:1;border:calc(var(--u)*.6) solid #ffe14d;border-top-color:transparent;border-left-color:transparent;border-radius:50%;transform:translate(-50%,-50%) rotate(45deg);filter:drop-shadow(0 0 calc(var(--u)*.2) #2a1608)}
+.slot{position:absolute;top:66%;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:3;transition:left var(--sw,.4s) ease-in-out;display:none}
+.slot.in{display:block}
+.slot .ax{position:absolute;inset:8%}.slot .ax svg{width:100%;height:100%;display:block;filter:drop-shadow(0 calc(var(--u)*.4) 0 #2a1608)}
+.slot.gold .ax svg g{fill:#ffd23f}.slot.silver .ax svg g{fill:#e6edf5}.slot.iron .ax svg g{fill:#5f636b}
+.slot .cov{position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 9%,#d6f3ff 10% 30%,#7cc7ea 70%,#4fa3cf);border:calc(var(--u)*.5) solid #2a1608;transform:scale(0);transition:transform .25s cubic-bezier(.2,1.5,.4,1)}
+.slot.covd .cov{transform:scale(1)}
+.slot.hop{animation:hop var(--sw,.4s) ease-in-out}
+@keyframes hop{50%{margin-top:-7%}}
+.slot.hop2{animation:hop2 var(--sw,.4s) ease-in-out}
+@keyframes hop2{50%{margin-top:5%}}
+.slot.pick{animation:pk .3s ease-out}@keyframes pk{0%{transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(-50%,-50%)}}
+#keys{z-index:3;height:calc(var(--u)*9)}
+#game.pickmode #keys .key{position:absolute;bottom:0;transform:translateX(-50%)}
+#game.pickmode #keys .key.hit{transform:translateX(-50%) translateY(calc(var(--u)*.7))}
+#game.pickmode #keys .key[data-k="z"]{left:28%}#game.pickmode #keys .key[data-k="x"]{left:50%}#game.pickmode #keys .key[data-k="c"]{left:72%}
