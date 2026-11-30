@@ -1,0 +1,5 @@
+{"title":"2-6 날개옷 찾기 · 2D 대결","encAlt":"계곡에서 선녀 언니가 바위 쪽을 가리키며 재촉하는 장면","bubble":"메아리가 저 바위 쪽에서 돌아왔어!<br>내 날개옷이 어느 바위 뒤에 있는지 잘 봐 줘!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"k2_point.png"},"CUTR":{"file":"fy_watch.png"},"BG":{"file":"rocks0.webp"},
+"K_IDLE":{"file":"kim_idle.png","pad":[400,640],"scale":0.8},"K_POINT":{"file":"k2_point.png","pad":[400,640],"scale":0.8},"K_WIN":{"file":"kim_cheer.png","pad":[400,640],"scale":0.8},
+"F_WATCH":{"file":"fy_watch.png","pad":[370,567],"scale":0.85},"F_LISTEN":{"file":"fy_listen.png","pad":[370,567],"scale":0.85},"F_JOY":{"file":"fy_joy.png","pad":[370,567],"scale":0.85},
+"DOTO":{"file":"doto_laugh.png","scale":0.8}}}
