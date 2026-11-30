@@ -1,0 +1,4 @@
+{"title":"들머리 튜토리얼 3종 · 2D 대결","encAlt":"들머리 매점 앞에서 덕만 씨가 생수를 높이 들고 약 올리는 장면","bubble":"생수 사려면 내 시험부터 통과해!<br>산은 준비된 사람만 올라가는 거야!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_idle.png"},"CUTR":{"file":"dm_smug.png"},"BG":{"file":"shop0.webp"},
+"K_IDLE":{"file":"kim_idle.png","pad":[400,640],"scale":0.8},"K_CROUCH":{"file":"kim_crouch.png","pad":[400,640],"scale":0.8},"K_POINT":{"file":"k2_point.png","pad":[400,640],"scale":0.8},"K_WIN":{"file":"kim_cheer.png","pad":[400,640],"scale":0.8},
+"D_SMUG":{"file":"dm_smug.png","pad":[370,652],"scale":0.8},"D_BOTTLE":{"file":"dm_bottle.png","pad":[370,652],"scale":0.8},"D_FLAG":{"file":"dm_flag.png","pad":[370,652],"scale":0.8},"D_SHOCK":{"file":"dm_shock.png","pad":[370,652],"scale":0.8}}}

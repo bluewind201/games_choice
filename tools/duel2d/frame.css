@@ -93,3 +93,4 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #info{white-space:nowrap}
 
 .talk{position:absolute;left:50%;top:5%;transform:translateX(-50%);background:#fff;color:#2a1608;font-weight:800;font-size:calc(var(--u)*2.8);padding:.5em 1em;border-radius:1.2em;border:calc(var(--u)*.4) solid #2a1608;white-space:nowrap;z-index:6;animation:pop .25s cubic-bezier(.2,1.6,.4,1)}
+#info:empty{display:none}
