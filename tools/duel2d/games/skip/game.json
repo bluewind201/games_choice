@@ -1,0 +1,4 @@
+{"title":"2-1 물수제비 · 2D 대결","encAlt":"계곡 연못가에서 나무꾼 아저씨가 납작한 돌을 들고 도전하는 장면","bubble":"젊은 친구, 물수제비 좀 뜨나?<br>세 번 던져서 많이 튀긴 사람이 이기는 거야!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"k2_throw.png"},"CUTR":{"file":"wd_proud.png"},"BG":{"file":"pond0.webp"},
+"K_IDLE":{"file":"kim_idle.png","pad":[400,640],"scale":0.8},"K_THROW":{"file":"k2_throw.png","pad":[400,640],"scale":0.8},"K_WIN":{"file":"kim_cheer.png","pad":[400,640],"scale":0.8},
+"W_PROUD":{"file":"wd_proud.png","pad":[380,650],"scale":0.8},"W_THROW":{"file":"wd_throw_r.png","pad":[380,650],"scale":0.8},"W_SHOCK":{"file":"wd_shock.png","pad":[380,650],"scale":0.8},"W_LAUGH":{"file":"wd_laugh.png","pad":[380,650],"scale":0.8}}}
