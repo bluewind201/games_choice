@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>%%TITLE%%</title>
+<style>%%FRAMECSS%%
+%%GAMECSS%%
+</style></head><body>
+<div id="wrap"><div id="stage">
+  <div id="intro" class="layer on"><img class="fill" src="%%ENC%%" alt="%%ENCALT%%"><div class="bub">%%BUBBLE%%</div><div class="hint" id="startBtn">스페이스 키 또는 여기를 눌러 대결 시작</div></div>
+  <div id="cut" class="layer"><div class="half l"><div class="rays"></div><img class="face" src="%%CUTL%%" alt=""></div><div class="half r"><div class="rays"></div><img class="face" src="%%CUTR%%" alt=""></div><div class="vs out">대결!</div></div>
+  <div id="card" class="layer"><div class="rays"></div><div class="t out" id="cardTitle"></div><div class="s out" id="cardHint"></div>
+    <div class="keys"><div class="key kZ" data-k="z"></div><div class="key kX" data-k="x"></div><div class="key kC" data-k="c"></div></div></div>
+  <div id="game" class="layer">
+%%GAMEHTML%%
+    <div id="hud"><span id="hearts">♥♥♥</span><span id="score">0점</span><span id="info"></span></div>
+    <div id="count" class="out"></div>
+    <div id="keys"><div class="key kZ" data-k="z"></div><div class="key kX" data-k="x"></div><div class="key kC" data-k="c"></div></div>
+    <div id="result" class="layer"><div id="stamp"></div><div id="rsum"></div><button id="again">한 판 더</button></div>
+  </div>
+  <div id="flash"></div>
+</div></div>
+<script>
+%%FRAMEJS%%
+%%GAMEJS%%
+</script></body></html>

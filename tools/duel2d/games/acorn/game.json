@@ -1,0 +1,3 @@
+{"title":"1-2 도토리 지키기 · 2D 대결","encAlt":"산길에서 다람쥐 도토가 길을 막는 장면","bubble":"이 길은 도토리 통행세를 내야 지나간다!<br>싫으면 네 도토리를 지켜 보시지!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_stomp.png"},"CUTR":{"file":"doto_smug.png"},"BG":{"file":"bg1.webp"},
+"D_SNEAK":{"file":"doto_sneak.png","pad":[340,392]},"D_SMUG":{"file":"doto_smug.png","pad":[340,392]},"D_OUCH":{"file":"doto_ouch.png","pad":[340,392]},"D_LAUGH":{"file":"doto_laugh.png","pad":[340,392]}}}
