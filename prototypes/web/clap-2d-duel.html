@@ -175,11 +175,12 @@ function press(k){const key=document.querySelector('#keys [data-k="'+k+'"]');if(
   let bi=-1,bd=1e9;G.beats.forEach((b,i)=>{if(!b.done){const d=Math.abs(t-b.t);if(d<bd){bd=d;bi=i}}});
   if(bi<0||bd>G.T/2)return;const b=G.beats[bi];
   if(b.k!==k)judge(bi,'miss');else judge(bi,bd<.09?'perfect':bd<.2?'good':'miss')}
-function finish(win){G.state='result';const s=$('stamp');s.textContent=win?'성공!':'실패...';s.style.color=win?'#e5484d':'#3b5bdb';$('rsum').textContent=G.score+'점 · 완벽 '+G.perfect+' · 좋아 '+G.good+' · 놓침 '+G.miss;
+const _hp=new URLSearchParams(location.hash.slice(1)),RUN=_hp.has('run')&&!!_hp.get('back');function _leave(){location.href=_hp.get('back')+'#st='+encodeURIComponent(_hp.get('st')||'')+'&res='+(G.win?'w':'l')+'&sc='+(G.score||0)}
+function finish(win){G.state='result';G.win=!!win;if(RUN)setTimeout(()=>{const b=document.getElementById('again');if(b)b.textContent='다음으로'},0);const s=$('stamp');s.textContent=win?'성공!':'실패...';s.style.color=win?'#e5484d':'#3b5bdb';$('rsum').textContent=G.score+'점 · 완벽 '+G.perfect+' · 좋아 '+G.good+' · 놓침 '+G.miss;
   $('turn').textContent='';$('count').textContent='';$('result').classList.add('on');shake();flash();if(win){snd.win();$('kim').src=IMG.kim.c;$('gran').src=IMG.gran.idle}else{snd.bad();$('gran').src=IMG.gran.c}}
-addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')start();else if(G.state==='result')again();return}if(k.length===1&&'zxc'.includes(k))press(k)});
+addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')start();else if(G.state==='result'){RUN?_leave():again()}return}if(k.length===1&&'zxc'.includes(k))press(k)});
 document.querySelectorAll('#keys .key').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();press(el.dataset.k)}));
 $('startBtn').addEventListener('click',start);
 function again(){timers.forEach(clearTimeout);timers=[];reset();runRound()}
-$('again').addEventListener('click',again);
+$('again').addEventListener('click',()=>RUN?_leave():again());
 </script></body></html>

@@ -42,6 +42,9 @@ function say(s,col){const c=$('count');c.textContent=s;c.style.color=col||'#ffe1
 function talk(text,ms=1400,x=50,y=5){const d=document.createElement('div');d.className='talk';d.textContent=text;d.style.left=x+'%';d.style.top=y+'%';$('game').appendChild(d);setTimeout(()=>d.remove(),ms)}
 function bump(el,cls='act'){el.classList.remove('act','ouch','step');void el.offsetWidth;el.classList.add(cls)}
 const G=window.__g={state:'intro',score:0,hearts:3};
+/* run mode: opened from the chained run page as game.html#run&back=<url>&st=<state>; the result goes back in the hash */
+const _hp=new URLSearchParams(location.hash.slice(1)),RUN=_hp.has('run')&&!!_hp.get('back');
+function _leave(){location.href=_hp.get('back')+'#st='+encodeURIComponent(_hp.get('st')||'')+'&res='+(G.win?'w':'l')+'&sc='+G.score}
 let _timers=[],_raf=0,_last=0,_def=null;
 const later=(f,ms)=>_timers.push(setTimeout(f,ms));
 function hud(info){$('hearts').textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(3-Math.max(0,G.hearts));$('score').textContent=G.score+'점';if(info!==undefined)$('info').textContent=info}
@@ -49,12 +52,12 @@ function keyEl(k){return document.querySelector('#keys [data-k="'+k+'"]')}
 function tapKey(k){const e=keyEl(k);if(e){e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),110)}}
 function countdown(words,done,step=550){G.state='count';words.forEach((s,i)=>later(()=>{say(s);i<words.length-1?snd.tick():snd.ok()},i*step));later(()=>{$('count').textContent='';done()},words.length*step+100)}
 function play(loopFn){G.state='play';_last=performance.now();cancelAnimationFrame(_raf);const f=()=>{if(G.state!=='play')return;const now=performance.now(),dt=Math.min(.05,(now-_last)/1000);_last=now;Music.tick();loopFn(dt,now);if(G.state==='play')_raf=requestAnimationFrame(f)};_raf=requestAnimationFrame(f)}
-function finish(win,summary,winText,loseText){if(G.state==='result')return;G.state='result';Music.stop();cancelAnimationFrame(_raf);$('count').textContent='';const s=$('stamp');s.textContent=win?(winText||'성공!'):(loseText||'실패...');s.style.color=win?'#e5484d':'#3b5bdb';$('rsum').textContent=summary;hud();$('result').classList.add('on');shake();flash();win?snd.win():snd.bad()}
+function finish(win,summary,winText,loseText){if(G.state==='result')return;G.state='result';G.win=!!win;if(RUN)$('again').textContent='다음으로';Music.stop();cancelAnimationFrame(_raf);$('count').textContent='';const s=$('stamp');s.textContent=win?(winText||'성공!'):(loseText||'실패...');s.style.color=win?'#e5484d':'#3b5bdb';$('rsum').textContent=summary;hud();$('result').classList.add('on');shake();flash();win?snd.win():snd.bad()}
 function _begin(){_timers.forEach(clearTimeout);_timers=[];G.score=0;G.hearts=3;$('result').classList.remove('on');$('count').textContent='';hud('');_def.begin()}
 function _start(){if(G.state!=='intro')return;G.state='cut';initAudio();flash();show('cut');const c=$('cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go');snd.slam();later(()=>{snd.slam();shake()},450);later(()=>{flash();show('card');snd.ok()},1500);later(()=>{flash();show('game');_begin()},_def.cardMs||4000)}
 function Duel(def){_def=def;$('cardTitle').textContent=def.title;$('cardHint').textContent=def.hint;
   ['z','x','c'].forEach(k=>{const kd=def.keys[k],ce=document.querySelector('#card [data-k="'+k+'"]'),ge=keyEl(k);if(!kd){ce.style.display='none';ge.classList.add('off');ge.innerHTML='<small>'+LBL[k]+'</small>';return}ce.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+' · '+kd.label+'</small>';ge.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+'</small>'});
-  addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')_start();else if(G.state==='result')_begin();return}if(k.length!==1||!'zxc'.includes(k))return;if(G.state==='intro'){_start();return}if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});
+  addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')_start();else if(G.state==='result'){RUN?_leave():_begin()}return}if(k.length!==1||!'zxc'.includes(k))return;if(G.state==='intro'){_start();return}if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});
   addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k.length===1&&'zxc'.includes(k)&&def.up)def.up(k)});
   document.querySelectorAll('#keys .key').forEach(el=>{const k=el.dataset.k;el.addEventListener('pointerdown',e=>{e.preventDefault();if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});const u=()=>{if(def.up)def.up(k)};el.addEventListener('pointerup',u);el.addEventListener('pointerleave',u)});
-  $('startBtn').addEventListener('click',_start);$('again').addEventListener('click',_begin)}
+  $('startBtn').addEventListener('click',_start);$('again').addEventListener('click',()=>RUN?_leave():_begin())}
