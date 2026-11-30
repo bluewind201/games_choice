@@ -1,0 +1,14 @@
+// node top.js out.jpg model.glb : top-down orthographic + side view with a 10x10 grid over the bounding box, prints bbox
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1400,height:700}});
+const N='/tmp/claude-0/node_modules/three/';await p.setContent(`<body style="margin:0"><canvas id=c width=1400 height=700></canvas>`);await p.addScriptTag({path:N+'build/three.min.js'});await p.addScriptTag({path:N+'examples/js/loaders/GLTFLoader.js'});
+const data=fs.readFileSync(process.argv[3]).toString('base64');
+const info=await p.evaluate(async t=>{const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.outputEncoding=THREE.sRGBEncoding;r.setScissorTest(true);const s=new THREE.Scene();s.background=new THREE.Color('#fff');s.add(new THREE.HemisphereLight('#fff','#ccc',1.1));
+const bin=atob(t),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const g=await new Promise(res=>new THREE.GLTFLoader().parse(u.buffer,'',res));const o=g.scene;s.add(o);const bx=new THREE.Box3().setFromObject(o),sz=bx.getSize(new THREE.Vector3()),ce=bx.getCenter(new THREE.Vector3());
+const gr=new THREE.Group();for(let i=0;i<=10;i++){const m=new THREE.LineBasicMaterial({color:i%5?0x0044ff:0xff0000});const a=bx.min.x+sz.x*i/10,c=bx.min.z+sz.z*i/10,y=bx.max.y+.01;gr.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a,y,bx.min.z),new THREE.Vector3(a,y,bx.max.z)]),m));gr.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(bx.min.x,y,c),new THREE.Vector3(bx.max.x,y,c)]),m))}s.add(gr);
+const h=Math.max(sz.x,sz.z)*.55;const c=new THREE.OrthographicCamera(-h,h,h,-h,.01,100);c.position.set(ce.x,bx.max.y+5,ce.z);c.up.set(0,0,-1);c.lookAt(ce.x,0,ce.z);r.setViewport(0,0,700,700);r.setScissor(0,0,700,700);r.render(s,c);await new Promise(r=>setTimeout(r,800));r.render(s,c);
+const c2=new THREE.OrthographicCamera(-h,h,h,-h,.01,100);c2.position.set(ce.x,ce.y,bx.max.z+5);c2.lookAt(ce.x,ce.y,ce.z);gr.visible=false;r.setViewport(700,0,700,700);r.setScissor(700,0,700,700);r.render(s,c2);
+// ground level: mode of top-surface heights
+const rc=new THREE.Raycaster(),hs={};for(let i=0;i<40;i++)for(let j=0;j<40;j++){rc.set(new THREE.Vector3(bx.min.x+sz.x*(i+.5)/40,bx.max.y+1,bx.min.z+sz.z*(j+.5)/40),new THREE.Vector3(0,-1,0));const hit=rc.intersectObject(o,true)[0];if(hit){const k=Math.round((hit.point.y-bx.min.y)/sz.y*50);hs[k]=(hs[k]||0)+1}}
+return {min:bx.min.toArray(),size:sz.toArray(),hist:hs}},data);
+console.log(JSON.stringify(info));await p.screenshot({path:process.argv[2],type:'jpeg',quality:85});await b.close()})();
