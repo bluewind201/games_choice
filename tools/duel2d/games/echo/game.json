@@ -1,0 +1,4 @@
+{"title":"2-2 계곡 메아리 · 2D 대결","encAlt":"계곡 바위 위에서 선녀 언니가 시계를 보며 발을 구르는 장면","bubble":"날개옷이 없어졌어! 막차 놓치면 지각이야!<br>메아리로 같이 불러서 찾아 줘!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"k2_sing.png"},"CUTR":{"file":"fy_sing.png"},"BG":{"file":"rocks0.webp"},
+"K_IDLE":{"file":"kim_idle.png","pad":[400,640],"scale":0.8},"K_SING":{"file":"k2_sing.png","pad":[400,640],"scale":0.8},"K_WIN":{"file":"kim_cheer.png","pad":[400,640],"scale":0.8},
+"F_SING":{"file":"fy_sing.png","pad":[370,567],"scale":0.85},"F_WATCH":{"file":"fy_watch.png","pad":[370,567],"scale":0.85},"F_LISTEN":{"file":"fy_listen.png","pad":[370,567],"scale":0.85},"F_JOY":{"file":"fy_joy.png","pad":[370,567],"scale":0.85}}}

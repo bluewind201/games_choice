@@ -1,0 +1,12 @@
+#game #kim{left:3%;height:52%;bottom:2%}#game #fy{right:3%;height:50%;bottom:2%}
+#game .who.dim{filter:brightness(.8) saturate(.85)}
+#turn{left:30%!important;right:0!important;top:3.5%!important;font-size:calc(var(--u)*3.6)!important}
+#track{top:13%!important}
+.cell.hide small{opacity:0}.cell.hide svg{opacity:0}
+.cell.hide:after{content:"?";position:absolute;color:#fff7e6;font-size:calc(var(--u)*3.4)}
+.cell{position:relative}
+.note{position:absolute;width:5%;z-index:4;pointer-events:none;animation:nfly .9s ease-out forwards}
+.note svg{width:100%;display:block;filter:drop-shadow(0 calc(var(--u)*.3) 0 #2a1608)}
+@keyframes nfly{0%{transform:translate(-50%,-50%) scale(.5);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),-420%) scale(1.5);opacity:0}}
+.echo{position:absolute;left:50%;top:36%;width:10%;aspect-ratio:1;border:calc(var(--u)*.5) solid #fff;border-radius:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;animation:ech .7s ease-out forwards}
+@keyframes ech{0%{transform:translate(-50%,-50%) scale(.2);opacity:.9}100%{transform:translate(-50%,-50%) scale(2.4);opacity:0}}
