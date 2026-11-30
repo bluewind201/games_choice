@@ -14,7 +14,7 @@ function nextPick(){[0,1,2].forEach(i=>{$('l'+i).classList.remove('on');$('h'+i)
 function s3(){stg=3;G.stage=3;$('stageT').textContent='3/3';$('game').classList.remove('pick');[0,1,2].forEach(i=>{$('l'+i).classList.remove('on');$('h'+i).className='shelf'});setKeys({x:'cheer'});$('kim').src=KP.idle;$('dm').src=DP.smug;
   title('출발 신호!','"출발!"이 나올 때만 X를 눌러라',()=>{sig=0;nextSig()})}
 function word(s,col){const w=$('word');w.textContent=s;w.style.color=col||'#fff';w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop')}
-function nextSig(){if(sig>=NSIG){$('word').textContent='';$('kim').src=KP.win;$('dm').src=DP.shock;setPhase('wait');finale({type:'single',key:'x',title:'마지막은 연타 결판!',sub:'X를 마구 연타해서 덕만 씨를 밀어내라!',icon:'cheer',rival:.125,win:'밀어냈다!'},()=>'시험 3종과 연타 결판 통과 · '+G.score+'점','통과!','탈락...');return}
+function nextSig(){if(sig>=NSIG){$('word').textContent='';$('kim').src=KP.win;$('dm').src=DP.shock;setPhase('wait');finish(true,'시험 3종 통과 · '+G.score+'점','통과!');return}
   setPhase('wait');$('dm').src=DP.smug;word('');later(()=>{if(G.state!=='play')return;const fake=Math.random()<.55&&G.fakeRun<2;
     if(fake){G.fakeRun++;word('출…');snd.tick();later(()=>{if(G.state!=='play')return;word(FAKES[Math.floor(Math.random()*FAKES.length)],'#9bd0ff');$('dm').src=DP.smug;bump($('dm'));tone(300,.15,'square',.1);go=false;goT=.9;setPhase('sig')},500)}
     else{G.fakeRun=0;word('출…');snd.tick();later(()=>{if(G.state!=='play')return;word('출발!','#ffe14d');$('dm').src=DP.flag;bump($('dm'));snd.warn();go=true;goT=Math.max(.42,.75-sig*.07);setPhase('sig')},500)}},600+Math.random()*900)}

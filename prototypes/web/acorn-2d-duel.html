@@ -271,7 +271,7 @@ function loop(dt){const w=WAVES[wave];wt+=dt;
     if(L.t>=L.dur){if(L.fake){duck(i,0)}else{stolen++;G.hearts--;setPose(i,'laugh');$('d'+i).classList.add('grab');fx('도둑이야!',LX[i],40,'#ff6b6b');shake();snd.bad();hud();duck(i,550);if(G.hearts<=0){later(()=>finish(false,'도토리를 '+stolen+'번 털렸어요 · '+G.score+'점',null,'털렸다...'),500);G.state='ending'}}}});
   if(G.state!=='play')return;
   if(wt>=w.len){if(lanes.some(L=>L.st!=='idle'))return;
-    if(wave===WAVES.length-1){finale({type:'switch',title:'도토리 줄다리기!',sub:'불 켜진 바구니를 따라가며 연타!',icon:'hand',rival:.14,win:'뺏었다!'},()=>'도토리 '+saved+'번 지킴 · '+G.score+'점','지켰다!','털렸다...');return}
+    if(wave===WAVES.length-1){finish(true,'도토리 '+saved+'번 지킴 · '+G.score+'점','지켰다!');return}
     wave++;G.wave=wave;wt=0;spawnT=1.1;hud((wave+1)+'단계');talk(MSG[wave],1300);snd.warn();if(G.hearts<3){G.hearts++;hud()}Music.T=[.44,.4,.37,.34,.31][wave];return}
   spawnT-=dt;if(spawnT<=0){const free=[0,1,2].filter(i=>lanes[i].st==='idle');if(free.length){const a=free.splice(Math.floor(Math.random()*free.length),1)[0];spawn(a,w);if(free.length&&Math.random()<w.dbl){const b=free[Math.floor(Math.random()*free.length)];later(()=>{if(G.state==='play'&&lanes[b].st==='idle')spawn(b,w)},180)}}spawnT=w.gap*(.8+Math.random()*.4)}
 }

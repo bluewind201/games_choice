@@ -14,7 +14,7 @@ function loop(dt){const w=WAVES[wave];wt+=dt;
     if(L.p>=BURN){burnt++;G.hearts--;hud();fx('탔다!',PX[i],PY[i]-12,'#ff6b6b',false);const s=document.createElement('div');s.className='smoke';s.style.left=PX[i]+'%';s.style.top=PY[i]+'%';$('game').appendChild(s);setTimeout(()=>s.remove(),800);snd.bad();shake();bs('angry','ouch');clear(i,'burnt',500);
       if(G.hearts<=0){G.state='ending';later(()=>finish(false,'파전 '+served+'장 · 태운 것 '+burnt+'장 · '+G.score+'점',null,'탔다...'),600)}}});
   if(G.state!=='play')return;
-  if(wt>=w.len){if(lanes.some(L=>L.st!=='empty'))return;if(wave===WAVES.length-1){bs('thumb','act');finale({type:'roll',title:'파전 탑 쌓기!',sub:'Z → X → C 순서로 연타해서 접시에 쌓아라!',icon:'spatula',rival:.15,win:'다 쌓았다!'},()=>'파전 '+served+'장 완성 · '+G.score+'점','맛있다!','탔다...');return}
+  if(wt>=w.len){if(lanes.some(L=>L.st!=='empty'))return;if(wave===WAVES.length-1){bs('thumb','act');finish(true,'파전 '+served+'장 완성 · '+G.score+'점','맛있다!');return}
     wave++;wt=0;spawnT=1;hud((wave+1)+'단계');talk(MSG[wave],1100);snd.warn();if(G.hearts<3){G.hearts++;hud()}Music.T=[.46,.42,.38,.35,.32][wave];return}
   spawnT-=dt;if(spawnT<=0){const free=[0,1,2].filter(i=>lanes[i].st==='empty'),busy=lanes.filter(L=>L.st==='cook').length;if(free.length&&busy<w.max)start(free[Math.floor(Math.random()*free.length)],w);spawnT=w.gap*(.8+Math.random()*.4)}}
 function down(k){if(G.state!=='play')return;const i=KEYS.indexOf(k),L=lanes[i];if(L.st!=='cook'){snd.step();return}

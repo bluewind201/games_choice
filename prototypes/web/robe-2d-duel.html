@@ -264,7 +264,7 @@ function begin(){rd=0;found=0;ans=-1;$('found').textContent='날개옷 0/'+NEED;
   countdown(['준비','찾아라!'],()=>{Music.start(.46,{bass:[131,131,196,131,175,175,196,165],tune:[523,0,0,659,0,523,0,0,587,0,0,698,0,587,0,0]});play(()=>{});round()})}
 function down(k){if(G.state!=='play'||phase!=='pick')return;const i=KEYS.indexOf(k);setPhase('wait');
   if(i===ans){found++;G.score+=300+rd*100;hud();$('found').textContent='날개옷 '+found+'/'+NEED;pop(i,ROBE,0);later(()=>$('p'+i).classList.add('fly'),450);fx('찾았다!',RX[i],40,'#ffe14d');snd.great();$('fy').src=FP.joy;bump($('fy'));$('kim').src=KP.win;bump($('kim'));
-    later(()=>{rd++;if(found>=NEED)finale({type:'alt',title:'날개옷 줄다리기!',sub:'Z와 C를 번갈아 연타해서 도토에게서 뺏어라!',icon:'cloth',rival:.15,rimg:DOTO,win:'뺏었다!'},()=>'날개옷 '+NEED+'벌 찾음 · '+G.score+'점','막차 탑승!','지각이다...');else round()},1500)}
+    later(()=>{rd++;if(found>=NEED)finish(true,'날개옷 '+NEED+'벌 찾음 · '+G.score+'점','막차 탑승!');else round()},1500)}
   else{G.hearts--;hud();pop(i,DIMG,900);pop(ans,ROBE,900);fx('여긴 내 집이야!',RX[i],36,'#ff6b6b',false);snd.bad();shake();$('fy').src=FP.watch;bump($('fy'),'ouch');$('kim').src=KP.idle;
     later(()=>{if(G.hearts<=0)finish(false,'찾은 날개옷 '+found+'벌 · '+G.score+'점',null,'지각이다...');else{rd++;round()}},1500)}}
 Duel({title:'날개옷 찾기',hint:'날개옷이 마지막으로 숨은 바위를 골라라!',keys:{z:{icon:'cloth',label:'왼쪽 바위'},x:{icon:'cloth',label:'가운데 바위'},c:{icon:'cloth',label:'오른쪽 바위'}},begin,down});

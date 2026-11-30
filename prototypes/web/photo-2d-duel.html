@@ -279,7 +279,7 @@ function loop(dt){if(busy)return;const s=SHOTS[shot];pt+=dt;tleft-=dt;$('barI').
 function freeze(){busy=true;$('game').classList.add('frozen');flash();snd.shutter();$('photo').classList.add('on')}
 function next(ok){later(()=>{if(G.state!=='play')return;if(G.hearts<=0){mk('palm');finish(false,'건진 사진 '+good+'장 · '+G.score+'점',null,'망했다...');return}
     if(ok)shot++;if(ok&&shot===4){$('game').classList.remove('frozen');$('photo').classList.remove('on');mash({type:'single',key:'x',title:'회원들이 흩어졌다!',sub:'X를 연타해서 호루라기로 불러 모아라!',icon:'cheer',start:.45,rival:.135,time:6,win:'다 모였다!',lose:'안 모인다!'},win=>{if(!win){G.hearts--;hud();if(G.hearts<=0){mk('palm');finish(false,'건진 사진 '+good+'장 · '+G.score+'점',null,'망했다...');return}}setup();play(loop)});return}
-    if(shot>=SHOTS.length){$('game').classList.remove('frozen');$('photo').classList.remove('on');finale({type:'alt',title:'단체 점프샷!',sub:'Z와 C를 번갈아 연타해서 모두 뛰게 하라!',icon:'cheer',rival:.14,win:'점프!'},()=>'사진 '+good+'장 성공 · '+G.score+'점','찰칵 성공!','망했다...');return}setup()},1100)}
+    if(shot>=SHOTS.length){$('game').classList.remove('frozen');$('photo').classList.remove('on');finish(true,'사진 '+good+'장 성공 · '+G.score+'점','찰칵 성공!');return}setup()},1100)}
 function miss(msg){busy=true;G.hearts--;hud();mk('whistle');bump($('mk'),'ouch');fx(msg,50,24,'#ff6b6b',false);snd.bad();shake();next(false)}
 function down(k){if(G.state!=='play'||busy||k!=='x')return;const ok=allOpen();freeze();
   if(ok){const quick=phase==='win'&&pt<SHOTS[shot].win*.5;good++;G.score+=(quick?300:200)+Math.round(tleft*10);hud();mk('joy');bump($('mk'));later(()=>{fx(quick?'완벽한 한 장!':'찰칵!',50,30,'#ffe14d');quick?snd.great():snd.ok()},120);next(true)}

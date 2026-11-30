@@ -163,7 +163,7 @@ function loop(){const t=now();
     cells.forEach((c,i)=>c.classList.toggle('now',i===cur));
     if(G.hearts<=0){G.state='end';evs=[];if(master&&ac){master.gain.setTargetAtTime(0,ac.currentTime,.05);later(()=>{master.gain.cancelScheduledValues(0);master.disconnect();master=null;initAudio();finish(false)},500)}else later(()=>finish(false),500);return}
     if(t>=G.endAt){cells.forEach(c=>c.classList.remove('now'));
-      if(G.round<NR-1){G.round++;flash();runRound();return}ovation();return}}
+      if(G.round<NR-1){G.round++;flash();runRound();return}G.state='end';later(()=>finish(true),200);return}}
   raf=requestAnimationFrame(loop)}
 function judge(i,res){const b=G.beats[i],cell=$('track').children[i];b.done=true;cell.classList.remove('hide');
   if(res==='miss'){G.miss++;G.hearts--;G.combo=0;cell.classList.add('bad');pose('kim','idle','ouch');snd.bad();fx('놓침',28,40,'#bbb');shake()}
