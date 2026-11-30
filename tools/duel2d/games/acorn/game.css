@@ -17,3 +17,6 @@
 #keys{height:calc(var(--u)*9)}
 #keys .key[data-k="z"]{left:22.8%}#keys .key[data-k="x"]{left:50%}#keys .key[data-k="c"]{left:77%}
 #hud,#count,#result{z-index:6}#result{z-index:10}
+
+.doto.big{filter:drop-shadow(0 0 calc(var(--u)*1.2) #ffd21f) saturate(1.4)}
+.doto.big.up{transform:translate(-50%,-10%) scale(1.28)}

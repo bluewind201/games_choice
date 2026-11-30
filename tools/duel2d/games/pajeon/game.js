@@ -1,7 +1,7 @@
 /* 2-3 파전 뒤집기: 불판 세 칸의 파전이 노릇해진 순간(초록 테) 그 칸 키로 뒤집는다. 너무 빠르면 덜 익고, 늦으면 탄다. */
 const BP={hips:'%%B_HIPS%%',spat:'%%B_SPAT%%',angry:'%%B_ANGRY%%',thumb:'%%B_THUMB%%'};
 const KEYS=['z','x','c'],PX=[30,49,67],PY=[77,71,65],G0=.72,G1=1.0,BURN=1.32;
-const WAVES=[{len:10,cook:2.5,gap:1.3,max:1},{len:11,cook:2.0,gap:.9,max:2},{len:12,cook:1.55,gap:.6,max:3}];
+const WAVES=[{len:10,cook:2.1,gap:1.0,max:2},{len:11,cook:1.8,gap:.75,max:2},{len:12,cook:1.5,gap:.55,max:3},{len:12,cook:1.3,gap:.45,max:3},{len:13,cook:1.15,gap:.38,max:3}],MSG=['','더 센 불이다!','세 장 한꺼번에!','손님이 몰려온다!','마지막 주문이다!'];
 let lanes,wave,wt,spawnT,served,burnt;
 function bs(p,cls){const e=$('bs');e.src=BP[p];if(cls)bump(e,cls)}
 function start(i,w){const L=lanes[i];L.st='cook';L.p=0;L.dur=w.cook*(.85+Math.random()*.3);const e=$('j'+i);e.className='pj in';snd.sizzle()}
@@ -14,8 +14,8 @@ function loop(dt){const w=WAVES[wave];wt+=dt;
     if(L.p>=BURN){burnt++;G.hearts--;hud();fx('탔다!',PX[i],PY[i]-12,'#ff6b6b',false);const s=document.createElement('div');s.className='smoke';s.style.left=PX[i]+'%';s.style.top=PY[i]+'%';$('game').appendChild(s);setTimeout(()=>s.remove(),800);snd.bad();shake();bs('angry','ouch');clear(i,'burnt',500);
       if(G.hearts<=0){G.state='ending';later(()=>finish(false,'파전 '+served+'장 · 태운 것 '+burnt+'장 · '+G.score+'점',null,'탔다...'),600)}}});
   if(G.state!=='play')return;
-  if(wt>=w.len){if(lanes.some(L=>L.st!=='empty'))return;if(wave===WAVES.length-1){bs('thumb','act');finish(true,'파전 '+served+'장 완성 · '+G.score+'점','맛있다!');return}
-    wave++;wt=0;spawnT=1;hud((wave+1)+'단계');talk(wave===1?'이번엔 두 장씩!':'세 장 한꺼번에!',1000);snd.warn();Music.T=wave===1?.42:.38;return}
+  if(wt>=w.len){if(lanes.some(L=>L.st!=='empty'))return;if(wave===WAVES.length-1){bs('thumb','act');finale({type:'roll',title:'파전 탑 쌓기!',sub:'Z → X → C 순서로 연타해서 접시에 쌓아라!',icon:'spatula',rival:.15,win:'다 쌓았다!'},()=>'파전 '+served+'장 완성 · '+G.score+'점','맛있다!','탔다...');return}
+    wave++;wt=0;spawnT=1;hud((wave+1)+'단계');talk(MSG[wave],1100);snd.warn();if(G.hearts<3){G.hearts++;hud()}Music.T=[.46,.42,.38,.35,.32][wave];return}
   spawnT-=dt;if(spawnT<=0){const free=[0,1,2].filter(i=>lanes[i].st==='empty'),busy=lanes.filter(L=>L.st==='cook').length;if(free.length&&busy<w.max)start(free[Math.floor(Math.random()*free.length)],w);spawnT=w.gap*(.8+Math.random()*.4)}}
 function down(k){if(G.state!=='play')return;const i=KEYS.indexOf(k),L=lanes[i];if(L.st!=='cook'){snd.step();return}
   if(L.p<G0){fx('덜 익었어!',PX[i],PY[i]-12,'#fff',false);snd.wrong();bs('hips');clear(i,'toss',400)}

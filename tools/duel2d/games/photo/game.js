@@ -1,8 +1,8 @@
 /* 1-3 단체 사진 타이밍: 모두 눈 뜬 순간에 X로 셔터. 사진 5장. */
 const MO=['%%M0O%%','%%M1O%%','%%M2O%%','%%M3O%%'],MS=['%%M0S%%','%%M1S%%','%%M2S%%','%%M3S%%'];
 const MK={worry:'%%K_WORRY%%',whistle:'%%K_WHISTLE%%',joy:'%%K_JOY%%',palm:'%%K_PALM%%'};
-const SHOTS=[{n:3,win:1.0,chaos:[1.2,2.0],blink:.5},{n:3,win:.8,chaos:[1.3,2.4],blink:.42},{n:4,win:.75,chaos:[1.4,2.6],blink:.38},{n:4,win:.6,chaos:[1.5,3.0],blink:.32},{n:4,win:.46,chaos:[1.6,3.2],blink:.27}];
-const POS={3:[34,52,70],4:[28,44,60,76]},LIMIT=10;
+const SHOTS=[{n:3,win:.75,chaos:[1.2,2.0],blink:.42},{n:3,win:.62,chaos:[1.3,2.4],blink:.36},{n:4,win:.58,chaos:[1.4,2.6],blink:.33},{n:4,win:.5,chaos:[1.5,3.0],blink:.29},{n:4,win:.45,chaos:[1.6,3.2],blink:.26},{n:4,win:.41,chaos:[1.6,3.4],blink:.23},{n:4,win:.38,chaos:[1.8,3.6],blink:.2}];
+const POS={3:[34,52,70],4:[28,44,60,76]},LIMIT=9;
 let mem,shot,phase,pt,pdur,tleft,good,busy;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function mk(p){$('mk').src=MK[p]}
@@ -23,7 +23,8 @@ function loop(dt){if(busy)return;const s=SHOTS[shot];pt+=dt;tleft-=dt;$('barI').
   G.allOpen=allOpen();G.winT=phase==='win'?pt:-1}
 function freeze(){busy=true;$('game').classList.add('frozen');flash();snd.shutter();$('photo').classList.add('on')}
 function next(ok){later(()=>{if(G.state!=='play')return;if(G.hearts<=0){mk('palm');finish(false,'건진 사진 '+good+'장 · '+G.score+'점',null,'망했다...');return}
-    if(ok)shot++;if(shot>=SHOTS.length){finish(true,'사진 '+good+'장 성공 · '+G.score+'점','찰칵 성공!');return}setup()},1100)}
+    if(ok)shot++;if(ok&&shot===4){$('game').classList.remove('frozen');$('photo').classList.remove('on');mash({type:'single',key:'x',title:'회원들이 흩어졌다!',sub:'X를 연타해서 호루라기로 불러 모아라!',icon:'cheer',start:.45,rival:.135,time:6,win:'다 모였다!',lose:'안 모인다!'},win=>{if(!win){G.hearts--;hud();if(G.hearts<=0){mk('palm');finish(false,'건진 사진 '+good+'장 · '+G.score+'점',null,'망했다...');return}}setup();play(loop)});return}
+    if(shot>=SHOTS.length){$('game').classList.remove('frozen');$('photo').classList.remove('on');finale({type:'alt',title:'단체 점프샷!',sub:'Z와 C를 번갈아 연타해서 모두 뛰게 하라!',icon:'cheer',rival:.14,win:'점프!'},()=>'사진 '+good+'장 성공 · '+G.score+'점','찰칵 성공!','망했다...');return}setup()},1100)}
 function miss(msg){busy=true;G.hearts--;hud();mk('whistle');bump($('mk'),'ouch');fx(msg,50,24,'#ff6b6b',false);snd.bad();shake();next(false)}
 function down(k){if(G.state!=='play'||busy||k!=='x')return;const ok=allOpen();freeze();
   if(ok){const quick=phase==='win'&&pt<SHOTS[shot].win*.5;good++;G.score+=(quick?300:200)+Math.round(tleft*10);hud();mk('joy');bump($('mk'));later(()=>{fx(quick?'완벽한 한 장!':'찰칵!',50,30,'#ffe14d');quick?snd.great():snd.ok()},120);next(true)}

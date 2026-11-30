@@ -94,3 +94,21 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 
 .talk{position:absolute;left:50%;top:5%;transform:translateX(-50%);background:#fff;color:#2a1608;font-weight:800;font-size:calc(var(--u)*2.8);padding:.5em 1em;border-radius:1.2em;border:calc(var(--u)*.4) solid #2a1608;white-space:nowrap;z-index:6;animation:pop .25s cubic-bezier(.2,1.6,.4,1)}
 #info:empty{display:none}
+
+/* mash showdown */
+#mash{position:absolute;inset:0;z-index:8;display:none;pointer-events:none;overflow:hidden;background:#1a0f08cc}
+#mash.on{display:block;animation:mashin .25s ease-out}
+@keyframes mashin{0%{transform:scale(1.4);opacity:0}100%{transform:none;opacity:1}}
+#mash .rays{position:absolute;inset:-60%;background:repeating-conic-gradient(#ffcf3a33 0 8deg,#0000 8deg 16deg);animation:spin 5s linear infinite}
+#mashT{position:absolute;left:0;right:0;top:5%;text-align:center;font-size:calc(var(--u)*8);color:#ffe14d;white-space:nowrap}
+#mashS{-webkit-text-stroke-width:calc(var(--u)*.4);position:absolute;left:0;right:0;top:21%;text-align:center;font-size:calc(var(--u)*3.4);color:#fff}
+#mashBar{position:absolute;left:24%;right:24%;top:42%;height:10%;background:#3b5bdb;border:calc(var(--u)*.6) solid #2a1608;border-radius:99em;overflow:hidden}
+#mashBar i{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(#ff7a5c,#e5484d);border-right:calc(var(--u)*.6) solid #2a1608}
+#mashBar b{position:absolute;left:50%;top:0;bottom:0;width:calc(var(--u)*.4);background:#fff8;transform:translateX(-50%)}
+#mashL,#mashR{position:absolute;top:30%;height:36%;transform-origin:50% 100%}
+#mashL{left:10%}#mashR{right:10%}
+#mashL.act{animation:squash .12s ease-out}#mashL.ouch,#mashR.ouch{animation:ouch .4s}
+#mashN{position:absolute;left:0;right:0;top:55%;text-align:center;font-size:calc(var(--u)*5);color:#fff}
+#game.mashing #keys{z-index:9}
+#game.mashing #keys .key.hint{animation:mk .16s ease-in-out infinite alternate}
+@keyframes mk{to{filter:brightness(1.7)}}

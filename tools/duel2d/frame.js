@@ -53,11 +53,39 @@ function tapKey(k){const e=keyEl(k);if(e){e.classList.add('hit');setTimeout(()=>
 function countdown(words,done,step=550){G.state='count';words.forEach((s,i)=>later(()=>{say(s);i<words.length-1?snd.tick():snd.ok()},i*step));later(()=>{$('count').textContent='';done()},words.length*step+100)}
 function play(loopFn){G.state='play';_last=performance.now();cancelAnimationFrame(_raf);const f=()=>{if(G.state!=='play')return;const now=performance.now(),dt=Math.min(.05,(now-_last)/1000);_last=now;Music.tick();loopFn(dt,now);if(G.state==='play')_raf=requestAnimationFrame(f)};_raf=requestAnimationFrame(f)}
 function finish(win,summary,winText,loseText){if(G.state==='result')return;G.state='result';G.win=!!win;if(RUN)$('again').textContent='다음으로';Music.stop();cancelAnimationFrame(_raf);$('count').textContent='';const s=$('stamp');s.textContent=win?(winText||'성공!'):(loseText||'실패...');s.style.color=win?'#e5484d':'#3b5bdb';$('rsum').textContent=summary;hud();$('result').classList.add('on');shake();flash();win?snd.win():snd.bad()}
-function _begin(){_timers.forEach(clearTimeout);_timers=[];G.score=0;G.hearts=3;$('result').classList.remove('on');$('count').textContent='';hud('');_def.begin()}
+/* mash showdown: tug-of-war against the rival. type: single (one key), alt (Z<->C), roll (Z->X->C), switch (the lit key keeps changing) */
+let _m=null;
+function _mashHint(){['z','x','c'].forEach(k=>keyEl(k).classList.toggle('hint',k===_m.cur));G.mashKey=_m.cur}
+function _mashKey(k){if(G.state==='mashwait'||G.state==='mashend')return true;if(G.state!=='mash')return !!G.finale&&G.state==='play';const m=_m;if(!m.keys.includes(k))return true;tapKey(k);
+  if(k===m.cur){m.pos+=m.per;m.n++;snd.step();tone(300+m.pos*500,.04,'square',.05);bump($('mashL'),'act');if(m.type==='alt'||m.type==='roll'){m.i=(m.i+1)%m.keys.length;m.cur=m.keys[m.i];_mashHint()}}
+  else if(m.type!=='single'){m.pos-=m.per*1.5;snd.wrong()}
+  return true}
+function _mashLoop(){if(G.state!=='mash')return;const now=performance.now(),dt=Math.min(.05,(now-_last)/1000);_last=now;Music.tick();const m=_m;m.t-=dt;m.pos-=m.rival*(1+.45*(1-m.t/m.T))*dt;
+  if(m.type==='switch'){m.sw-=dt;if(m.sw<=0){m.sw=.8+Math.random()*.6;let k;do{k=m.keys[Math.floor(Math.random()*3)]}while(k===m.cur);m.cur=k;snd.tick();_mashHint()}}
+  const p=Math.max(0,Math.min(1,m.pos));$('mashI').style.width=(p*100)+'%';$('mashN').textContent=Math.max(0,m.t).toFixed(1);$('mashL').style.left=(6+p*8)+'%';$('mashR').style.right=(14-p*8)+'%';G.mashPos=m.pos;
+  if(m.pos>=1)return _mashEnd(true);if(m.pos<=0)return _mashEnd(false);if(m.t<=0)return _mashEnd(m.pos>=.5);
+  _raf=requestAnimationFrame(_mashLoop)}
+function _mashEnd(win){const m=_m;G.state='mashend';Music.T=m.mT;['z','x','c'].forEach((k,i)=>{const e=keyEl(k);e.className=m.saved[i][0];e.innerHTML=m.saved[i][1]});
+  bump($(win?'mashR':'mashL'),'ouch');fx(win?(m.o.win||'이겼다!'):(m.o.lose||'밀렸다!'),50,60,win?'#ffe14d':'#9bd0ff');win?snd.great():snd.bad();shake();flash();
+  later(()=>{$('mash').classList.remove('on');$('game').classList.remove('mashing');G.state='play';m.done(win,m)},800)}
+function mash(o,done){const type=o.type||'single',keys=type==='alt'?['z','c']:type==='single'?[o.key||'x']:['z','x','c'],T=o.time||7;
+  _m={o,type,keys,i:0,cur:keys[0],pos:o.start==null?.5:o.start,t:T,T,per:o.per||(type==='single'?.03:type==='switch'?.034:.02),rival:o.rival||.15,n:0,sw:1.1,done,mT:Music.T,saved:['z','x','c'].map(k=>[keyEl(k).className,keyEl(k).innerHTML])};
+  if(type==='switch')_m.cur=keys[Math.floor(Math.random()*3)];
+  cancelAnimationFrame(_raf);G.state='mashwait';G.mashType=type;$('count').textContent='';
+  $('mashT').textContent=o.title||'마무리 연타!';$('mashS').textContent=o.sub||({single:LBL[keys[0]]+' 키를 마구 연타!',alt:'Z와 C를 번갈아 연타!',roll:'Z → X → C 순서로 연타!',switch:'불 켜진 키를 따라가며 연타!'})[type];
+  $('mashL').src=document.querySelector('#cut .l .face').src;$('mashR').src=o.rimg||document.querySelector('#cut .r .face').src;$('mashI').style.width=(_m.pos*100)+'%';$('mashN').textContent=T.toFixed(1);
+  ['z','x','c'].forEach(k=>{const e=keyEl(k);e.className='key k'+k.toUpperCase()+(keys.includes(k)?'':' off');e.innerHTML=(keys.includes(k)?ICONS[o.icon||'hand']:'')+'<small>'+LBL[k]+'</small>'});
+  const ov=$('mash');ov.classList.remove('on');void ov.offsetWidth;ov.classList.add('on');$('game').classList.add('mashing');snd.slam();flash();shake();
+  later(()=>{if(G.state!=='mashwait')return;Music.T=Math.min(Music.T,.3);_mashHint();snd.warn();G.state='mash';_last=performance.now();_raf=requestAnimationFrame(_mashLoop)},1300)}
+/* finale: a won game ends with a mash showdown. A lost showdown costs a heart and is retried; the start line depends on hearts left. */
+function finale(o,sumFn,winText,loseText){G.finale=true;const go=()=>{if(G.state==='result')return;mash(Object.assign({start:.3+.1*Math.max(1,G.hearts)},o),(win,m)=>{
+    if(win){G.score+=300+Math.round(Math.max(0,m.t)*60);hud();finish(true,sumFn(),winText)}
+    else{G.hearts--;hud();if(G.hearts<=0)finish(false,sumFn(),null,loseText||'밀렸다...');else{talk('한 번 더!',900);later(go,1000)}}})};go()}
+function _begin(){_timers.forEach(clearTimeout);_timers=[];G.finale=false;$('mash').classList.remove('on');$('game').classList.remove('mashing');G.score=0;G.hearts=3;$('result').classList.remove('on');$('count').textContent='';hud('');_def.begin()}
 function _start(){if(G.state!=='intro')return;G.state='cut';initAudio();flash();show('cut');const c=$('cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go');snd.slam();later(()=>{snd.slam();shake()},450);later(()=>{flash();show('card');snd.ok()},1500);later(()=>{flash();show('game');_begin()},_def.cardMs||4000)}
 function Duel(def){_def=def;$('cardTitle').textContent=def.title;$('cardHint').textContent=def.hint;
   ['z','x','c'].forEach(k=>{const kd=def.keys[k],ce=document.querySelector('#card [data-k="'+k+'"]'),ge=keyEl(k);if(!kd){ce.style.display='none';ge.classList.add('off');ge.innerHTML='<small>'+LBL[k]+'</small>';return}ce.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+' · '+kd.label+'</small>';ge.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+'</small>'});
-  addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')_start();else if(G.state==='result'){RUN?_leave():_begin()}return}if(k.length!==1||!'zxc'.includes(k))return;if(G.state==='intro'){_start();return}if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});
+  addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')_start();else if(G.state==='result'){RUN?_leave():_begin()}return}if(k.length!==1||!'zxc'.includes(k))return;if(G.state==='intro'){_start();return}if(_mashKey(k))return;if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});
   addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k.length===1&&'zxc'.includes(k)&&def.up)def.up(k)});
-  document.querySelectorAll('#keys .key').forEach(el=>{const k=el.dataset.k;el.addEventListener('pointerdown',e=>{e.preventDefault();if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});const u=()=>{if(def.up)def.up(k)};el.addEventListener('pointerup',u);el.addEventListener('pointerleave',u)});
+  document.querySelectorAll('#keys .key').forEach(el=>{const k=el.dataset.k;el.addEventListener('pointerdown',e=>{e.preventDefault();if(_mashKey(k))return;if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});const u=()=>{if(def.up)def.up(k)};el.addEventListener('pointerup',u);el.addEventListener('pointerleave',u)});
   $('startBtn').addEventListener('click',_start);$('again').addEventListener('click',()=>RUN?_leave():_begin())}

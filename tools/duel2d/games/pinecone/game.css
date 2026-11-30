@@ -15,3 +15,8 @@
 .fly{position:absolute;width:4%;z-index:4;pointer-events:none;animation:fly .3s ease-in forwards}
 .fly svg{width:100%;display:block}.fly svg g{fill:#a8703a}
 @keyframes fly{0%{transform:translate(0,-600%) rotate(0);opacity:1}100%{transform:translate(0,0) rotate(300deg);opacity:.9}}
+
+#dir{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-size:calc(var(--u)*5.2);white-space:nowrap;z-index:5}
+#dir.pop{animation:cpop .25s ease-out}
+#hud #info{display:inline-block}
+#tug{left:46%}
