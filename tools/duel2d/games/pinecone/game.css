@@ -1,0 +1,17 @@
+#game #kim{left:4%;height:62%;bottom:9%}#game #doto{right:5%;height:44%;bottom:9%}
+#kim.slip{animation:slip .45s ease-out}
+@keyframes slip{0%{transform:rotate(0)}30%{transform:rotate(-24deg) translateY(4%)}100%{transform:none}}
+.cnt{position:absolute;top:20%;font-size:calc(var(--u)*9);color:#fff;z-index:3;transform:translateX(-50%);line-height:1}
+.cnt small{display:block;font-size:calc(var(--u)*2.2);-webkit-text-stroke-width:calc(var(--u)*.35);text-align:center}
+#cK{left:32%;color:#ffe14d}#cD{left:66%}
+.cnt.pop{animation:cpop .12s ease-out}@keyframes cpop{0%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%)}}
+#tug{position:absolute;left:36%;right:6%;top:4%;height:4.2%;background:#7a4a2a;border:calc(var(--u)*.4) solid #2a1608;border-radius:99em;overflow:hidden;z-index:5}
+#tug i{position:absolute;left:0;top:0;bottom:0;width:50%;background:#ffe14d;transition:width .12s}
+#tug b{position:absolute;left:50%;top:-20%;bottom:-20%;width:calc(var(--u)*.4);background:#2a1608}
+#time{position:absolute;left:65%;top:9.5%;transform:translateX(-50%);font-size:calc(var(--u)*3.4);color:#fff;z-index:5}
+.pile{position:absolute;bottom:24%;width:13%;display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:0;z-index:2;pointer-events:none}
+.pile svg{width:20%;margin:-3% -1.5%}.pile svg g{fill:#a8703a}
+#pK{left:23%}#pD{right:25%}
+.fly{position:absolute;width:4%;z-index:4;pointer-events:none;animation:fly .3s ease-in forwards}
+.fly svg{width:100%;display:block}.fly svg g{fill:#a8703a}
+@keyframes fly{0%{transform:translate(0,-600%) rotate(0);opacity:1}100%{transform:translate(0,0) rotate(300deg);opacity:.9}}

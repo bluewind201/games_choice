@@ -1,0 +1,4 @@
+{"title":"1-4 솔방울 연타 줍기 · 2D 대결","encAlt":"다람쥐 도토가 다시 길을 막는 장면","bubble":"도토리는 졌지만 솔방울 줍기는<br>내가 이 산에서 1등이다! 한 판 더!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_stomp.png"},"CUTR":{"file":"doto_sneak.png"},"BG":{"file":"bg0.webp"},
+"K_IDLE":{"file":"kim_idle.png","pad":[420,640]},"K_A":{"file":"kim_clap.png","pad":[420,640]},"K_B":{"file":"kim_stomp.png","pad":[420,640]},"K_WIN":{"file":"kim_cheer.png","pad":[420,640]},
+"D_SNEAK":{"file":"doto_sneak.png","pad":[340,392]},"D_SMUG":{"file":"doto_smug.png","pad":[340,392]},"D_OUCH":{"file":"doto_ouch.png","pad":[340,392]},"D_LAUGH":{"file":"doto_laugh.png","pad":[340,392]}}}
