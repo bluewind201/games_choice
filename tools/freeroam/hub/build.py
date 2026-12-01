@@ -9,7 +9,7 @@ extk=[k for k in files if k[:2] in ('m_','n_')];ext_map={k:k+ext for k in extk}
 glb={k:base64.b64encode(open(os.path.join(M,f),'rb').read()).decode() for k,f in files.items() if k not in extk}
 hm={k:json.load(open(f'{d}/{k}.json')) for k in ['p0','p1','p2','p3','p4','cave']}
 places={k:k+ext for k in hm};places['trail']='trail-3d.html';places['trail2']='trail2-3d.html';places['trail3']='trail3-3d.html'
-duels={k:k+'-2d-duel.html' for k in ['clap','tutorial','skip','axe','echo','robe','pajeon','bridge','stairs','selfie','leaf','dodge','lunch','tteok','knee','jar','ramen','pack','sunwind','kite','hat']}
+duels={k:k+'-2d-duel.html' for k in ['clap','tutorial','water','ssireum','lantern','skip','axe','echo','robe','pajeon','bridge','stairs','selfie','leaf','dodge','lunch','tteok','knee','jar','ramen','pack','sunwind','kite','hat']}
 js='\n'.join(rd(N+'examples/js/'+f).replace('</script','<\\/script') for f in ['loaders/GLTFLoader.js','environments/RoomEnvironment.js'])
 t=rd(d+'/hub.html').replace('%%THREE%%',rd(N+'build/three.min.js').replace('</script','<\\/script')).replace('%%LOADER%%',js).replace('%%GLB%%',json.dumps(glb)).replace('%%HM%%',json.dumps(hm)).replace('%%PLACES%%',json.dumps(places)).replace('%%DUELS%%',json.dumps(duels)).replace('%%EXT%%',json.dumps(ext_map)).replace('%%JS%%',rd(d+'/hub.js'))
 open(o+'/hub.html','w',encoding='utf-8').write(t)

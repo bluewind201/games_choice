@@ -1,0 +1,5 @@
+{"title":"달걀귀신 손전등 · 2D 대결","encAlt":"밤 소나무 숲에서 달걀귀신이 스르르 떠오르며 다가오는 장면","bubble":"으스스... 이 숲은... 우리 집이야...<br>손전등 하나로... 버틸 수 있을까...?",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_gasp.png"},"CUTR":{"file":"g_front.png"},"BG":{"file":"bg_night.webp"},
+"K_IDLE":{"file":"kim_idle.png","scale":0.6},"K_POINT":{"file":"k2_point.png","scale":0.6},"K_GASP":{"file":"kim_gasp.png","scale":0.6},"K_WIN":{"file":"kim_cheer.png","scale":0.6},
+"G_F":{"file":"g_front.png","scale":0.55},"G_L":{"file":"g_l.png","scale":0.55},"G_R":{"file":"g_r.png","scale":0.55},"G_FLEE":{"file":"g_flee.png","scale":0.55},
+"H_LADY":{"file":"hk_lady.png","scale":0.6},"H_GRAMPS":{"file":"hk_gramps.png","scale":0.6}}}

@@ -116,3 +116,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #count{-webkit-text-stroke:calc(var(--u)*1.1) #2a1608;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.8) 0 #2a1608;font-weight:900}
 #cue{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(0);font-size:calc(var(--u)*7);font-weight:900;color:#7CFC8A;-webkit-text-stroke:calc(var(--u)*.8) #2a1608;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.6) 0 #2a1608;white-space:nowrap;z-index:6;pointer-events:none;opacity:0;transition:transform .2s cubic-bezier(.2,1.8,.4,1),opacity .2s}
 #cue.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+
+/* temporary test helper: skip the duel as a win (remove before release) */
+#skipWin{position:absolute;right:1.5%;bottom:3%;z-index:20;font:inherit;font-weight:800;font-size:calc(var(--u)*1.5);color:#2a1608;background:#fff7e6cc;border:calc(var(--u)*.3) solid #2a1608;border-radius:99em;padding:.35em .9em;cursor:pointer}
+#skipWin:hover{background:#ffe14d}

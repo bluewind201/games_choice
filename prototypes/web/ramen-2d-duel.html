@@ -120,6 +120,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #cue{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(0);font-size:calc(var(--u)*7);font-weight:900;color:#7CFC8A;-webkit-text-stroke:calc(var(--u)*.8) #2a1608;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.6) 0 #2a1608;white-space:nowrap;z-index:6;pointer-events:none;opacity:0;transition:transform .2s cubic-bezier(.2,1.8,.4,1),opacity .2s}
 #cue.on{transform:translate(-50%,-50%) scale(1);opacity:1}
 
+/* temporary test helper: skip the duel as a win (remove before release) */
+#skipWin{position:absolute;right:1.5%;bottom:3%;z-index:20;font:inherit;font-weight:800;font-size:calc(var(--u)*1.5);color:#2a1608;background:#fff7e6cc;border:calc(var(--u)*.3) solid #2a1608;border-radius:99em;padding:.35em .9em;cursor:pointer}
+#skipWin:hover{background:#ffe14d}
+
 .spr{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 100%;pointer-events:none}
 #kim{left:50%;top:60%;height:46%;z-index:1}
 #kim.stir{animation:stir .25s}@keyframes stir{50%{transform:translate(-50%,-100%) rotate(-6deg)}}
@@ -170,6 +174,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
     <div id="count" class="out"></div>
     <div id="mash"><div class="rays"></div><div id="mashT" class="out"></div><div id="mashS" class="out"></div><img id="mashL" alt=""><img id="mashR" alt=""><div id="mashBar"><i id="mashI"></i><b></b></div><div id="mashN" class="out"></div></div>
     <div id="keys"><div class="key kZ" data-k="z"></div><div class="key kX" data-k="x"></div><div class="key kC" data-k="c"></div></div>
+    <button id="skipWin" title="P 키">이긴 걸로 넘어가기 (P)</button>
     <div id="result" class="layer"><div id="stamp"></div><div id="rsum"></div><button id="again">한 판 더</button></div>
   </div>
   <div id="flash"></div>
@@ -262,12 +267,14 @@ function finale(o,sumFn,winText,loseText){G.finale=true;const go=()=>{if(G.state
     else{G.hearts--;hud();if(G.hearts<=0)finish(false,sumFn(),null,loseText||'밀렸다...');else{talk('한 번 더!',900);later(go,1000)}}})};go()}
 function _begin(){_lastInfo='';_timers.forEach(clearTimeout);_timers=[];G.finale=false;$('mash').classList.remove('on');$('game').classList.remove('mashing');G.score=0;G.hearts=3;$('result').classList.remove('on');$('count').textContent='';hud('');_def.begin()}
 function _start(){if(G.state!=='intro')return;G.state='cut';initAudio();flash();show('cut');const c=$('cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go');snd.slam();later(()=>{snd.slam();shake()},450);later(()=>{flash();show('card');snd.ok()},1500);later(()=>{flash();show('game');_begin()},_def.cardMs||4000)}
+/* temporary test helper (remove before release): P key or the corner button ends the duel as a win */
+function skipWin(){if(G.state==='result')return;_timers.forEach(clearTimeout);_timers=[];cancelAnimationFrame(_raf);$('mash').classList.remove('on');$('game').classList.remove('mashing');if(G.state==='intro'||G.state==='cut'){initAudio();show('game')}G.state='play';finish(true,'건너뛰기로 통과 (테스트용)','통과!')}
 function Duel(def){_def=def;$('cardTitle').textContent=def.title;$('cardHint').textContent=def.hint;
   ['z','x','c'].forEach(k=>{const kd=def.keys[k],ce=document.querySelector('#card [data-k="'+k+'"]'),ge=keyEl(k);if(!kd){ce.style.display='none';ge.classList.add('off');ge.innerHTML='<small>'+LBL[k]+'</small>';return}ce.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+' · '+kd.label+'</small>';ge.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+'</small>'});
-  addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')_start();else if(G.state==='result'){RUN?_leave():_begin()}return}if(k.length!==1||!'zxc'.includes(k))return;if(G.state==='intro'){_start();return}if(_mashKey(k))return;if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});
+  addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='p'){skipWin();return}if(k===' '||k==='enter'){e.preventDefault();if(G.state==='intro')_start();else if(G.state==='result'){RUN?_leave():_begin()}return}if(k.length!==1||!'zxc'.includes(k))return;if(G.state==='intro'){_start();return}if(_mashKey(k))return;if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});
   addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k.length===1&&'zxc'.includes(k)&&def.up)def.up(k)});
   document.querySelectorAll('#keys .key').forEach(el=>{const k=el.dataset.k;el.addEventListener('pointerdown',e=>{e.preventDefault();if(_mashKey(k))return;if(!def.keys[k])return;tapKey(k);if(def.down)def.down(k)});const u=()=>{if(def.up)def.up(k)};el.addEventListener('pointerup',u);el.addEventListener('pointerleave',u)});
-  $('startBtn').addEventListener('click',_start);$('again').addEventListener('click',()=>RUN?_leave():_begin())}
+  $('startBtn').addEventListener('click',_start);$('skipWin').addEventListener('click',e=>{e.stopPropagation();skipWin()});$('again').addEventListener('click',()=>RUN?_leave():_begin())}
 
 /* 4-3 산장 라면: 화구 세 개(Z·X·C). 주문표 순서대로 물 → 면 → 스프 (→ 계란·파) → 불 끄기.
    재료마다 끓는 시간을 기다렸다가 고리가 초록일 때 그 화구 키를 누른다. 너무 일찍 누르면 "아직!", 늦으면 넘친다.

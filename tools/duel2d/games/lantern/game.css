@@ -1,0 +1,21 @@
+#field{position:absolute;inset:0;z-index:2}
+.gh{position:absolute;transform-origin:50% 100%;transform:translateX(-50%) scale(var(--s));bottom:var(--b);height:46%;transition:opacity .3s}
+.gh img{height:100%;display:block;filter:drop-shadow(0 0 calc(var(--u)*1.2) #d8ecff) drop-shadow(0 0 calc(var(--u)*3) #9fd0ff)}
+.gh.ghost img{animation:float 1.2s ease-in-out infinite alternate;opacity:.92}
+@keyframes float{to{transform:translateY(-4%)}}
+.gh.hiker img{filter:brightness(.75)}
+.gh .lamp{position:absolute;left:50%;top:6%;width:calc(var(--u)*2);height:calc(var(--u)*2);border-radius:50%;background:#fff6c0;box-shadow:0 0 calc(var(--u)*3) #fff2a0;transform:translateX(-50%)}
+#dark{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at 50% 100%,#0000 0 35%,#00051a55 70%,#000510aa 100%)}
+#beam{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
+#beam.on{animation:beam .28s ease-out}
+@keyframes beam{0%{opacity:1}100%{opacity:0}}
+#game #kim{left:9%;height:34%;bottom:4%;z-index:5;transform:translateX(-50%)}
+#grab{position:absolute;inset:0;z-index:7;display:none;background:#30001877}
+#grab .gh{z-index:1!important}
+#grab .gh img{animation:grabshake .12s linear infinite}
+@keyframes grabshake{50%{transform:translateX(2%) rotate(2deg)}}
+#grab.on{display:block}
+#grabT{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:calc(var(--u)*9);color:#ff9ac1;white-space:nowrap}
+#grabBar{position:absolute;left:30%;right:30%;top:40%;height:5%;background:#2a1608;border:calc(var(--u)*.45) solid #2a1608;border-radius:99em;overflow:hidden}
+#grabBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9ac1,#ffe14d)}
+#left{position:absolute;right:2%;top:3%;font-size:calc(var(--u)*3);color:#fff;z-index:8}
