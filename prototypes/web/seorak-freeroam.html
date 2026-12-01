@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>설악산 자유 이동</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>설악산 자유 이동 체험판</title>
 <style>
 :root{--ink:#2a2420;--gold:#ffd84a;--red:#c9482b}
 html,body{margin:0;height:100%;overflow:hidden;background:#e8d9bd;font-family:'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -17,7 +17,7 @@ body.touch #prompt{display:none}
 #btns{text-align:right}#btns span{display:inline-block;font-weight:800;font-size:clamp(13px,1.8vw,17px);padding:5px 16px;border-radius:12px;margin-left:8px}#yes{background:var(--gold);color:var(--ink);border-bottom:3px solid #b98f12}#no{background:#ddd2c2;color:var(--ink);border-bottom:3px solid #a89c8a;display:none}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:20px;font-weight:700;z-index:5}
-#stat{position:fixed;right:14px;top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}
+#stat{position:fixed;right:10px;top:12px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}
 #stat span{background:rgba(42,36,32,.85);color:#fff;font-weight:800;font-size:clamp(12px,1.7vw,17px);padding:6px 12px;border-radius:13px;white-space:nowrap}#hearts{color:#ff6b6b!important;letter-spacing:1px}#time,#nm{cursor:pointer;border:2px solid rgba(255,255,255,.5)}body.night #time{background:#27306a}
 #toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);background:rgba(42,36,32,.9);color:#ffe9b0;font-weight:800;font-size:clamp(15px,2.2vw,22px);padding:8px 20px;border-radius:16px;opacity:0;transition:.18s;pointer-events:none;white-space:nowrap}#toast.on{opacity:1;transform:translate(-50%,0)}
 body.nohit .hitk{display:none}
@@ -31,7 +31,7 @@ body.touch #dlg{bottom:170px}
 </style></head><body>
 <canvas id="gl"></canvas><div id="marks"></div>
 <div id="card"><div id="ttl"></div><div id="sub"></div></div>
-<div id="stat"><span id="hearts"></span><span id="nuts"></span><span id="time"></span><span id="nm"></span></div><div id="toast"></div>
+<div id="stat"><span id="hearts"></span><span id="nuts"></span><span id="time"></span><span id="nm" style="display:none"></span></div><div id="toast"></div>
 <div id="hint"><b>방향키</b>이동<b>X</b>말 걸기·들어가기<span class="hitk"><b>Z</b>때리기</span><b>N</b>밤낮 바꾸기</div>
 <div id="prompt"></div>
 <div id="dlg"><div id="who"></div><div id="txt"></div><div id="btns"><span id="no">C 아직</span><span id="yes">X 다음</span></div></div>
@@ -3783,12 +3783,12 @@ const AUTO=location.hash.includes('auto'),TOP=location.hash.includes('top'),TEST
 const B64=window.__GLB,HM=window.__HM,FILES=window.__PLACES,DUELS=window.__DUELS||{};
 const HERO_H=2.7,SPEED=7.2,DAYLEN=150;
 const store={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,String(v))}catch(e){}}};
-const NMS={hit:'때려서 물리치기',duel:'대결로 쫓아내기',hide:'피해 다니기'};let NM=hp.get('nm')||store.get('lg_nm')||'hit';if(!NMS[NM])NM='hit';
-const MOBDEF={dokkaebi:{name:'도깨비',h:2.2,hp:2,sp:3.3,nuts:5,col:'#3aa6a0',say:'어이, 거기! 나랑 한판 붙자! 지면 못 지나간다!'},
- ghost:{name:'달걀귀신',h:2.3,hp:1,sp:2.4,nuts:3,fly:1,col:'#e8eef8',say:'으스스... 나랑... 박수 대결... 하자...'},
+const NMS={mix:'섞기',hit:'때려서 물리치기',duel:'대결로 쫓아내기',hide:'피해 다니기'};let NM=hp.get('nm')||'mix';if(!NMS[NM])NM='mix';
+const MOBDEF={dokkaebi:{name:'도깨비',duel:1,h:2.2,hp:2,sp:3.3,nuts:5,col:'#3aa6a0',say:'어이, 거기! 나랑 한판 붙자! 지면 못 지나간다!'},
+ ghost:{name:'달걀귀신',duel:1,h:2.3,hp:1,sp:2.4,nuts:3,fly:1,col:'#e8eef8',say:'으스스... 나랑... 박수 대결... 하자...'},
  boar:{name:'멧돼지',h:1.5,hp:3,sp:2.8,nuts:8,col:'#7a5236',say:'꾸익! (한판 붙자는 눈빛이다)'}};
 const PLACES={
- p0:{title:'들머리 마을',sub:'설악산 0구간',spawn:[1.5,5.5,Math.PI],mode:'day',night:[['dokkaebi',2],['ghost',1],['boar',1]],lamps:[[-10.6,-7.6],[6.9,-7.2],[-1,11.4],[6.2,11.4],[-12,1.5],[11,-6.4]],bed:[-9.6,-2.2,Math.PI/2],
+ p0:{title:'들머리 마을',sub:'설악산 0구간',spawn:[1.5,5.5,Math.PI],mode:'day',night:[['dokkaebi',1],['ghost',1],['boar',3]],lamps:[[-10.6,-7.6],[6.9,-7.2],[-1,11.4],[6.2,11.4],[-12,1.5],[11,-6.4]],bed:[-9.6,-2.2,Math.PI/2],
    env:{th:3.3,step:3.0,back:20,side:8,front:3,fog:['#f0c98f',70,190],paths:[[2.7,13,2.7,70,2.2],[22,3,80,-12,2.2],[-22,9,-80,14,2]]},
    npcs:[{id:'sunja0',skip:1}],
    spots:[
@@ -3799,7 +3799,7 @@ const PLACES={
     {id:'well',x:-2.5,z:-5.6,r:2.6,label:'우물',act:'우물 들여다보기',type:'talk',who:'우물',lines:['깊은 우물 바닥에서 뭔가 반짝인다. 도토리 5개를 건졌다!']},
     {id:'hut',x:13,z:5.6,r:3,label:'초가집',act:'초가집 살펴보기',type:'talk',who:'초가집',lines:['문이 잠겨 있다. 나중에 대결 장소로 열릴 것 같다.']},
     {id:'sign',x:8.3,z:4.6,r:2,label:'이정표',act:'이정표 읽기',type:'talk',who:'이정표',lines:['↑ 동굴   ← 산장·매점   ↓ 등산로 입구 (약수터 쉼터까지 달리기 한 구간)']}]},
- p1:{title:'약수터 쉼터',sub:'설악산 1구간 · 솔숲 둘레길',spawn:[0,9,Math.PI],mode:'day',night:[['ghost',2],['boar',2],['dokkaebi',1]],lamps:[[-3,10.6],[4,10.6],[12,-5.5],[-9,-6]],
+ p1:{title:'약수터 쉼터',sub:'설악산 1구간 · 솔숲 둘레길',spawn:[0,9,Math.PI],mode:'day',night:[['ghost',1],['boar',3],['dokkaebi',1]],lamps:[[-3,10.6],[4,10.6],[12,-5.5],[-9,-6]],
    env:{th:3.3,step:3.0,back:20,side:8,front:3,mix:[.18,.62,.12,.08],ground:['#9a7a42','#6f8436','#b08a48','#c9a06a'],fog:['#f0c98f',70,190],paths:[[0,13,0,70,2.2],[-22,2.5,-80,-10,2.2]]},
    npcs:[{id:'sunja',x:-6.5,z:-4.6,ry:.5}],
    spots:[
@@ -3881,7 +3881,7 @@ function applyTime(){const n=S.time==='night';
   else{const E=P.env;sky(n?['#060a1c','#111a3a','#2b3560']:(E.sky||['#9cc4e4','#f3d9a8','#e9b877']));scene.fog=new THREE.Fog(n?'#131a38':E.fog[0],n?42:E.fog[1],n?150:E.fog[2]);
     hemi.color.set(n?'#8196dc':'#fff1d8');hemi.groundColor.set(n?'#1b1a33':'#8a6a48');hemi.intensity=n?.2:.32;sun.color.set(n?'#7f9cff':'#ffdcae');sun.intensity=n?.42:1.35;heroLight.intensity=n?1:0;heroLight.distance=11;R.toneMappingExposure=n?.72:1.05;lamps.forEach(l=>l.intensity=n?.8:0);world.traverse(m=>{if(m.material&&m.material.envMapIntensity!==undefined)m.material.envMapIntensity=n?.05:.2})}
   document.body.classList.toggle('night',n);hud()}
-function hud(){$('time').textContent=S.time==='night'?'🌙 밤':'☀️ 낮';$('hearts').textContent='♥'.repeat(Math.max(0,S.hearts))+'♡'.repeat(Math.max(0,5-S.hearts));$('nuts').textContent='🌰 '+S.nuts;$('nm').textContent='밤 방식: '+NMS[NM];document.body.classList.toggle('nohit',NM!=='hit');
+function hud(){$('time').textContent=S.time==='night'?'🌙 밤':'☀️ 낮';$('hearts').textContent='♥'.repeat(Math.max(0,S.hearts))+'♡'.repeat(Math.max(0,5-S.hearts));$('nuts').textContent='🌰 '+S.nuts;$('nm').textContent=(TOUCH?'밤: ':'밤 방식: ')+(TOUCH?{hit:'때리기',duel:'대결',hide:'피하기'}[NM]:NMS[NM]);document.body.classList.toggle('nohit',NM!=='hit'&&NM!=='mix');
   store.set('lg_time',S.time);store.set('lg_hp',S.hearts);store.set('lg_nuts',S.nuts);store.set('lg_nm',NM);store.set('lg_clock',S.clock)}
 let popT=0;function pop(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),1500)}
 function setTime(t,who,lines,spawn){S.mode='load';$('fade').classList.add('on');setTimeout(()=>{S.time=t;S.clock=0;if(spawn){S.x=spawn[0];S.z=spawn[1];S.ry=spawn[2]||0;camSnap=true}applyTime();spawnMobs();$('fade').classList.remove('on');S.mode='walk';if(lines)say(who,lines)},520)}
@@ -3900,8 +3900,8 @@ function mobMove(m,nx,nz){if(m.D.fly){m.x=Math.max(-H.hx+1,Math.min(H.hx-1,nx));
 function hurt(m){S.hearts--;S.inv=1.7;const dx=S.x-m.x,dz=S.z-m.z,d=Math.hypot(dx,dz)||1;S.kb=.22;S.kx=dx/d*13;S.kz=dz/d*13;pop('아야! '+m.D.name+'에게 부딪혔다');hud();
   if(S.hearts<=0){S.hearts=5;S.nuts=Math.floor(S.nuts/2);const bed=PLACES.p0.bed;S.mode='load';$('fade').classList.add('on');setTimeout(()=>{S.time='day';S.clock=0;loadPlace('p0',bed).then(()=>say('산장',['눈을 떠 보니 산장이다. 도토리 절반을 잃었다.','밤길은 위험하다. 다음에는 조심하자!']))},500)}}
 function mobTalk(m){S.dlg={who:m.D.name,lines:[m.D.say],i:0,ask:1,yes:'대결',no:'도망',then:()=>{if(DUELS.clap)leave(DUELS.clap+'#run&back='+encodeURIComponent(here())+'&st='+encodeURIComponent(placeId+':mob'+m.idx));},cancel:()=>{S.inv=2.5}};S.mode='talk';show()}
-function attack(){if(NM!=='hit'||S.mode!=='walk'||S.atk>0)return;S.atk=.6;S.hitDone=false;if(acts.attack){const a=acts.attack;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.timeScale=a.getClip().duration/.6;a.fadeIn(.06);a.play();if(cur&&cur!==a)cur.fadeOut(.06);cur=a}}
-function strike(){const fx=Math.sin(S.ry),fz=Math.cos(S.ry);let n=0;for(const m of S.mobs){if(m.dead)continue;const dx=m.x-S.x,dz=m.z-S.z,d=Math.hypot(dx,dz)||1;if(d>2.9||(dx*fx+dz*fz)/d<.05)continue;n++;m.hp--;m.kb=.26;m.kx=dx/d*11;m.kz=dz/d*11;m.hit=.25;m.dash=0;m.wind=0;m.cd=1.2;
+function attack(){if((NM!=='hit'&&NM!=='mix')||S.mode!=='walk'||S.atk>0)return;S.atk=.6;S.hitDone=false;if(acts.attack){const a=acts.attack;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.timeScale=a.getClip().duration/.6;a.fadeIn(.06);a.play();if(cur&&cur!==a)cur.fadeOut(.06);cur=a}}
+function strike(){const fx=Math.sin(S.ry),fz=Math.cos(S.ry);let n=0;for(const m of S.mobs){if(m.dead)continue;const dx=m.x-S.x,dz=m.z-S.z,d=Math.hypot(dx,dz)||1;if(d>2.9||(dx*fx+dz*fz)/d<.05)continue;n++;m.kb=.26;if(NM==='mix'&&m.D.duel){m.kx=dx/d*7;m.kz=dz/d*7;m.hit=.2;m.cd=1.6;pop(m.D.name+'는 끄떡없다! 대결로 쫓아내야 한다');continue}m.hp--;m.kx=dx/d*11;m.kz=dz/d*11;m.hit=.25;m.dash=0;m.wind=0;m.cd=1.2;
     if(m.hp<=0){m.dead=.01;dead.push(placeId+':'+m.idx);store.set('lg_dead',dead.join());S.nuts+=m.D.nuts;pop(m.D.name+'를 물리쳤다!  🌰 +'+m.D.nuts);hud()}else pop('퍽!')}return n}
 function updateMobs(dt){const live=S.mode==='walk';
   for(const m of S.mobs){m.t+=dt;const g=g0(m);if(m.dead){m.dead+=dt;const k=Math.max(0,1-m.dead/.55);g.scale.setScalar(k);g.rotation.y+=dt*18;g.position.y=H.gy+(1-k)*2.2;continue}
@@ -3911,7 +3911,7 @@ function updateMobs(dt){const live=S.mode==='walk';
       if(m.k==='boar'&&(m.wind>0||m.dash>0||(chase&&m.cd<=0))){if(m.dash>0){m.dash-=dt;mv=9;if(!mobMove(m,m.x+m.dx*mv*dt,m.z+m.dz*mv*dt))m.dash=0;if(m.dash<=0)m.cd=2.2}else if(m.wind>0){m.wind-=dt;m.ry=Math.atan2(dx,dz);if(m.wind<=0){m.dash=.95;m.dx=dx/d;m.dz=dz/d}}else{m.wind=.7}}
       else{let tx,tz,sp=m.D.sp;if(chase&&m.k!=='boar'){tx=S.x;tz=S.z}else{m.wt-=dt;if(!m.wp||m.wt<=0||Math.hypot(m.wp[0]-m.x,m.wp[1]-m.z)<.6){for(let t=0;t<12;t++){const a=Math.random()*6.28,r=3+Math.random()*6,px=m.x+Math.cos(a)*r,pz=m.z+Math.sin(a)*r;if(Math.abs(px)<H.hx-1&&Math.abs(pz)<H.hz-1&&(m.D.fly||walkable(px,pz))){m.wp=[px,pz];break}}m.wt=3+Math.random()*3}tx=m.wp?m.wp[0]:m.x;tz=m.wp?m.wp[1]:m.z;sp*=.55}
         const ex=tx-m.x,ez=tz-m.z,e=Math.hypot(ex,ez);if(e>.3){mv=sp;if(!mobMove(m,m.x+ex/e*sp*dt,m.z+ez/e*sp*dt))m.wt=0;let a=Math.atan2(ex,ez)-m.ry;while(a>Math.PI)a-=6.2832;while(a<-Math.PI)a+=6.2832;m.ry+=a*Math.min(1,dt*8)}}
-      if(d<1.25&&S.inv<=0&&m.cd<=1.2){if(NM==='duel'){m.cd=3;mobTalk(m)}else hurt(m)}}
+      if(d<1.25&&S.inv<=0&&m.cd<=1.2){if(NM==='duel'||(NM==='mix'&&m.D.duel)){m.cd=3;mobTalk(m)}else hurt(m)}}
     const y=m.k==='ghost'?.5+Math.sin(m.t*2.2)*.18:m.k==='boar'?(mv?Math.abs(Math.sin(m.t*(mv>5?16:9)))*.14:0):(mv?Math.abs(Math.sin(m.t*6.5))*.5:Math.abs(Math.sin(m.t*3))*.06);
     g.position.set(m.x+(m.wind>0?Math.sin(m.t*60)*.06:0),H.gy+y,m.z);g.rotation.set(0,m.ry,m.k==='ghost'?Math.sin(m.t*1.7)*.09:0);const q=m.hit>0?1+m.hit*1.2:1;g.scale.set(q,m.k==='dokkaebi'&&mv?1+Math.sin(m.t*13)*.06:2-q,q)}
   if(S.mobs.some(m=>m.dead>.6)){S.mobs.filter(m=>m.dead>.6).forEach(m=>scene.remove(m.g));S.mobs=S.mobs.filter(m=>!(m.dead>.6))}}
@@ -3934,13 +3934,13 @@ async function loadPlace(id,spawn){
 
 /* ---------- 입력 ---------- */
 const K={};let joy={x:0,z:0,on:false};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;K[k]=1;if(k==='x'||k==='enter'||k===' ')action();if(k==='c'||k==='escape')cancel();if(k==='z')attack();if(k==='n')flipTime();if(k==='m')nextNM()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;K[k]=1;if(k==='x'||k==='enter'||k===' ')action();if(k==='c'||k==='escape')cancel();if(k==='z')attack();if(k==='n')flipTime();});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0});
 {const pad=$('joy'),nub=$('nub');let id=null,cx=0,cy=0;const set=(x,y)=>{const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy),m=46,k=d>m?m/d:1;nub.style.transform=`translate(${dx*k}px,${dy*k}px)`;const n=Math.min(1,d/m);joy.x=d?dx/d*n:0;joy.z=d?dy/d*n:0;joy.on=n>.18};
  pad.addEventListener('pointerdown',e=>{id=e.pointerId;pad.setPointerCapture(id);const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;set(e.clientX,e.clientY);e.preventDefault()});
  pad.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e.clientX,e.clientY)});const end=e=>{if(e.pointerId!==id)return;id=null;joy={x:0,z:0,on:false};nub.style.transform=''};pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
  $('act').addEventListener('pointerdown',e=>{e.preventDefault();action()});$('dlg').addEventListener('pointerdown',e=>{e.preventDefault();action()});$('no').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cancel()});
- $('atk').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('time').addEventListener('pointerdown',e=>{e.preventDefault();flipTime()});$('nm').addEventListener('pointerdown',e=>{e.preventDefault();nextNM()});
+ $('atk').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('time').addEventListener('pointerdown',e=>{e.preventDefault();flipTime()});
  if(TOUCH)document.body.classList.add('touch')}
 function flipTime(){if(S.mode!=='walk'||P.mode==='cave')return;S.time==='night'?setTime('day','아침',['날이 밝았다. 밤에 돌아다니던 것들이 모두 사라졌다.']):setTime('night','해가 졌다',['밤이 되었다. 산짐승과 도깨비가 돌아다닌다.','등산로는 아침까지 닫힌다. 산장에서 자면 아침이 된다.'])}
 function nextNM(){const L=Object.keys(NMS);NM=L[(L.indexOf(NM)+1)%L.length];hud();pop('밤 방식: '+NMS[NM])}
