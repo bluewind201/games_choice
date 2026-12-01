@@ -62,8 +62,20 @@ const PLACES={
     {id:'tteok',x:12.2,z:6.4,r:2.8,label:'떡 보따리 바위',bang:1,act:'보따리 살펴보기',type:'talk',who:'오누이',lines:['떡 하나 주면 안 잡아먹지~ 하는 호랑이가 고개마다 나와요! 박자 맞춰 떡 좀 던져 주세요!'],duel:'tteok'},
     {id:'photo',x:-13.4,z:10.2,r:2.4,label:'촬영 자리',bang:1,act:'말 걸기',type:'talk',who:'준표',lines:['형님, 썸네일에 쓸 빨간 단풍잎이 필요해요! 빨간 것만 받아 주세요!'],duel:'leaf'},
     {id:'dodge',x:4.5,z:8.6,r:2.2,label:'좁은 돌길',bang:1,act:'돌길 살펴보기',type:'talk',who:'철봉 아저씨',lines:['이 길은 좁아서 눈치가 생명이야! 내려오는 사람들 안 부딪히면 인정해 주지!'],duel:'dodge'},
-    {id:'next',x:16.6,z:-8.6,r:1.8,label:'길 4 · 능선 달리기',act:'다음 길 보기',type:'talk',who:'이정표',lines:['길 4 능선 달리기와 능선 산장은 아직 준비 중입니다.']},
+    {id:'next',x:16.6,z:-8.6,r:1.8,label:'능선 산장으로',act:'능선 산장으로 올라가기 (길 4 달리기는 준비 중)',type:'go',to:'p4',spawn:[0,8.5,Math.PI],note:1},
     {id:'back',x:0,z:11.2,r:2.4,label:'계곡 산장으로',act:'산장으로 내려가기',type:'go',to:'p2',spawn:[-8.4,-7.6,Math.PI/2]}]},
+ p4:{title:'능선 산장',sub:'설악산 4구간 · 능선 바람길',spawn:[0,8.5,Math.PI],mode:'day',night:[['boar',3],['ghost',1]],lamps:[[0,11.8],[-9.7,10],[10.3,11.2],[-15.7,.9],[-11.9,-9.9]],bed:[6.6,-3.6,0],
+   ways:[{a:[-11.6,5],b:[-14,7.4],w:1.2,h:2.9,lin:1},{a:[-14,7.4],b:[-17,10.2],w:2.3,h:2.9,flat:1}],
+   env:{th:3.3,step:3.4,back:20,side:8,front:3,mix:[.12,.12,.06,.7],ground:['#c9a45a','#b8934e','#d9bd7a','#c9a06a'],fog:['#e9dcc0',70,190],paths:[[0,13,0,70,2.2]]},
+   spots:[
+    {id:'lodge',x:7.4,z:-4.4,r:3,label:'능선 산장',act:'산장 문 두드리기',type:'lodge',who:'능선 산장'},
+    {id:'jar',x:1.8,z:-7.6,r:2.6,label:'항아리 줄',bang:1,act:'말 걸기',type:'talk',who:'콩쥐 사장님',lines:['깨진 항아리에 물을 채우래요. 두꺼비라도 와 줬으면...','(깨진 항아리 막기 대결은 준비 중입니다)']},
+    {id:'ramen',x:9.2,z:4.8,r:2.6,label:'라면 탁자',bang:1,act:'말 걸기',type:'talk',who:'콩쥐 사장님',lines:['산장 라면은 순서가 생명이에요! 물, 면, 스프!','(산장 라면 대결은 준비 중입니다)']},
+    {id:'knee',x:-9.5,z:-1.5,r:2.6,label:'강 부장님',bang:1,act:'말 걸기',type:'talk',who:'강 부장님',lines:['부하 직원 앞에서 무릎 아픈 티 내면 안 돼! 몰래 보호대 좀 감아 줘.','(무릎 보호대 감기, 배낭 짐 싸기 대결은 준비 중입니다)']},
+    {id:'wind',x:-16,z:9.2,r:2.6,label:'절벽 전망대',bang:1,act:'말 걸기',type:'talk',who:'나그네',lines:['바람 신과 해님 신이 내 외투를 두고 내기를 한다네. 허허.','(바람과 햇빛, 바람 읽기 대결은 준비 중입니다)']},
+    {id:'hat',x:-6,z:-8.6,r:2.4,label:'억새밭',bang:1,act:'억새밭 살펴보기',type:'talk',who:'억새밭',lines:['바람이 세다. 모자가 날아갈 것 같다.','(모자 날아간다 대결은 준비 중입니다)']},
+    {id:'next',x:-15.4,z:-8.2,r:2.2,label:'길 5 · 너덜길 달리기',act:'다음 길 보기',type:'talk',who:'이정표',lines:['길 5 너덜길 달리기와 바위 그늘 쉼터는 아직 준비 중입니다.']},
+    {id:'back',x:0,z:11.6,r:2.2,label:'단풍 정자로',act:'단풍 정자로 내려가기',type:'go',to:'p3',spawn:[14.8,-7.4,Math.PI]}]},
  cave:{title:'약수 동굴',sub:'들머리 마을 안',spawn:[-3.4,8.6,Math.PI],mode:'cave',size:26,ways:[{a:[-3.4,9.6],b:[-3.4,11.7],w:.9,h:0}],
    spots:[
     {id:'out',x:-3.4,z:10.2,r:2,auto:[-3.4,11.3,.6],label:'나가는 문',act:'밖으로 나가기',type:'go',to:'p0',spawn:[8.2,-4.6,0]},
@@ -71,7 +83,7 @@ const PLACES={
     {id:'pond',x:-4.4,z:-5.2,r:3.6,label:'지하 샘',act:'샘물 마시기',type:'talk',who:'지하 샘',lines:['차가운 샘물을 마셨다. 기운을 모두 되찾았다!']}]}};
 
 /* ---------- 상태 ---------- */
-let placeId=hp.get('p')||(location.hash.match(/#(p0|p1|p2|p3|cave)\b/)||[])[1]||'p0',resMsg=null;
+let placeId=hp.get('p')||(location.hash.match(/#(p0|p1|p2|p3|p4|cave)\b/)||[])[1]||'p0',resMsg=null;
 if(hp.has('res')){const st=(hp.get('st')||'').split(':');if(PLACES[st[0]])placeId=st[0];resMsg={win:hp.get('res')==='w',who:st[1]}}
 if(hp.has('from')&&PLACES[hp.get('from')])placeId=hp.get('from');
 const S=window.__h={place:placeId,x:0,z:0,ry:0,v:0,mode:'load',near:null,dlg:null,walkable:null,go:null,time:hp.get('t')||store.get('lg_time')||'day',hearts:+(store.get('lg_hp')||5),nuts:+(store.get('lg_nuts')||0),clock:+(store.get('lg_clock')||0),inv:0,atk:0,kb:0,kx:0,kz:0,mobs:[]};
@@ -106,7 +118,7 @@ const heroLight=new THREE.PointLight('#ffd9a0',0,9,2);scene.add(heroLight);
 const world=new THREE.Group();scene.add(world);let P=null,H=null,npcs=[],marks=[];
 const hAt=(x,z)=>{const i=Math.floor((x-H.x0)/H.cell),j=Math.floor((z-H.z0)/H.cell);if(i<0||j<0||i>=H.W||j>=H.H)return 0;return H.d[j*H.W+i]/12};
 const walk1=(x,z)=>Math.abs(hAt(x,z)-H.gy)<.5;
-const wayAt=(x,z)=>{for(const w of (P&&P.ways)||[]){const ax=w.a[0],az=w.a[1],bx=w.b[0]-ax,bz=w.b[1]-az,t=Math.max(0,Math.min(1,((x-ax)*bx+(z-az)*bz)/(bx*bx+bz*bz)));if(Math.hypot(x-ax-bx*t,z-az-bz*t)<w.w)return w.arch?w.h*Math.sin(Math.PI*t):w.lin?w.h*t:w.up?w.h*Math.min(1,t/.2):w.h*Math.min(1,Math.min(t,1-t)/.12)}return -1};
+const wayAt=(x,z)=>{for(const w of (P&&P.ways)||[]){const ax=w.a[0],az=w.a[1],bx=w.b[0]-ax,bz=w.b[1]-az,t=Math.max(0,Math.min(1,((x-ax)*bx+(z-az)*bz)/(bx*bx+bz*bz)));if(Math.hypot(x-ax-bx*t,z-az-bz*t)<w.w)return w.flat?w.h:w.arch?w.h*Math.sin(Math.PI*t):w.lin?w.h*t:w.up?w.h*Math.min(1,t/.2):w.h*Math.min(1,Math.min(t,1-t)/.12)}return -1};
 const walkable=(x,z)=>{const r=.45;if(wayAt(x,z)>=0)return true;return walk1(x,z)&&walk1(x+r,z)&&walk1(x-r,z)&&walk1(x,z+r)&&walk1(x,z-r)};S.walkable=(x,z)=>walkable(x,z);
 function nearestWalk(x,z){if(walkable(x,z))return[x,z];for(let r=.4;r<12;r+=.4)for(let a=0;a<6.3;a+=.35){const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(walkable(px,pz))return[px,pz]}return[x,z]}
 const PROPS={};
