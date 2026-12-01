@@ -1,0 +1,10 @@
+.tg{position:absolute;top:39%;height:42%;transform:translate(-50%,95%);transition:transform .22s cubic-bezier(.3,1.4,.5,1);z-index:1}
+.tg.up{transform:translate(-50%,0)}
+.tg.eat{animation:te .3s}@keyframes te{40%{transform:translate(-50%,-5%) scale(1.07)}}
+.tg.mad{animation:tm .4s}@keyframes tm{25%{transform:translate(-55%,0) rotate(-7deg)}75%{transform:translate(-45%,0) rotate(7deg)}}
+#front{clip-path:polygon(0 71%,100% 71%,100% 100%,0 100%);z-index:2}
+.ring{position:absolute;top:57%;width:15%;aspect-ratio:1;border:calc(var(--u)*.6) solid #ffe14d;border-radius:50%;transform:translate(-50%,-50%) scale(2.2);opacity:0;z-index:3;pointer-events:none}
+#sib{position:absolute;left:3%;bottom:0;height:34%;z-index:4}
+#stock{position:absolute;right:2%;top:20%;display:flex;align-items:center;gap:.3em;background:#fff7e6;border:calc(var(--u)*.35) solid #2a1608;border-radius:.7em;padding:.2em .6em;z-index:5;font-size:calc(var(--u)*2.8);font-weight:900;color:#2a1608}
+#stock img{height:calc(var(--u)*3.4)}
+.fly{position:absolute;width:5%;z-index:6;pointer-events:none;transform:translate(-50%,-50%)}
