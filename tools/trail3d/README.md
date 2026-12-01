@@ -33,3 +33,9 @@ NPC를 찾아가는 길을 3D로 만든 웹 시제품. 걷기(Z·C 번갈아, X 
 - `dio/mk.py`가 `trail.js`에서 코드 배경을 걷어내고 타일 배치로 바꾼 `trail.js`를 만든다. `dio/build.py outdir`로 빌드(타일 GLB는 페이지 옆 파일로 따로 불러옴, 로컬 확인은 http 서버 필요).
 - 배율 8(나무 약 3m, 주인공 1.5m). 같은 타일을 뒤집어 이어 붙이고, 윗단 타일은 clippingPlanes로 잘라 씀.
 - 남은 문제: 길 앞쪽 나무가 주인공을 가릴 수 있어 카메라를 높였음, 타일 이음매가 보임, 숲 타일이 한 종류라 반복됨.
+
+## 2026-12-01 새 주인공 (시안 B)
+
+- `art/kim-v2-2026-12-01/`의 `kim.glb`, `a_walk.glb`, `a_run.glb`, `a_all.glb`, `a_idle.glb`(슬라이딩 `slide_light`, `sliding_rool` 포함)을 빌드용 GLB 폴더의 같은 이름 파일 위에 덮어 쓰고 빌드한다.
+- 배낭이 모델에 들어 있어 배낭 소품 부착은 뺐다. 숙이기(Z+C 동시)는 슬라이딩 모션으로 재생된다.
+- 자유 이동 화면 시안은 `tools/freeroam/scene.js`(설정 `c_m*.json`)로 찍는다. 마을과 동굴 모델은 `art/freeroam-2026-12-01/`.

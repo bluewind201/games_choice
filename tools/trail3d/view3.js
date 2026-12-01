@@ -1,0 +1,12 @@
+// node view3.js out.png model.glb : front, 3/4, side, back at eye level, game-like light
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const W=1600,H=560;const p=await b.newPage({viewport:{width:W,height:H}});
+const N='/tmp/claude-0/node_modules/three/';await p.setContent(`<body style="margin:0"><canvas id=c width=${W} height=${H}></canvas>`);await p.addScriptTag({path:N+'build/three.min.js'});await p.addScriptTag({path:N+'examples/js/loaders/GLTFLoader.js'});
+const t=fs.readFileSync(process.argv[3]).toString('base64');
+await p.evaluate(async t=>{const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.15;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;const s=new THREE.Scene();s.background=new THREE.Color('#e9dfcf');s.add(new THREE.HemisphereLight('#fff4e0','#b89a78',.55));const d=new THREE.DirectionalLight('#ffe2b8',1.5);d.position.set(-5,8,7);d.castShadow=true;d.shadow.mapSize.set(2048,2048);d.shadow.camera.left=-8;d.shadow.camera.right=8;d.shadow.camera.top=4;d.shadow.camera.bottom=-4;d.shadow.radius=4;s.add(d);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,20),new THREE.MeshStandardMaterial({color:'#d9c9ae',roughness:.9}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
+const hh=1.45,hw=hh*1600/560;const c=new THREE.OrthographicCamera(-hw,hw,hh,-hh,.1,100);
+const bin=atob(t),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const A=[0,.7,1.5708,3.1416];let i=0;
+for(const a of A){const g=await new Promise(res=>new THREE.GLTFLoader().parse(u.buffer.slice(0),'',res));const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;const q=m.material;m.material=new THREE.MeshPhysicalMaterial({map:q.map,normalMap:q.normalMap,roughness:.5,metalness:0,clearcoat:.3,clearcoatRoughness:.4})}});const bx=new THREE.Box3().setFromObject(o),sz=bx.getSize(new THREE.Vector3()),k=2.2/sz.y,ce=bx.getCenter(new THREE.Vector3());const w=new THREE.Group();o.scale.setScalar(k);o.position.set(-ce.x*k,-bx.min.y*k,-ce.z*k);w.add(o);w.rotation.y=a;w.position.x=-3+i*2;s.add(w);i++}
+c.position.set(0,2.6,12);c.lookAt(0,1.12,0);r.render(s,c);await new Promise(r=>setTimeout(r,800));r.render(s,c)},t);
+await p.screenshot({path:process.argv[2]});await b.close()})();

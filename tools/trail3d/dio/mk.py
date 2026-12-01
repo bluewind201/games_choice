@@ -157,4 +157,9 @@ rep("sh.vertexShader='varying float vWY;\\n'+sh.vertexShader.replace('#include <
 rep("sh.fragmentShader='uniform vec2 uHS;uniform float uHD;uniform float uHR;uniform float uGY;varying float vWY;\\n'","sh.fragmentShader='uniform vec2 uHS;uniform float uHD;uniform float uHR;uniform float uGY;uniform vec4 uLane;uniform vec2 uCut;varying float vWY;varying vec3 vWP;\\n'")
 rep("if(dd<uHR*.7||mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;}}')}}","if(dd<uHR*.7||mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;}float lat=(vWP.z-uLane.y)*uLane.z-(vWP.x-uLane.x)*uLane.w;if(lat>uCut.x&&vWY>uCut.y+.55&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;}')}}")
 rep("multiplyScalar(.62);seeThru(n.material);","multiplyScalar(.62);seeThru(n.material,o.at?[o.at[0],o.at[1],o.at[2],o.y]:[o.x0,o.dz||0,0,o.y]);")
+# v11: new Kim (draft B, backpack built in) with a real slide motion for ducking
+rep("['idle','idle2','idle3'][i],c))","['idle','idle2','idle3','slide','roll'][i],c))")
+rep("if(bag)equip.bag=attach(EQUIP[1],bag.scene,HERO_H);","")
+rep("if(jumpT<=0){if(v<.25){idleT+=dt;","if(duckT>0&&acts.slide){idleT=0;play('slide',.08,1.25)}else if(jumpT<=0){if(v<.25){idleT+=dt;")
+rep("const ty=duckT>0?.55:","const ty=duckT>0?(acts.slide?1:.55):")
 open('trail.js','w',encoding='utf-8').write(s)
