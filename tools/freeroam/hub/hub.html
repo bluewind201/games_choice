@@ -1,0 +1,42 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>설악산 자유 이동 체험판</title>
+<style>
+:root{--ink:#2a2420;--gold:#ffd84a;--red:#c9482b}
+html,body{margin:0;height:100%;overflow:hidden;background:#e8d9bd;font-family:'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;filter:saturate(1.16) contrast(1.14)}
+#card{position:fixed;left:16px;top:14px;background:rgba(42,36,32,.85);color:#fff;padding:8px 16px;border-radius:14px}#ttl{font-size:clamp(18px,3vw,28px);font-weight:800}#sub{font-size:clamp(11px,1.6vw,16px);color:#ffe9b0}
+#hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(42,36,32,.85);color:#fff;font-size:clamp(12px,1.7vw,18px);padding:8px 18px;border-radius:16px;white-space:nowrap}
+#hint b{display:inline-block;background:var(--gold);color:var(--ink);border-radius:7px;padding:0 8px;margin:0 4px;border-bottom:3px solid #b98f12}
+body.touch #hint{display:none}
+#prompt{position:fixed;left:50%;bottom:64px;transform:translate(-50%,10px);background:var(--gold);color:var(--ink);font-weight:800;font-size:clamp(15px,2.2vw,22px);padding:8px 20px;border-radius:18px;border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.3);opacity:0;transition:.15s;white-space:nowrap;pointer-events:none}#prompt.on{opacity:1;transform:translate(-50%,0)}
+body.touch #prompt{display:none}
+.mark{position:fixed;transform:translate(-50%,-100%);background:var(--ink);color:#fff;font-weight:700;font-size:clamp(11px,1.5vw,16px);padding:4px 11px;border-radius:13px;border:2px solid rgba(255,255,255,.55);white-space:nowrap;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.mark.run{background:var(--red)}.mark.near{background:var(--gold);color:var(--ink)}
+.mark.bang{background:var(--gold);color:var(--ink);font-weight:900;font-size:26px;width:36px;height:36px;line-height:36px;padding:0;text-align:center;border-radius:50%;border:3px solid #fff;animation:bob 1s infinite alternate}@keyframes bob{to{margin-top:-8px}}
+#dlg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(760px,92vw);background:rgba(255,248,236,.97);border:4px solid var(--ink);border-radius:20px;padding:14px 20px 12px;box-sizing:border-box;display:none;box-shadow:0 6px 0 rgba(0,0,0,.3)}#dlg.on{display:block}
+#who{display:inline-block;background:var(--ink);color:var(--gold);font-weight:800;padding:3px 14px;border-radius:12px;font-size:clamp(14px,2vw,19px);margin-bottom:6px}#txt{font-size:clamp(16px,2.3vw,23px);color:var(--ink);line-height:1.45;min-height:2.9em}
+#btns{text-align:right}#btns span{display:inline-block;font-weight:800;font-size:clamp(13px,1.8vw,17px);padding:5px 16px;border-radius:12px;margin-left:8px}#yes{background:var(--gold);color:var(--ink);border-bottom:3px solid #b98f12}#no{background:#ddd2c2;color:var(--ink);border-bottom:3px solid #a89c8a;display:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:20px;font-weight:700;z-index:5}
+#stat{position:fixed;right:10px;top:12px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}
+#stat span{background:rgba(42,36,32,.85);color:#fff;font-weight:800;font-size:clamp(12px,1.7vw,17px);padding:6px 12px;border-radius:13px;white-space:nowrap}#hearts{color:#ff6b6b!important;letter-spacing:1px}#time,#nm{cursor:pointer;border:2px solid rgba(255,255,255,.5)}body.night #time{background:#27306a}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);background:rgba(42,36,32,.9);color:#ffe9b0;font-weight:800;font-size:clamp(15px,2.2vw,22px);padding:8px 20px;border-radius:16px;opacity:0;transition:.18s;pointer-events:none;white-space:nowrap}#toast.on{opacity:1;transform:translate(-50%,0)}
+body.nohit .hitk{display:none}
+#joy,#act,#atk{display:none}
+body.touch #atk{display:block;position:fixed;right:136px;bottom:22px;width:84px;height:84px;border-radius:50%;background:rgba(201,72,43,.8);border:3px solid rgba(255,255,255,.75);color:#fff;font-weight:800;font-size:15px;line-height:84px;text-align:center;touch-action:none}body.touch.nohit #atk{display:none}
+body.touch #joy{display:block;position:fixed;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:rgba(42,36,32,.35);border:3px solid rgba(255,255,255,.6);touch-action:none}
+#nub{position:absolute;left:36px;top:36px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+body.touch #act{display:block;position:fixed;right:22px;bottom:34px;min-width:104px;height:104px;border-radius:52px;background:rgba(42,36,32,.35);border:3px solid rgba(255,255,255,.6);color:rgba(255,255,255,.7);font-weight:800;font-size:15px;line-height:104px;text-align:center;padding:0 14px;box-sizing:border-box;touch-action:none}
+body.touch #act.on{background:var(--gold);color:var(--ink);border-color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+body.touch #dlg{bottom:170px}
+</style></head><body>
+<canvas id="gl"></canvas><div id="marks"></div>
+<div id="card"><div id="ttl"></div><div id="sub"></div></div>
+<div id="stat"><span id="hearts"></span><span id="nuts"></span><span id="time"></span><span id="nm"></span></div><div id="toast"></div>
+<div id="hint"><b>방향키</b>이동<b>X</b>말 걸기·들어가기<span class="hitk"><b>Z</b>때리기</span><b>N</b>밤낮 바꾸기</div>
+<div id="prompt"></div>
+<div id="dlg"><div id="who"></div><div id="txt"></div><div id="btns"><span id="no">C 아직</span><span id="yes">X 다음</span></div></div>
+<div id="joy"><div id="nub"></div></div><div id="act">살펴보기</div><div id="atk">때리기</div>
+<div id="fade" class="on"></div><div id="load">불러오는 중…</div>
+<script>%%THREE%%</script><script>%%LOADER%%</script>
+<script>window.__GLB=%%GLB%%;window.__HM=%%HM%%;window.__PLACES=%%PLACES%%;window.__DUELS=%%DUELS%%;</script>
+<script>%%JS%%</script></body></html>

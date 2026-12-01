@@ -162,4 +162,8 @@ rep("['idle','idle2','idle3'][i],c))","['idle','idle2','idle3','slide','roll'][i
 rep("if(bag)equip.bag=attach(EQUIP[1],bag.scene,HERO_H);","")
 rep("if(jumpT<=0){if(v<.25){idleT+=dt;","if(duckT>0&&acts.slide){idleT=0;play('slide',.08,1.25)}else if(jumpT<=0){if(v<.25){idleT+=dt;")
 rep("const ty=duckT>0?.55:","const ty=duckT>0?(acts.slide?1:.55):")
+# v12: opened from the free-roam hub with #next=<url> -> no duel at the end, arrive and go to the next place
+rep("function setMode(m){","const NEXT=new URLSearchParams(location.hash.slice(1)).get('next');function setMode(m){")
+rep("T.done=true;setMode('meet');play('cheer',.2);later(()=>{if(T.mode==='meet')play('idle',.4)},2400);nplay('wave');","T.done=true;setMode('meet');play('cheer',.2);if(NEXT){banner('약수터 쉼터 도착!','길 1 · 솔숲 달리기를 통과했다',6000);later(()=>{location.href=NEXT},2600);return}later(()=>{if(T.mode==='meet')play('idle',.4)},2400);nplay('wave');")
+rep("blob.visible=T.mode==='walk'||T.mode==='meet';","blob.visible=T.mode==='walk'||T.mode==='meet';if(NEXT&&npc)npc.visible=false;")
 open('trail.js','w',encoding='utf-8').write(s)
