@@ -38,6 +38,7 @@ const PLACES={
     {id:'next',x:-19.5,z:2.5,r:2.8,label:'길 2 · 계곡 달리기',act:'계곡 길로 나가기',type:'run',title:'길 2 · 계곡 달리기',desc:'옥빛 개울을 따라 계곡 산장까지 달리는 구간입니다.',href:'trail2',next:'p2'}]},
  p2:{title:'계곡 산장',sub:'설악산 2구간 · 계곡 다리길',spawn:[0,7.2,Math.PI],mode:'day',night:[['mulgwi',1],['fox',2],['wisp',2]],lamps:[[-11.5,-7.6],[6,-6.6],[12.6,-3.4],[-9,9.6],[11,9]],bed:[6.6,-7.2,-Math.PI/2],
    ways:[{a:[-9.6,-8.5],b:[-16.2,-12.2],w:1.0,h:.8}],
+   npcs:[{id:'skip',model:'n_woodcutter',x:-11.6,z:1.5,ry:1.2},{id:'echo',model:'n_seonnyeo',x:-11,z:-4.6,ry:1.1,h:2.5},{id:'pajeon',model:'n_bongsun',x:4.2,z:-6.2,ry:.3,h:2.4}],
    env:{th:3.3,step:3.0,back:20,side:8,front:3,mix:[.5,.3,.1,.1],fog:['#f0c98f',70,190],paths:[[0,13,0,70,2.2]]},
    spots:[
     {id:'lodge',x:8,z:-8.4,r:3.2,label:'계곡 산장',act:'산장 문 두드리기',type:'lodge',who:'계곡 산장'},
@@ -47,8 +48,20 @@ const PLACES={
     {id:'echo',x:-12,z:-4.6,r:2.6,label:'선녀 언니',bang:1,act:'말 걸기',type:'talk',who:'선녀 언니',lines:['우리 메아리 듀오의 소절을 따라 불러 볼래? 틀리면 막차 놓친다~'],duel:'echo'},
     {id:'robe',x:13.4,z:5.4,r:3,label:'너럭바위',bang:1,act:'바위 뒤 살펴보기',type:'talk',who:'나무꾼',lines:['날개옷? 나는 모르는 일이오. (눈이 바위 쪽으로 흔들린다)'],duel:'robe'},
     {id:'bridge',x:-9.4,z:-8.2,r:2.2,label:'출렁다리',bang:1,act:'출렁다리 건너기',type:'talk',who:'출렁다리 아저씨',lines:['이 다리는 내 셀카 명당이야! 흔들어도 안 떨어지면 지나가게 해 주지!'],duel:'bridge'},
-    {id:'next',x:-16,z:-12,r:1.8,label:'길 3 · 단풍 오르막',act:'다음 길 보기',type:'talk',who:'이정표',lines:['길 3 단풍 오르막 달리기는 아직 준비 중입니다.']},
+    {id:'next',x:-16,z:-12,r:1.8,label:'단풍 정자로',act:'단풍 정자로 올라가기 (길 3 달리기는 준비 중)',type:'go',to:'p3',spawn:[0,7.2,Math.PI],note:1},
     {id:'back',x:0,z:11.2,r:2.4,label:'약수터 쉼터로',act:'쉼터로 내려가기',type:'go',to:'p1',spawn:[-16.5,2.5,Math.PI/2]}]},
+ p3:{title:'단풍 정자',sub:'설악산 3구간 · 단풍 오르막',spawn:[0,7.2,Math.PI],mode:'day',night:[['mulgwi',1],['fox',2],['wisp',2]],lamps:[[-1.5,-7],[8.6,-5.4],[-7.6,10.4],[12,8]],bed:[3.2,-6.6,0],
+   ways:[{a:[2.4,-5.2],b:[4.2,-10],w:1.5,h:.8,up:1},{a:[11.8,-3.4],b:[17,-9],w:1.3,h:4.2,lin:1},{a:[-11.4,-6.8],b:[-15,-10.4],w:1.7,h:.5,up:1},{a:[-10.4,8.4],b:[-15.6,11.4],w:1.7,h:.5,up:1}],
+   env:{th:3.3,step:3.0,back:20,side:8,front:3,mix:[.85,.05,.06,.04],ground:['#b9642e','#a8562a','#d9914a','#c9a06a'],fog:['#f0c98f',70,190],paths:[[0,13,0,70,2.2]]},
+   spots:[
+    {id:'pav',x:3.6,z:-8.6,r:2.6,label:'팔각 정자',act:'정자에서 쉬기',type:'lodge',who:'팔각 정자'},
+    {id:'selfie',x:-13.6,z:-9,r:2.6,label:'전망 데크',bang:1,act:'말 걸기',type:'talk',who:'준표',lines:['형님, 여기가 인생샷 명당입니다! 셀카봉 앵글 대결 어때요?','(셀카봉 앵글, 단풍잎 받기 대결은 준비 중입니다)']},
+    {id:'stairs',x:11.4,z:-2.6,r:2.6,label:'긴 돌계단',bang:1,act:'말 걸기',type:'talk',who:'철봉 아저씨',lines:['이 계단, 나보다 빨리 오르면 인정해 주지!','(계단 오르기 경주, 등산객 비켜주기 대결은 준비 중입니다)']},
+    {id:'mat',x:-14.2,z:4.4,r:2.6,label:'돗자리',bang:1,act:'말 걸기',type:'talk',who:'단풍 동호회',lines:['우리 도시락 좀 나눠 담아 줘요! 반찬 틀리면 삐져요!','(도시락 나눠 담기 대결은 준비 중입니다)']},
+    {id:'tteok',x:12.2,z:6.4,r:2.8,label:'떡 보따리 바위',bang:1,act:'보따리 살펴보기',type:'talk',who:'오누이',lines:['떡 하나 주면 안 잡아먹지~ 하는 호랑이가 고개마다 나와요!','(떡 던지기 대결은 준비 중입니다)']},
+    {id:'photo',x:-13.4,z:10.2,r:2.4,label:'촬영 자리',act:'경치 보기',type:'talk',who:'촬영 자리',lines:['온 산이 붉게 물들었다. 사진으로 남기고 싶은 풍경이다.']},
+    {id:'next',x:16.6,z:-8.6,r:1.8,label:'길 4 · 능선 달리기',act:'다음 길 보기',type:'talk',who:'이정표',lines:['길 4 능선 달리기와 능선 산장은 아직 준비 중입니다.']},
+    {id:'back',x:0,z:11.2,r:2.4,label:'계곡 산장으로',act:'산장으로 내려가기',type:'go',to:'p2',spawn:[-8.4,-7.6,Math.PI/2]}]},
  cave:{title:'약수 동굴',sub:'들머리 마을 안',spawn:[-3.4,8.6,Math.PI],mode:'cave',size:26,ways:[{a:[-3.4,9.6],b:[-3.4,11.7],w:.9,h:0}],
    spots:[
     {id:'out',x:-3.4,z:10.2,r:2,auto:[-3.4,11.3,.6],label:'나가는 문',act:'밖으로 나가기',type:'go',to:'p0',spawn:[8.2,-4.6,0]},
@@ -56,7 +69,7 @@ const PLACES={
     {id:'pond',x:-4.4,z:-5.2,r:3.6,label:'지하 샘',act:'샘물 마시기',type:'talk',who:'지하 샘',lines:['차가운 샘물을 마셨다. 기운을 모두 되찾았다!']}]}};
 
 /* ---------- 상태 ---------- */
-let placeId=hp.get('p')||(location.hash.match(/#(p0|p1|p2|cave)\b/)||[])[1]||'p0',resMsg=null;
+let placeId=hp.get('p')||(location.hash.match(/#(p0|p1|p2|p3|cave)\b/)||[])[1]||'p0',resMsg=null;
 if(hp.has('res')){const st=(hp.get('st')||'').split(':');if(PLACES[st[0]])placeId=st[0];resMsg={win:hp.get('res')==='w',who:st[1]}}
 if(hp.has('from')&&PLACES[hp.get('from')])placeId=hp.get('from');
 const S=window.__h={place:placeId,x:0,z:0,ry:0,v:0,mode:'load',near:null,dlg:null,walkable:null,go:null,time:hp.get('t')||store.get('lg_time')||'day',hearts:+(store.get('lg_hp')||5),nuts:+(store.get('lg_nuts')||0),clock:+(store.get('lg_clock')||0),inv:0,atk:0,kb:0,kx:0,kz:0,mobs:[]};
@@ -73,7 +86,8 @@ sun.castShadow=true;sun.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048);Obje
 function resize(){const w=innerWidth,h=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio||1,TOUCH?1.5:2));R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?48:34;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 const dec=t=>{const bin=atob(t),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return u.buffer};
 const parse=buf=>new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej));
-const load=k=>B64[k]?parse(dec(B64[k])):Promise.resolve(null);
+const EXT=window.__EXT||{};
+const load=k=>B64[k]?parse(dec(B64[k])):EXT[k]?fetch(EXT[k]).then(r=>r.arrayBuffer()).then(parse).catch(()=>null):Promise.resolve(null);
 const clay=(map,o={})=>new THREE.MeshPhysicalMaterial(Object.assign({map,roughness:.55,metalness:0,clearcoat:.38,clearcoatRoughness:.35,envMapIntensity:.2},o));
 let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
@@ -90,7 +104,7 @@ const heroLight=new THREE.PointLight('#ffd9a0',0,9,2);scene.add(heroLight);
 const world=new THREE.Group();scene.add(world);let P=null,H=null,npcs=[],marks=[];
 const hAt=(x,z)=>{const i=Math.floor((x-H.x0)/H.cell),j=Math.floor((z-H.z0)/H.cell);if(i<0||j<0||i>=H.W||j>=H.H)return 0;return H.d[j*H.W+i]/12};
 const walk1=(x,z)=>Math.abs(hAt(x,z)-H.gy)<.5;
-const wayAt=(x,z)=>{for(const w of (P&&P.ways)||[]){const ax=w.a[0],az=w.a[1],bx=w.b[0]-ax,bz=w.b[1]-az,t=Math.max(0,Math.min(1,((x-ax)*bx+(z-az)*bz)/(bx*bx+bz*bz)));if(Math.hypot(x-ax-bx*t,z-az-bz*t)<w.w)return w.arch?w.h*Math.sin(Math.PI*t):w.h*Math.min(1,Math.min(t,1-t)/.12+.0)}return -1};
+const wayAt=(x,z)=>{for(const w of (P&&P.ways)||[]){const ax=w.a[0],az=w.a[1],bx=w.b[0]-ax,bz=w.b[1]-az,t=Math.max(0,Math.min(1,((x-ax)*bx+(z-az)*bz)/(bx*bx+bz*bz)));if(Math.hypot(x-ax-bx*t,z-az-bz*t)<w.w)return w.arch?w.h*Math.sin(Math.PI*t):w.lin?w.h*t:w.up?w.h*Math.min(1,t/.2):w.h*Math.min(1,Math.min(t,1-t)/.12)}return -1};
 const walkable=(x,z)=>{const r=.45;if(wayAt(x,z)>=0)return true;return walk1(x,z)&&walk1(x+r,z)&&walk1(x-r,z)&&walk1(x,z+r)&&walk1(x,z-r)};S.walkable=(x,z)=>walkable(x,z);
 function nearestWalk(x,z){if(walkable(x,z))return[x,z];for(let r=.4;r<12;r+=.4)for(let a=0;a<6.3;a+=.35){const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(walkable(px,pz))return[px,pz]}return[x,z]}
 const PROPS={};
@@ -127,6 +141,7 @@ function hud(){$('time').textContent=S.time==='night'?'🌙 밤':'☀️ 낮';$(
 let popT=0;function pop(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),1500)}
 function setTime(t,who,lines,spawn){S.mode='load';$('fade').classList.add('on');setTimeout(()=>{S.time=t;S.clock=0;if(spawn){S.x=spawn[0];S.z=spawn[1];S.ry=spawn[2]||0;camSnap=true}applyTime();spawnMobs();$('fade').classList.remove('on');S.mode='walk';if(lines)say(who,lines)},520)}
 /* ---------- 밤에 돌아다니는 것들 ---------- */
+const STG={};async function staticSrc(k,hh){if(STG[k]!==undefined)return STG[k];const g=await load(k);if(!g)return STG[k]=null;const o=new THREE.Group(),q=g.scene;q.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(q),sc=hh/(b.max.y-b.min.y);q.scale.multiplyScalar(sc);q.position.set(-(b.min.x+b.max.x)/2*sc,-b.min.y*sc,-(b.min.z+b.max.z)/2*sc);q.traverse(m=>{if(m.isMesh){m.castShadow=true;m.material=clay(m.material.map,{color:new THREE.Color(.9,.9,.9)})}});o.add(q);return STG[k]=o}
 const MOBG={};
 async function mobSrc(k){if(MOBG[k]!==undefined)return MOBG[k];const D=MOBDEF[k],g=await load('m_'+k);let o;
   if(g){o=new THREE.Group();const q=g.scene;q.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(q),sc=D.h/(b.max.y-b.min.y);q.scale.multiplyScalar(sc);q.position.set(-(b.min.x+b.max.x)/2*sc,-b.min.y*sc,-(b.min.z+b.max.z)/2*sc);
@@ -166,7 +181,8 @@ async function loadPlace(id,spawn){
   o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;const q=m.material;m.material=clay(q.map,{color:new THREE.Color(cave?1:.72,cave?1:.72,cave?1:.72)});if(cave){m.material.emissiveMap=q.map;m.material.emissive=new THREE.Color(.3,.3,.3)}}});world.add(o);
   if(!cave){await props();buildEnv(P.env,h.hx,h.hz,h.gy)}
   lamps=(P.lamps||[]).slice(0,TOUCH?3:6).map(q=>{const l=new THREE.PointLight('#ffb25a',0,13,2);l.position.set(q[0],h.gy+1.7,q[1]);world.add(l);return l});applyTime();
-  for(const n of P.npcs||[]){if(n.skip||!sunja)continue;const src=await load('sunja');const s=prepChar(src,2.5,1.7);const g2=new THREE.Group();g2.add(s);const p=nearestWalk(n.x,n.z);g2.position.set(p[0],h.gy,p[1]);g2.rotation.y=n.ry||0;scene.add(g2);const mx=new THREE.AnimationMixer(s);const cs=sa?sa.animations:src.animations;const A={};['idle','wave','cheer'].forEach((nm,i)=>{if(cs[i])A[nm]=mx.clipAction(fixClip(cs[i].clone()))});(A.idle||Object.values(A)[0]).play();npcs.push({id:n.id,g:g2,mx,A,x:p[0],z:p[1]})}
+  for(const n of P.npcs||[]){if(!n.model)continue;const src=await staticSrc(n.model,n.h||2.6);if(!src)continue;const g2=new THREE.Group();g2.add(src.clone(true));const p=nearestWalk(n.x,n.z);g2.position.set(p[0],h.gy,p[1]);g2.rotation.y=n.ry||0;scene.add(g2);npcs.push({id:n.id,g:g2,mx:null,A:{},x:p[0],z:p[1],t:Math.random()*6})}
+  for(const n of P.npcs||[]){if(n.model||n.skip||!sunja)continue;const src=await load('sunja');const s=prepChar(src,2.5,1.7);const g2=new THREE.Group();g2.add(s);const p=nearestWalk(n.x,n.z);g2.position.set(p[0],h.gy,p[1]);g2.rotation.y=n.ry||0;scene.add(g2);const mx=new THREE.AnimationMixer(s);const cs=sa?sa.animations:src.animations;const A={};['idle','wave','cheer'].forEach((nm,i)=>{if(cs[i])A[nm]=mx.clipAction(fixClip(cs[i].clone()))});(A.idle||Object.values(A)[0]).play();npcs.push({id:n.id,g:g2,mx,A,x:p[0],z:p[1]})}
   for(const sp of P.spots){const n=npcs.find(q=>q.id===sp.id);if(n){sp.x=n.x;sp.z=n.z}const el=document.createElement('div');el.className='mark'+(sp.bang?' bang':'')+(sp.type==='run'?' run':'');el.textContent=sp.bang?'!':sp.label;$('marks').appendChild(el);marks.push({el,sp,y:sp.bang?3.4:(sp.type==='talk'?4.2:4.6)})}
   const sw=spawn||P.spawn,p=nearestWalk(sw[0],sw[1]);S.x=p[0];S.z=p[1];S.ry=sw[2]||0;S.v=0;hero.position.set(S.x,h.gy,S.z);hero.rotation.y=S.ry;camSnap=true;
   $('ttl').textContent=P.title;$('sub').textContent=P.sub;$('load').style.display='none';await new Promise(r=>setTimeout(r,60));$('fade').classList.remove('on');S.mode='walk';spawnMobs();
@@ -226,7 +242,7 @@ function step(dt){
   if(camSnap){camP.copy(tv);camSnap=false}else camP.lerp(tv,Math.min(1,dt*5));cam.position.copy(camP);cam.lookAt(camL.x+(camP.x-tv.x),camL.y,camL.z+(camP.z-tv.z));
   if(TOP){cam.position.set(0,H.gy+(cave?42:75),.01);cam.lookAt(0,H.gy,0)}
   sun.position.set(S.x-22,H.gy+34,S.z+18);sun.target.position.set(S.x,H.gy,S.z);
-  mixer.update(dt);npcs.forEach(n=>n.mx.update(dt));
+  mixer.update(dt);npcs.forEach(n=>{if(n.mx)n.mx.update(dt);else{n.t+=dt;const k=1+Math.sin(n.t*2.4)*.018;n.g.scale.set(2-k,k,2-k)}});
   /* 표지 */
   const w=innerWidth,h=innerHeight;for(const mk of marks){tv.set(mk.sp.x,H.gy+mk.y,mk.sp.z).project(cam);const vis=tv.z<1&&Math.abs(tv.x)<1.1&&Math.abs(tv.y)<1.1&&S.mode!=='load';mk.el.style.display=vis?'block':'none';if(vis){mk.el.style.left=(tv.x+1)/2*w+'px';mk.el.style.top=(1-tv.y)/2*h+'px';mk.el.classList.toggle('near',S.near===mk.sp)}}
   if(AUTO&&S.mode==='walk'&&!S.go){autoT-=dt;if(autoT<=0){const L=AUTOPATH[placeId]||[];if(autoI<L.length){S.go=L[autoI++];autoT=.3}}}

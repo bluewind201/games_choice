@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:540}});const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,300)));
+await p.goto('http://127.0.0.1:8124/trail2-3d.html#auto&next='+encodeURIComponent('http://127.0.0.1:8124/hub.html#test&p=p2'));
+let last=null;for(let i=0;i<420;i++){await p.waitForTimeout(1000);const r=await p.evaluate(()=>typeof T!=='undefined'?[+T.s.toFixed(1),T.falls,T.mode]:null).catch(()=>null);if(!r)break;last=r;if(i%30===0)console.log(r)}
+console.log('last',last);await p.waitForFunction(()=>window.__h&&__h.mode==='walk',null,{timeout:60000}).catch(()=>errs.push('no arrive'));console.log(p.url().slice(0,60),errs);await b.close()})();

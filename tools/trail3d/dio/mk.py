@@ -182,4 +182,14 @@ if VAR=='valley':
     for a,b in [("약수터 쉼터 도착!","계곡 산장 도착!"),("길 1 · 솔숲 달리기를 통과했다","길 2 · 계곡 달리기를 통과했다"),("① 숲길","① 계곡길"),("banner('숲길 걷기',","banner('계곡 달리기',"),("walk:'숲길 걷기'","walk:'계곡 달리기'")]:
         assert a in s,a
         s=s.replace(a,b)
+    # valley obstacles: runs of stream crossings to hop (stepping stones) and slick rocks that need a slow walk
+    rep("const OBS=[[2,'puddle'],[8,'log'],[13,'branch'],[19,'rock'],[25,'log'],[35.5,'branch'],[41,'log']];","const OBS=[[1,'puddle'],[5.6,'puddle'],[10.2,'puddle'],[15,'slick'],[19,'rock'],[23.5,'puddle'],[35.5,'branch'],[40,'slick'],[44.5,'puddle']];")
+    rep("    else if(t==='branch'){[-1.55,1.55]","    else if(t==='slick'){const c=new THREE.Mesh(new THREE.CircleGeometry(1,30),new THREE.MeshPhysicalMaterial({color:lin('#4f6f6c'),roughness:.12,metalness:0,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:.7}));c.rotation.x=-Math.PI/2;c.scale.set(1.5,1.7,1);c.position.y=.11;c.receiveShadow=true;g.add(c);for(let i=0;i<5;i++){const b=mesh(new THREE.SphereGeometry(.34+rnd()*.2,12,8),mat('#7d9590'));b.scale.y=.22;b.position.set(-1+i*.5+(rnd()-.5)*.2,.1,(rnd()-.5)*2);g.add(b)}}\n    else if(t==='branch'){[-1.55,1.55]")
+    rep("const w=L.t==='puddle'?.85:L.t==='rock'?.62:.5;","const w=L.t==='puddle'?.85:L.t==='slick'?1.4:L.t==='rock'?.62:.5;")
+    rep("ok=L.t==='branch'?duckT>0&&jumpT<=0:jyN>","ok=L.t==='slick'?v<3.2:L.t==='branch'?duckT>0&&jumpT<=0:jyN>")
+    rep("pop(L.t==='branch'?'쓱!':'폴짝!','#ffe14d')","pop(L.t==='slick'?'살금살금!':L.t==='branch'?'쓱!':'폴짝!','#ffe14d')")
+    rep("pop(L.t==='branch'?'쿵!':'꽈당!','#ff8a8a')","pop(L.t==='slick'?'미끄덩!':L.t==='branch'?'쿵!':'꽈당!','#ff8a8a')")
+    rep("T.log=!!N&&N.t!=='branch';","T.log=!!N&&N.t!=='branch'&&N.t!=='slick';{const K=logs.find(L=>same(L)&&L.t==='slick'&&!L.hit&&L.x>T.s&&L.x-T.s<6.5);T.slick=!!K;if(K&&!K.said){K.said=1;banner('미끄러운 바위!','버튼에서 손을 떼고 천천히 지나가기',2000)}}")
+    rep("if(T.mode==='walk'){if(T.duck){if(duckT<=0)","if(T.mode==='walk'){if(T.slick&&!T.duck&&!T.log&&v>2.4){}else if(T.duck){if(duckT<=0)")
+    rep("'Z·C 번갈아 달리기, 통나무·웅덩이·돌은 X 점프, 나뭇가지는 Z+C로 숙이기'","'Z·C 번갈아 달리기, 물줄기와 돌은 X 점프, 미끄러운 바위는 천천히'")
 open('trail.js','w',encoding='utf-8').write(s)
