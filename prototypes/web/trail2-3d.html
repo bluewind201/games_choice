@@ -4634,7 +4634,7 @@ let ac;function tone(f,d,type='square',v=.08,slide=0){try{ac=ac||new (window.Aud
 
 /* ---------- world layout (metres). The trail runs along +X. ---------- */
 const WALL1=30,TOP1=8,WALL2=48,TOP2=18,NPCX=56.5,LOGS=[11,19,25,40];
-const groundY=x=>x<WALL1?0:x<WALL2?TOP1:TOP2;const TCFG={"scale": 8, "npcx": 56.5, "forest": {"len": 1.9019, "h": 0.6219, "gy": 0.362, "pz": 0.46}, "rest": {"len": 1.9024, "h": 0.6765, "gy": 0.287, "pz": 0.47}, "valley": {"len": 1.9019, "h": 0.6219, "gy": 0.362, "pz": 0.46}},SC=TCFG.scale,BASE0=-TCFG.forest.gy*TCFG.forest.h*SC;
+const groundY=x=>x<WALL1?0:x<WALL2?TOP1:TOP2;const TCFG={"scale": 8, "npcx": 56.5, "forest": {"len": 1.9019, "h": 0.6219, "gy": 0.362, "pz": 0.46}, "rest": {"len": 1.9024, "h": 0.6765, "gy": 0.287, "pz": 0.47}, "valley": {"len": 1.9019, "h": 0.6219, "gy": 0.362, "pz": 0.46}, "maple": {"len": 1.9056, "h": 0.6243, "gy": 0.377, "pz": 0.555}},SC=TCFG.scale,BASE0=-TCFG.forest.gy*TCFG.forest.h*SC;
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=+(new URLSearchParams(location.hash.slice(1)).get('ex')||1.05);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#ead9c2');scene.background=new THREE.Color('#d8c6ac');scene.fog=new THREE.Fog(lin('#d8c6ac'),38,120);

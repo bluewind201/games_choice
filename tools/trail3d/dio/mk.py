@@ -182,6 +182,7 @@ if VAR=='valley':
     for a,b in [("약수터 쉼터 도착!","계곡 산장 도착!"),("길 1 · 솔숲 달리기를 통과했다","길 2 · 계곡 달리기를 통과했다"),("① 숲길","① 계곡길"),("banner('숲길 걷기',","banner('계곡 달리기',"),("walk:'숲길 걷기'","walk:'계곡 달리기'")]:
         assert a in s,a
         s=s.replace(a,b)
+if VAR in ('valley','maple'):
     # valley obstacles: runs of stream crossings to hop (stepping stones) and slick rocks that need a slow walk
     rep("const OBS=[[2,'puddle'],[8,'log'],[13,'branch'],[19,'rock'],[25,'log'],[35.5,'branch'],[41,'log']];","const OBS=[[1,'puddle'],[5.6,'puddle'],[10.2,'puddle'],[15,'slick'],[19,'rock'],[23.5,'puddle'],[35.5,'branch'],[40,'slick'],[44.5,'puddle']];")
     rep("    else if(t==='branch'){[-1.55,1.55]","    else if(t==='slick'){const c=new THREE.Mesh(new THREE.CircleGeometry(1,30),new THREE.MeshPhysicalMaterial({color:lin('#4f6f6c'),roughness:.12,metalness:0,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:.7}));c.rotation.x=-Math.PI/2;c.scale.set(1.5,1.7,1);c.position.y=.11;c.receiveShadow=true;g.add(c);for(let i=0;i<5;i++){const b=mesh(new THREE.SphereGeometry(.34+rnd()*.2,12,8),mat('#7d9590'));b.scale.y=.22;b.position.set(-1+i*.5+(rnd()-.5)*.2,.1,(rnd()-.5)*2);g.add(b)}}\n    else if(t==='branch'){[-1.55,1.55]")
@@ -192,4 +193,24 @@ if VAR=='valley':
     rep("T.log=!!N&&N.t!=='branch';","T.log=!!N&&N.t!=='branch'&&N.t!=='slick';{const K=logs.find(L=>same(L)&&L.t==='slick'&&!L.hit&&L.x>T.s&&L.x-T.s<6.5);T.slick=!!K;if(K&&!K.said){K.said=1;banner('미끄러운 바위!','버튼에서 손을 떼고 천천히 지나가기',2000)}}")
     rep("if(T.mode==='walk'){if(T.duck){if(duckT<=0)","if(T.mode==='walk'){if(T.slick&&!T.duck&&!T.log&&v>2.4){}else if(T.duck){if(duckT<=0)")
     rep("'Z·C 번갈아 달리기, 통나무·웅덩이·돌은 X 점프, 나뭇가지는 Z+C로 숙이기'","'Z·C 번갈아 달리기, 물줄기와 돌은 X 점프, 미끄러운 바위는 천천히'")
+# path 3: maple climb. leaf piles to hop, oncoming hikers to pass slowly (same rule as the slick rock)
+if VAR=='maple':
+    for a,b in [("약수터 쉼터 도착!","단풍 정자 도착!"),("길 1 · 솔숲 달리기를 통과했다","길 3 · 단풍 오르막을 통과했다"),("① 숲길","① 단풍길"),("banner('숲길 걷기',","banner('단풍 오르막',"),("walk:'숲길 걷기'","walk:'단풍 오르막'"),
+      ("'Z·C 번갈아 달리기, 물줄기와 돌은 X 점프, 미끄러운 바위는 천천히'","'Z·C 번갈아 달리기, 낙엽 더미와 돌은 X 점프, 내려오는 등산객은 천천히 비켜 가기'"),
+      ("banner('미끄러운 바위!','버튼에서 손을 떼고 천천히 지나가기',2000)","banner('등산객이 내려온다!','버튼에서 손을 떼고 천천히 비켜 가기',2000)"),
+      ("pop(L.t==='slick'?'살금살금!'","pop(L.t==='slick'?'먼저 가세요~'"),("pop(L.t==='slick'?'미끄덩!'","pop(L.t==='slick'?'아이쿠!'"),
+      ("pop('첨벙!','#9bd0ff');puff(T.s,groundY(T.s)+.1,zc(T.s),'#9fd0f5',14,2.4)","pop('푹!','#ffb07a');puff(T.s,groundY(T.s)+.1,zc(T.s),'#e0552b',18,2.6)"),
+      ("[[1,'puddle'],[5.6,'puddle'],[10.2,'puddle'],[15,'slick'],[19,'rock'],[23.5,'puddle'],[35.5,'branch'],[40,'slick'],[44.5,'puddle']]","[[1.5,'puddle'],[6.5,'slick'],[11,'puddle'],[14.5,'branch'],[19,'rock'],[23.5,'slick'],[35,'puddle'],[39.5,'slick'],[44.5,'puddle']]")]:
+        assert a in s,a
+        s=s.replace(a,b)
+    # hiker model arrives with the tiles
+    rep("const [tf,tr,tl]=await Promise.all([loadU(window.__TILES.forest),loadU(window.__TILES.rest),loadU(window.__TILES.low)]);","const [tf,tr,tl]=await Promise.all([loadU(window.__TILES.forest),loadU(window.__TILES.rest),loadU(window.__TILES.low)]);const HK=window.__TILES.hiker?await loadU(window.__TILES.hiker).catch(()=>null):null;if(HK){const o=HK.scene,bb=new THREE.Box3().setFromObject(o),h=bb.max.y-bb.min.y;o.scale.setScalar(1.55/h);o.position.y=-bb.min.y*1.55/h;o.traverse(m=>{if(m.isMesh){m.castShadow=true;const n=charMat(m.material);n.skinning=false;m.material=n}})}")
+    # slick rock look -> hiker standing on the path
+    i=s.index("    else if(t==='slick'){");j=s.index("    else if(t==='branch'){[-1.55,1.55]")
+    s=s[:i]+"    else if(t==='slick'){const pv=new THREE.Group();if(HK){const o=new THREE.Group();o.add(HK.scene.clone(true));o.rotation.y=-Math.PI/2;pv.add(o)}pv.position.z=.15;g.add(pv);m=pv}\n"+s[j:]
+    # leaf pile instead of water
+    i=s.index("    else if(t==='puddle'){");j=s.index("    else if(t==='slick'){")
+    s=s[:i]+"    else if(t==='puddle'){for(let i=0;i<26;i++){const a=rnd()*6.283,r=Math.sqrt(rnd())*.8,b=mesh(new THREE.SphereGeometry(.2+rnd()*.14,9,7),mat(['#d9482b','#e8862e','#c8321f','#e8b02e'][i%4]));b.scale.y=.45;b.position.set(Math.cos(a)*r*.9,.1+(.8-r)*.32*rnd()+.04,Math.sin(a)*r*1.5);g.add(b)}}\n"+s[j:]
+    # hikers shuffle from foot to foot
+    rep("T.slick=!!K;","T.slick=!!K;logs.forEach(L=>{if(L.t==='slick'&&Math.abs(L.x-T.s)<16){L.m.position.y=Math.abs(Math.sin(now/170+L.x))*.07;L.m.rotation.z=Math.sin(now/340+L.x)*.05}});")
 open('trail.js','w',encoding='utf-8').write(s)
