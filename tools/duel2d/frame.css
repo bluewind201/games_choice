@@ -112,3 +112,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #game.mashing #keys{z-index:9}
 #game.mashing #keys .key.hint{animation:mk .16s ease-in-out infinite alternate}
 @keyframes mk{to{filter:brightness(1.7)}}
+
+#count{-webkit-text-stroke:calc(var(--u)*1.1) #2a1608;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.8) 0 #2a1608;font-weight:900}
+#cue{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(0);font-size:calc(var(--u)*7);font-weight:900;color:#7CFC8A;-webkit-text-stroke:calc(var(--u)*.8) #2a1608;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.6) 0 #2a1608;white-space:nowrap;z-index:6;pointer-events:none;opacity:0;transition:transform .2s cubic-bezier(.2,1.8,.4,1),opacity .2s}
+#cue.on{transform:translate(-50%,-50%) scale(1);opacity:1}

@@ -149,10 +149,10 @@ function runRound(){const R=ROUNDS[G.round],T=R.T,n=R.n;G.T=T;hud();
   const cells=[...tr.children],t0=now()+.15,D=4,P=Math.ceil((D+n)/4)*4,END=P+n+1;
   music(t0,T,END+1);G.state='demo';evs=[];$('turn').textContent='';
   for(let b=0;b<=END;b++)at(t0+b*T,pulse);
-  ['3','2','1'].forEach((s,i)=>at(t0+i*T,()=>say(s)));
+  [G.round?'다음 판!':'준비!','2','1'].forEach((s,i)=>at(t0+i*T,()=>say(s)));
   at(t0+3*T,()=>{say('할머니 시범!','#ff9ac1')});
   G.seq.forEach((k,i)=>at(t0+(D+i)*T,()=>{if(i===0)$('count').textContent='';$('turn').textContent='할머니 시범!';$('turn').style.color='#ff9ac1';cells.forEach(c=>c.classList.remove('now'));cells[i].classList.add('now');pose('gran',k);snd[k]();fx(SFX[k],72,40,COL[k])}));
-  at(t0+(P-1)*T,()=>{cells.forEach(c=>c.classList.remove('now'));$('turn').textContent='';say('따라 쳐라!','#fff36b')});
+  at(t0+(P-1)*T,()=>{cells.forEach(c=>c.classList.remove('now'));$('turn').textContent='';say('시작! 따라 쳐라!','#fff36b')});
   G.beats=G.seq.map((k,i)=>({k,t:t0+(P+i)*T,done:false}));
   at(t0+(P-.5)*T,()=>{$('count').textContent='';$('turn').textContent=G.round>=3?'외워서 쳐라!':'따라 쳐라!';$('turn').style.color='#fff36b';if(G.round>=3)cells.forEach(c=>c.classList.add('hide'));G.state='play'});
   G.endAt=t0+END*T;cancelAnimationFrame(raf);loop()}

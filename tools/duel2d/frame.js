@@ -47,10 +47,12 @@ const _hp=new URLSearchParams(location.hash.slice(1)),RUN=_hp.has('run')&&!!_hp.
 function _leave(){location.href=_hp.get('back')+'#st='+encodeURIComponent(_hp.get('st')||'')+'&res='+(G.win?'w':'l')+'&sc='+G.score}
 let _timers=[],_raf=0,_last=0,_def=null;
 const later=(f,ms)=>_timers.push(setTimeout(f,ms));
-function hud(info){$('hearts').textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(3-Math.max(0,G.hearts));$('score').textContent=G.score+'점';if(info!==undefined)$('info').textContent=info}
+function hud(info){$('hearts').textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(3-Math.max(0,G.hearts));$('score').textContent=G.score+'점';if(info!==undefined){$('info').textContent=info;if(typeof info==='string'&&info!==_lastInfo&&/단계|판|번째/.test(info)){if(_lastInfo&&G.state!=='count'&&G.state!=='result')cue(info+' 시작!');_lastInfo=info}}}
 function keyEl(k){return document.querySelector('#keys [data-k="'+k+'"]')}
 function tapKey(k){const e=keyEl(k);if(e){e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),110)}}
-function countdown(words,done,step=550){G.state='count';words.forEach((s,i)=>later(()=>{say(s);i<words.length-1?snd.tick():snd.ok()},i*step));later(()=>{$('count').textContent='';done()},words.length*step+100)}
+function cue(text,ms=1100){let e=$('cue');if(!e){e=document.createElement('div');e.id='cue';$('game').appendChild(e)}e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms)}
+let _lastInfo='';
+function countdown(words,done,step=800){step=Math.max(step,800);G.state='count';words.forEach((s,i)=>later(()=>{say(s);i<words.length-1?snd.tick():snd.ok()},i*step));later(()=>{$('count').textContent='';done()},words.length*step+100)}
 function play(loopFn){G.state='play';_last=performance.now();cancelAnimationFrame(_raf);const f=()=>{if(G.state!=='play')return;const now=performance.now(),dt=Math.min(.05,(now-_last)/1000);_last=now;Music.tick();loopFn(dt,now);if(G.state==='play')_raf=requestAnimationFrame(f)};_raf=requestAnimationFrame(f)}
 function finish(win,summary,winText,loseText){if(G.state==='result')return;G.state='result';G.win=!!win;if(RUN)$('again').textContent='다음으로';Music.stop();cancelAnimationFrame(_raf);$('count').textContent='';const s=$('stamp');s.textContent=win?(winText||'성공!'):(loseText||'실패...');s.style.color=win?'#e5484d':'#3b5bdb';$('rsum').textContent=summary;hud();$('result').classList.add('on');shake();flash();win?snd.win():snd.bad()}
 /* mash showdown: tug-of-war against the rival. type: single (one key), alt (Z<->C), roll (Z->X->C), switch (the lit key keeps changing) */
@@ -81,7 +83,7 @@ function mash(o,done){const type=o.type||'single',keys=type==='alt'?['z','c']:ty
 function finale(o,sumFn,winText,loseText){G.finale=true;const go=()=>{if(G.state==='result')return;mash(Object.assign({start:.3+.1*Math.max(1,G.hearts)},o),(win,m)=>{
     if(win){G.score+=300+Math.round(Math.max(0,m.t)*60);hud();finish(true,sumFn(),winText)}
     else{G.hearts--;hud();if(G.hearts<=0)finish(false,sumFn(),null,loseText||'밀렸다...');else{talk('한 번 더!',900);later(go,1000)}}})};go()}
-function _begin(){_timers.forEach(clearTimeout);_timers=[];G.finale=false;$('mash').classList.remove('on');$('game').classList.remove('mashing');G.score=0;G.hearts=3;$('result').classList.remove('on');$('count').textContent='';hud('');_def.begin()}
+function _begin(){_lastInfo='';_timers.forEach(clearTimeout);_timers=[];G.finale=false;$('mash').classList.remove('on');$('game').classList.remove('mashing');G.score=0;G.hearts=3;$('result').classList.remove('on');$('count').textContent='';hud('');_def.begin()}
 function _start(){if(G.state!=='intro')return;G.state='cut';initAudio();flash();show('cut');const c=$('cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go');snd.slam();later(()=>{snd.slam();shake()},450);later(()=>{flash();show('card');snd.ok()},1500);later(()=>{flash();show('game');_begin()},_def.cardMs||4000)}
 function Duel(def){_def=def;$('cardTitle').textContent=def.title;$('cardHint').textContent=def.hint;
   ['z','x','c'].forEach(k=>{const kd=def.keys[k],ce=document.querySelector('#card [data-k="'+k+'"]'),ge=keyEl(k);if(!kd){ce.style.display='none';ge.classList.add('off');ge.innerHTML='<small>'+LBL[k]+'</small>';return}ce.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+' · '+kd.label+'</small>';ge.innerHTML=ICONS[kd.icon]+'<small>'+LBL[k]+'</small>'});

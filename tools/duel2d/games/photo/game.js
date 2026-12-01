@@ -10,7 +10,7 @@ function setEye(i,open){const m=mem[i];if(m.open===open)return;m.open=open;const
 function allOpen(){return mem.every(m=>m.open)}
 function setup(){const s=SHOTS[shot],xs=POS[s.n];mem=[];[0,1,2,3].forEach(i=>{const e=$('m'+i);e.classList.toggle('in',i<s.n);e.classList.remove('caught');if(i<s.n){e.style.left=xs[i]+'%';e.style.animationDelay=(-i*.17)+'s';e.classList.add('bob');mem.push({open:true,t:0});e.src=MO[i]}});
   phase='chaos';pt=0;pdur=rnd(.9,1.5);tleft=LIMIT;busy=false;mem.forEach((m,i)=>{m.t=rnd(.05,.5)});G.allOpen=false;G.shot=shot;$('game').classList.remove('frozen');$('photo').classList.remove('on');mk('worry');hud('사진 '+(shot+1)+'/'+SHOTS.length)}
-function begin(){shot=0;good=0;setup();mem.forEach((m,i)=>setEye(i,true));countdown(['하나','둘','지금!'],()=>{Music.start(.5,{bass:[131,131,196,131,175,175,196,147],tune:[659,0,784,659,0,523,587,0,698,0,880,698,0,587,659,0]});play(loop)},500)}
+function begin(){shot=0;good=0;setup();mem.forEach((m,i)=>setEye(i,true));countdown(['준비','하나','둘','지금!'],()=>{Music.start(.5,{bass:[131,131,196,131,175,175,196,147],tune:[659,0,784,659,0,523,587,0,698,0,880,698,0,587,659,0]});play(loop)},500)}
 function loop(dt){if(busy)return;const s=SHOTS[shot];pt+=dt;tleft-=dt;$('barI').style.transform='scaleX('+Math.max(0,tleft/LIMIT)+')';
   if(tleft<=0){miss('늦었어요!');return}
   if(phase==='chaos'){
