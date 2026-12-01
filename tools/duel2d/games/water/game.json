@@ -1,0 +1,7 @@
+{"title":"덕만 씨의 생수 나눠주기 · 2D 대결","encAlt":"들머리 매점 앞에서 덕만 씨가 생수를 높이 들고 약 올리는 장면","bubble":"오늘 등산객이 몰려온다!<br>옷 색깔 맞춰서 생수 착착 나눠줘 봐!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_idle.png"},"CUTR":{"file":"dm_smug.png"},"BG":{"file":"shop0.webp"},
+"K_IDLE":{"file":"kim_idle.png","scale":0.7},"K_THROW":{"file":"k2_throw.png","scale":0.7},"K_WIN":{"file":"kim_cheer.png","scale":0.7},"K_GASP":{"file":"kim_gasp.png","scale":0.7},
+"D_SMUG":{"file":"dm_smug.png","scale":0.6},"D_BOTTLE":{"file":"dm_bottle.png","scale":0.6},"D_SHOCK":{"file":"dm_shock.png","scale":0.6},
+"H_LADY_R":{"file":"h_lady_r.png","scale":0.62},"H_LADY_Y":{"file":"h_lady_y.png","scale":0.62},"H_LADY_G":{"file":"h_lady_g.png","scale":0.62},
+"H_RUN_R":{"file":"h_run_r.png","scale":0.62},"H_RUN_Y":{"file":"h_run_y.png","scale":0.62},"H_RUN_G":{"file":"h_run_g.png","scale":0.62},
+"H_GRAMPS_R":{"file":"h_gramps_r.png","scale":0.62},"H_GRAMPS_Y":{"file":"h_gramps_y.png","scale":0.62},"H_GRAMPS_G":{"file":"h_gramps_g.png","scale":0.62}}}

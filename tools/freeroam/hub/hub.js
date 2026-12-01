@@ -7,9 +7,9 @@ const B64=window.__GLB,HM=window.__HM,FILES=window.__PLACES,DUELS=window.__DUELS
 const HERO_H=2.7,SPEED=7.2,DAYLEN=150;
 const store={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,String(v))}catch(e){}}};
 const NMS={mix:'섞기',hit:'때려서 물리치기',duel:'대결로 쫓아내기',hide:'피해 다니기'};let NM=hp.get('nm')||'mix';if(!NMS[NM])NM='mix';
-const MOBDEF={dokkaebi:{name:'도깨비',duel:1,h:2.2,hp:2,sp:3.3,nuts:5,col:'#3aa6a0',say:'어이, 거기! 나랑 한판 붙자! 지면 못 지나간다!'},
- ghost:{name:'달걀귀신',duel:1,h:2.3,hp:1,sp:2.4,nuts:3,fly:1,col:'#e8eef8',say:'으스스... 나랑... 박수 대결... 하자...'},
- mulgwi:{name:'물귀신',duel:1,h:2.1,hp:2,sp:2.6,nuts:5,col:'#7fc4b8',say:'물… 같이… 놀자… 대결에서 이기면 보내 줄게…'},
+const MOBDEF={dokkaebi:{name:'도깨비',duel:'ssireum',h:2.2,hp:2,sp:3.3,nuts:5,col:'#3aa6a0',say:'어이, 거기! 나랑 씨름 한판 붙자! 지면 못 지나간다!'},
+ ghost:{name:'달걀귀신',duel:'lantern',h:2.3,hp:1,sp:2.4,nuts:3,fly:1,col:'#e8eef8',say:'으스스... 이 숲은... 우리 집이야... 손전등으로 버텨 봐...'},
+ mulgwi:{name:'물귀신',duel:'lantern',h:2.1,hp:2,sp:2.6,nuts:5,col:'#7fc4b8',say:'물… 같이… 놀자… 대결에서 이기면 보내 줄게…'},
  fox:{name:'꼬마 여우',h:1.3,hp:2,sp:4.2,nuts:6,col:'#e08a3c',say:'캥!'},
  wisp:{name:'도깨비불',h:1.2,hp:1,sp:3,nuts:3,fly:1,col:'#6fd8e8',say:'화르륵!'},
  boar:{name:'멧돼지',h:1.5,hp:3,sp:2.8,nuts:8,col:'#7a5236',say:'꾸익! (한판 붙자는 눈빛이다)'}};
@@ -21,7 +21,7 @@ const PLACES={
    spots:[
     {id:'gate',x:2.7,z:12.2,r:2.6,auto:[2.6,12.9,.6],label:'길 1 · 솔숲 달리기',act:'등산로로 나가기',type:'run',title:'길 1 · 솔숲 달리기',desc:'여기서부터는 길을 따라 달리는 구간입니다. 끝까지 가면 약수터 쉼터에 도착합니다.',href:'trail',next:'p1'},
     {id:'cave',x:8.3,z:-6.8,r:2.8,auto:[8.3,-9.1,.7],label:'동굴',act:'동굴로 들어가기',type:'go',to:'cave',spawn:[-3.4,8.6,Math.PI]},
-    {id:'shop',x:-13.6,z:2.4,r:3.2,label:'매점',act:'매점 살펴보기',type:'talk',who:'덕만 씨',lines:['어서 와! 생수 사려면 내 퀴즈부터 맞혀야지!','(튜토리얼 대결 세 판은 이 자리에 연결할 예정입니다)'],duel:'tutorial'},
+    {id:'shop',x:-13.6,z:2.4,r:3.2,label:'매점',act:'매점 살펴보기',type:'talk',who:'덕만 씨',lines:['어서 와! 오늘 등산객이 몰려온다고!','옷 색깔 맞춰서 생수 좀 같이 나눠 줘!'],duel:'water'},
     {id:'lodge',x:-12.4,z:-3,r:3.6,label:'산장',act:'산장 문 두드리기',type:'lodge',who:'산장'},
     {id:'well',x:-2.5,z:-5.6,r:2.6,label:'우물',act:'우물 들여다보기',type:'talk',who:'우물',lines:['깊은 우물 바닥에서 뭔가 반짝인다. 도토리 5개를 건졌다!']},
     {id:'hut',x:13,z:5.6,r:3,label:'초가집',act:'초가집 살펴보기',type:'talk',who:'초가집',lines:['문이 잠겨 있다. 나중에 대결 장소로 열릴 것 같다.']},
@@ -171,7 +171,7 @@ async function spawnMobs(){clearMobs();if(S.time!=='night'||!P.night)return;cons
 function mobMove(m,nx,nz){if(m.D.fly){m.x=Math.max(-H.hx+1,Math.min(H.hx-1,nx));m.z=Math.max(-H.hz+1,Math.min(H.hz-1,nz));return true}if(walkable(nx,nz)){m.x=nx;m.z=nz;return true}if(walkable(nx,m.z)){m.x=nx;return true}if(walkable(m.x,nz)){m.z=nz;return true}return false}
 function hurt(m){S.hearts--;S.inv=1.7;const dx=S.x-m.x,dz=S.z-m.z,d=Math.hypot(dx,dz)||1;S.kb=.22;S.kx=dx/d*13;S.kz=dz/d*13;pop('아야! '+m.D.name+'에게 부딪혔다');hud();
   if(S.hearts<=0){S.hearts=5;S.nuts=Math.floor(S.nuts/2);const bp=P.bed?placeId:(store.get('lg_bed')||'p0'),bed=PLACES[bp].bed;S.mode='load';$('fade').classList.add('on');setTimeout(()=>{S.time='day';S.clock=0;loadPlace(bp,bed).then(()=>say('산장',['눈을 떠 보니 산장이다. 도토리 절반을 잃었다.','밤길은 위험하다. 다음에는 조심하자!']))},500)}}
-function mobTalk(m){S.dlg={who:m.D.name,lines:[m.D.say],i:0,ask:1,yes:'대결',no:'도망',then:()=>{if(DUELS.clap)leave(DUELS.clap+'#run&back='+encodeURIComponent(here())+'&st='+encodeURIComponent(placeId+':mob'+m.idx));},cancel:()=>{S.inv=2.5}};S.mode='talk';show()}
+function mobTalk(m){S.dlg={who:m.D.name,lines:[m.D.say],i:0,ask:1,yes:'대결',no:'도망',then:()=>{const dn=DUELS[m.D.duel]||DUELS.clap;if(dn)leave(dn+'#run&back='+encodeURIComponent(here())+'&st='+encodeURIComponent(placeId+':mob'+m.idx));},cancel:()=>{S.inv=2.5}};S.mode='talk';show()}
 function attack(){if((NM!=='hit'&&NM!=='mix')||S.mode!=='walk'||S.atk>0)return;S.atk=.6;S.hitDone=false;if(acts.attack){const a=acts.attack;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.timeScale=a.getClip().duration/.6;a.fadeIn(.06);a.play();if(cur&&cur!==a)cur.fadeOut(.06);cur=a}}
 function strike(){const fx=Math.sin(S.ry),fz=Math.cos(S.ry);let n=0;for(const m of S.mobs){if(m.dead)continue;const dx=m.x-S.x,dz=m.z-S.z,d=Math.hypot(dx,dz)||1;if(d>2.9||(dx*fx+dz*fz)/d<.05)continue;n++;m.kb=.26;if(NM==='mix'&&m.D.duel){m.kx=dx/d*7;m.kz=dz/d*7;m.hit=.2;m.cd=1.6;pop(m.D.name+'는 끄떡없다! 대결로 쫓아내야 한다');continue}m.hp--;m.kx=dx/d*11;m.kz=dz/d*11;m.hit=.25;m.dash=0;m.wind=0;m.cd=1.2;
     if(m.hp<=0){m.dead=.01;dead.push(placeId+':'+m.idx);store.set('lg_dead',dead.join());S.nuts+=m.D.nuts;pop(m.D.name+'를 물리쳤다!  🌰 +'+m.D.nuts);hud()}else pop('퍽!')}return n}

@@ -1,0 +1,4 @@
+{"title":"도깨비 씨름 · 2D 대결","encAlt":"밤의 바위 골짜기에서 도깨비가 방망이를 들고 씨름을 하자며 길을 막는 장면","bubble":"어이, 거기! 나랑 씨름 한판 붙자!<br>두 판 먼저 이기면 길 비켜 주지!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_gasp.png"},"CUTR":{"file":"d_idle.png"},"BG":{"file":"bg_night.webp"},
+"K_IDLE":{"file":"kim_idle.png","scale":0.7},"K_PUSH":{"file":"kim_stomp.png","scale":0.7},"K_GASP":{"file":"kim_gasp.png","scale":0.7},"K_WIN":{"file":"kim_cheer.png","scale":0.7},
+"D_IDLE":{"file":"d_idle.png","scale":0.6},"D_PUSH":{"file":"d_push.png","scale":0.6},"D_TL":{"file":"d_tl.png","scale":0.6},"D_TR":{"file":"d_tr.png","scale":0.6},"D_OUCH":{"file":"d_ouch.png","scale":0.6},"D_DOWN":{"file":"d_down.png","scale":0.6}}}
