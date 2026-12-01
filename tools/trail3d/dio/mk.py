@@ -141,13 +141,13 @@ s=s[:i]+"""      const same=L=>groundY(T.s)===groundY(L.x);
 """+s[j:]
 rep("const jy=jumpT>0?Math.sin((1-jumpT/.75)*Math.PI)*.85:0;hero.position.set(T.s,groundY(T.s)+jy,0);T.v=v}","""const jy=jumpT>0?Math.sin((1-jumpT/.75)*Math.PI):0;if(duckT>0)duckT-=dt;if(squashT>0)squashT-=dt;const gz=zc(T.s),gyy=groundY(T.s);
     if(wasAir&&jumpT<=0){squashT=.16;puff(T.s,gyy,gz,'#c9a06a',8,1.8);puff(T.s,gyy,gz,Math.random()<.5?'#d9482b':'#e8a52e',3,2.2)}wasAir=jumpT>0;
-    const ty=duckT>0?.55:squashT>0?.8:1;hero.scale.y+=(ty-hero.scale.y)*Math.min(1,dt*20);hero.scale.x=hero.scale.z=1+(1-hero.scale.y)*.35;
+    const ty=duckT>0?.55:squashT>0?.92:1;hero.scale.y+=(ty-hero.scale.y)*Math.min(1,dt*20);hero.scale.x=hero.scale.z=1+(1-hero.scale.y)*.12;
     dustT-=dt;if(v>3&&jumpT<=0&&dustT<=0){dustT=.09;puff(T.s-.25,gyy,gz,'#c9a06a',1,1.2);if(Math.random()<.25)puff(T.s-.2,gyy,gz,['#d9482b','#e8a52e','#e8862e'][Math.floor(Math.random()*3)],1,2)}
     hero.position.set(T.s,gyy+jy,gz);hero.rotation.y=Math.PI/2-hdg(T.s);T.v=v}""")
 rep("function setMode(m){T.mode=m;","function setMode(m){T.mode=m;hero.scale.set(1,1,1);")
 rep("function step(dt,now){","function step(dt,now){fxUpd(dt);camSp+=((T.mode==='walk'?Math.min(1,(T.v||0)/5.4):0)-camSp)*Math.min(1,dt*2.5);")
 rep("zm=CAMV.zoom;const tp=new THREE.Vector3(hp.x+lx+(ox*cs+cz*sn)*zm,hp.y+ly+(cy-ly)*zm,(cz*cs-ox*sn)*zm),tl=new THREE.Vector3(hp.x+lx,hp.y+ly,0);","zm=CAMV.zoom*(1+camSp*.16);const tp=new THREE.Vector3(hp.x+lx+(ox*cs+cz*sn)*zm,hp.y+ly+(cy-ly-camSp*1.9)*zm,hp.z+(cz*cs-ox*sn)*zm),tl=new THREE.Vector3(hp.x+lx,hp.y+ly,hp.z);")
-rep("function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}","function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}HELD[k]=1;if(T.mode==='walk'&&tripT<=0&&jumpT<=0&&(k==='z'||k==='c')&&HELD[k==='z'?'c':'z']){duckT=.8;tone(260,.08,'triangle',.08,160)}")
+rep("function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}","function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}HELD[k]=performance.now();if(T.mode==='walk'&&tripT<=0&&jumpT<=0&&(k==='z'||k==='c')&&HELD[k==='z'?'c':'z']&&HELD[k]-HELD[k==='z'?'c':'z']<45){duckT=.8;tone(260,.08,'triangle',.08,160)}")
 rep("function up(k){","function up(k){HELD[k]=0;")
 rep("if(T.log&&jumpT<=0)down('x');else down(T.next||'z')}","if(T.duck){if(duckT<=0){down('z');down('c')}up('z');up('c')}else if(T.log&&jumpT<=0){down('x');up('x')}else{down(T.next||'z');up('z');up('c')}}")
 s=s.replace("Z·C를 번갈아 눌러 걷고 달리기, 통나무는 X로 점프","Z·C 번갈아 달리기, 통나무·웅덩이·돌은 X 점프, 나뭇가지는 Z+C로 숙이기")

@@ -4789,7 +4789,7 @@ function start(){$('load').style.display='none';drawHearts();if(composer||locati
 T.s=-6;T.h=0;T.time=0;v=0;hero.rotation.y=Math.PI/2;setMode('walk');play('idle');banner('숲길 걷기','Z·C 번갈아 달리기, 통나무·웅덩이·돌은 X 점프, 나뭇가지는 Z+C로 숙이기');hint(['z','c']);setTimeout(()=>{CAMV.mapOn=false},location.hash.includes('auto')?1500:3200);last=performance.now();requestAnimationFrame(loop)}
 function toggleEq(id){const e=equip[id];if(e){e.visible=!e.visible;$('eq_'+id).classList.toggle('on',e.visible)}}
 ['hat','bag'].forEach(id=>$('eq_'+id).addEventListener('click',()=>toggleEq(id)));
-function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}HELD[k]=1;if(T.mode==='walk'&&tripT<=0&&jumpT<=0&&(k==='z'||k==='c')&&HELD[k==='z'?'c':'z']){duckT=.8;tone(260,.08,'triangle',.08,160)}if(T.mode==='walk'){if(tripT>0)return;
+function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}HELD[k]=performance.now();if(T.mode==='walk'&&tripT<=0&&jumpT<=0&&(k==='z'||k==='c')&&HELD[k==='z'?'c':'z']&&HELD[k]-HELD[k==='z'?'c':'z']<45){duckT=.8;tone(260,.08,'triangle',.08,160)}if(T.mode==='walk'){if(tripT>0)return;
     if(k==='x'){if(jumpT<=0){jumpT=.75;play('jump',.08,1.5);if(acts.jump)acts.jump.reset();tone(520,.12,'square',.07,900)}return}
     if(k!==lastKey){lastKey=k;v=Math.min(5.4,v+.62);tone(180,.05,'triangle',.12,120);T.next=k==='z'?'c':'z';hint(T.next)}else{v=Math.max(0,v-.4)}}
   else if(T.mode==='rope'){if(k==='x'){holdX=true;T.hold=true;document.querySelector('#keys [data-k="x"]').classList.add('held');return}
@@ -4837,7 +4837,7 @@ function step(dt,now){fxUpd(dt);camSp+=((T.mode==='walk'?Math.min(1,(T.v||0)/5.4
       else if(gy===TOP2&&T.s>=NPCX-1.9){T.s=NPCX-1.9;v=0;T.done=true;setMode('meet');play('cheer',.2);later(()=>{if(T.mode==='meet')play('idle',.4)},2400);nplay('wave');later(()=>nplay('idle'),3200);hint('x');banner('순자 할머니를 만났다!','"젊은 사람이 박수도 못 쳐? 나랑 한판 붙어!"',6000);$('meet').classList.add('on')}}
     const jy=jumpT>0?Math.sin((1-jumpT/.75)*Math.PI):0;if(duckT>0)duckT-=dt;if(squashT>0)squashT-=dt;const gz=zc(T.s),gyy=groundY(T.s);
     if(wasAir&&jumpT<=0){squashT=.16;puff(T.s,gyy,gz,'#c9a06a',8,1.8);puff(T.s,gyy,gz,Math.random()<.5?'#d9482b':'#e8a52e',3,2.2)}wasAir=jumpT>0;
-    const ty=duckT>0?.55:squashT>0?.8:1;hero.scale.y+=(ty-hero.scale.y)*Math.min(1,dt*20);hero.scale.x=hero.scale.z=1+(1-hero.scale.y)*.35;
+    const ty=duckT>0?.55:squashT>0?.92:1;hero.scale.y+=(ty-hero.scale.y)*Math.min(1,dt*20);hero.scale.x=hero.scale.z=1+(1-hero.scale.y)*.12;
     dustT-=dt;if(v>3&&jumpT<=0&&dustT<=0){dustT=.09;puff(T.s-.25,gyy,gz,'#c9a06a',1,1.2);if(Math.random()<.25)puff(T.s-.2,gyy,gz,['#d9482b','#e8a52e','#e8862e'][Math.floor(Math.random()*3)],1,2)}
     hero.position.set(T.s,gyy+jy,gz);hero.rotation.y=Math.PI/2-hdg(T.s);T.v=v}
   else if(T.mode==='rope'){cx=-11;cy=8;cz=13;lx=.2;ly=1.4;stam=Math.min(1,stam+dt*(holdX?.25:.05));
