@@ -9,6 +9,9 @@ const store={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}}
 const NMS={mix:'섞기',hit:'때려서 물리치기',duel:'대결로 쫓아내기',hide:'피해 다니기'};let NM=hp.get('nm')||'mix';if(!NMS[NM])NM='mix';
 const MOBDEF={dokkaebi:{name:'도깨비',duel:1,h:2.2,hp:2,sp:3.3,nuts:5,col:'#3aa6a0',say:'어이, 거기! 나랑 한판 붙자! 지면 못 지나간다!'},
  ghost:{name:'달걀귀신',duel:1,h:2.3,hp:1,sp:2.4,nuts:3,fly:1,col:'#e8eef8',say:'으스스... 나랑... 박수 대결... 하자...'},
+ mulgwi:{name:'물귀신',duel:1,h:2.1,hp:2,sp:2.6,nuts:5,col:'#7fc4b8',say:'물… 같이… 놀자… 대결에서 이기면 보내 줄게…'},
+ fox:{name:'꼬마 여우',h:1.3,hp:2,sp:4.2,nuts:6,col:'#e08a3c',say:'캥!'},
+ wisp:{name:'도깨비불',h:1.2,hp:1,sp:3,nuts:3,fly:1,col:'#6fd8e8',say:'화르륵!'},
  boar:{name:'멧돼지',h:1.5,hp:3,sp:2.8,nuts:8,col:'#7a5236',say:'꾸익! (한판 붙자는 눈빛이다)'}};
 const PLACES={
  p0:{title:'들머리 마을',sub:'설악산 0구간',spawn:[1.5,5.5,Math.PI],mode:'day',night:[['dokkaebi',1],['ghost',1],['boar',3]],lamps:[[-10.6,-7.6],[6.9,-7.2],[-1,11.4],[6.2,11.4],[-12,1.5],[11,-6.4]],bed:[-9.6,-2.2,Math.PI/2],
@@ -32,7 +35,20 @@ const PLACES={
     {id:'oak',x:5.6,z:-5.8,r:2.8,label:'도토리 고목',act:'고목 살펴보기',type:'talk',who:'도토리 고목',lines:['그루터기에 도토리가 가득하다. 다람쥐 도토가 지키는 곳 같다. (도토리 지키기 대결 자리)']},
     {id:'deck',x:15,z:3.8,r:3,label:'사진 데크',act:'데크 살펴보기',type:'talk',who:'사진 데크',lines:['산악회 단체 사진을 찍는 자리다. (단체 사진 타이밍 대결 자리)']},
     {id:'back',x:0,z:12.4,r:2.6,label:'들머리 마을로',act:'마을로 내려가기',type:'go',to:'p0',spawn:[1.5,7,Math.PI]},
-    {id:'next',x:-19.5,z:2.5,r:2.8,label:'길 2 · 계곡 달리기',act:'다음 길 보기',type:'talk',who:'이정표',lines:['길 2 계곡 달리기는 아직 준비 중입니다.']}]},
+    {id:'next',x:-19.5,z:2.5,r:2.8,label:'길 2 · 계곡 달리기',act:'계곡 길로 나가기',type:'run',title:'길 2 · 계곡 달리기',desc:'옥빛 개울을 따라 계곡 산장까지 달리는 구간입니다.',href:'trail2',next:'p2'}]},
+ p2:{title:'계곡 산장',sub:'설악산 2구간 · 계곡 다리길',spawn:[0,7.2,Math.PI],mode:'day',night:[['mulgwi',1],['fox',2],['wisp',2]],lamps:[[-11.5,-7.6],[6,-6.6],[12.6,-3.4],[-9,9.6],[11,9]],bed:[6.6,-7.2,-Math.PI/2],
+   ways:[{a:[-9.6,-8.5],b:[-16.2,-12.2],w:1.0,h:.8}],
+   env:{th:3.3,step:3.0,back:20,side:8,front:3,mix:[.5,.3,.1,.1],fog:['#f0c98f',70,190],paths:[[0,13,0,70,2.2]]},
+   spots:[
+    {id:'lodge',x:8,z:-8.4,r:3.2,label:'계곡 산장',act:'산장 문 두드리기',type:'lodge',who:'계곡 산장'},
+    {id:'pajeon',x:4.6,z:-6.4,r:2.4,label:'봉순 이모 불판',bang:1,act:'말 걸기',type:'talk',who:'봉순 이모',lines:['산장 왔으면 파전은 부치고 가야지! 타면 네가 다 먹는 거야!'],duel:'pajeon'},
+    {id:'skip',x:-12.2,z:1.5,r:2.6,label:'나무꾼',bang:1,act:'말 걸기',type:'talk',who:'나무꾼',lines:['자네, 물수제비 좀 뜨나? 나보다 많이 튀기면 길을 알려 주지!'],duel:'skip'},
+    {id:'axe',x:-10.5,z:9.6,r:2.6,label:'연못',bang:1,act:'연못 들여다보기',type:'talk',who:'산신령',lines:['이 금도끼가 네 도끼냐? 눈 크게 뜨고 네 도끼를 찾아보거라!'],duel:'axe'},
+    {id:'echo',x:-12,z:-4.6,r:2.6,label:'선녀 언니',bang:1,act:'말 걸기',type:'talk',who:'선녀 언니',lines:['우리 메아리 듀오의 소절을 따라 불러 볼래? 틀리면 막차 놓친다~'],duel:'echo'},
+    {id:'robe',x:13.4,z:5.4,r:3,label:'너럭바위',bang:1,act:'바위 뒤 살펴보기',type:'talk',who:'나무꾼',lines:['날개옷? 나는 모르는 일이오. (눈이 바위 쪽으로 흔들린다)'],duel:'robe'},
+    {id:'bridge',x:-9.4,z:-8.2,r:2.2,label:'출렁다리',bang:1,act:'출렁다리 건너기',type:'talk',who:'출렁다리 아저씨',lines:['이 다리는 내 셀카 명당이야! 흔들어도 안 떨어지면 지나가게 해 주지!'],duel:'bridge'},
+    {id:'next',x:-16,z:-12,r:1.8,label:'길 3 · 단풍 오르막',act:'다음 길 보기',type:'talk',who:'이정표',lines:['길 3 단풍 오르막 달리기는 아직 준비 중입니다.']},
+    {id:'back',x:0,z:11.2,r:2.4,label:'약수터 쉼터로',act:'쉼터로 내려가기',type:'go',to:'p1',spawn:[-16.5,2.5,Math.PI/2]}]},
  cave:{title:'약수 동굴',sub:'들머리 마을 안',spawn:[-3.4,8.6,Math.PI],mode:'cave',size:26,ways:[{a:[-3.4,9.6],b:[-3.4,11.7],w:.9,h:0}],
    spots:[
     {id:'out',x:-3.4,z:10.2,r:2,auto:[-3.4,11.3,.6],label:'나가는 문',act:'밖으로 나가기',type:'go',to:'p0',spawn:[8.2,-4.6,0]},
@@ -40,7 +56,7 @@ const PLACES={
     {id:'pond',x:-4.4,z:-5.2,r:3.6,label:'지하 샘',act:'샘물 마시기',type:'talk',who:'지하 샘',lines:['차가운 샘물을 마셨다. 기운을 모두 되찾았다!']}]}};
 
 /* ---------- 상태 ---------- */
-let placeId=hp.get('p')||(location.hash.match(/#(p0|p1|cave)\b/)||[])[1]||'p0',resMsg=null;
+let placeId=hp.get('p')||(location.hash.match(/#(p0|p1|p2|cave)\b/)||[])[1]||'p0',resMsg=null;
 if(hp.has('res')){const st=(hp.get('st')||'').split(':');if(PLACES[st[0]])placeId=st[0];resMsg={win:hp.get('res')==='w',who:st[1]}}
 if(hp.has('from')&&PLACES[hp.get('from')])placeId=hp.get('from');
 const S=window.__h={place:placeId,x:0,z:0,ry:0,v:0,mode:'load',near:null,dlg:null,walkable:null,go:null,time:hp.get('t')||store.get('lg_time')||'day',hearts:+(store.get('lg_hp')||5),nuts:+(store.get('lg_nuts')||0),clock:+(store.get('lg_clock')||0),inv:0,atk:0,kb:0,kx:0,kz:0,mobs:[]};
@@ -123,7 +139,7 @@ async function spawnMobs(){clearMobs();if(S.time!=='night'||!P.night)return;cons
     const g=new THREE.Group();g.add(src.clone(true));g.position.set(x,H.gy,z);scene.add(g);S.mobs.push({k,idx,D:MOBDEF[k],g,x,z,ry:0,hp:MOBDEF[k].hp,t:Math.random()*6,wp:null,wt:0,kb:0,kx:0,kz:0,cd:1,wind:0,dash:0,dx:0,dz:0,hit:0})}}
 function mobMove(m,nx,nz){if(m.D.fly){m.x=Math.max(-H.hx+1,Math.min(H.hx-1,nx));m.z=Math.max(-H.hz+1,Math.min(H.hz-1,nz));return true}if(walkable(nx,nz)){m.x=nx;m.z=nz;return true}if(walkable(nx,m.z)){m.x=nx;return true}if(walkable(m.x,nz)){m.z=nz;return true}return false}
 function hurt(m){S.hearts--;S.inv=1.7;const dx=S.x-m.x,dz=S.z-m.z,d=Math.hypot(dx,dz)||1;S.kb=.22;S.kx=dx/d*13;S.kz=dz/d*13;pop('아야! '+m.D.name+'에게 부딪혔다');hud();
-  if(S.hearts<=0){S.hearts=5;S.nuts=Math.floor(S.nuts/2);const bed=PLACES.p0.bed;S.mode='load';$('fade').classList.add('on');setTimeout(()=>{S.time='day';S.clock=0;loadPlace('p0',bed).then(()=>say('산장',['눈을 떠 보니 산장이다. 도토리 절반을 잃었다.','밤길은 위험하다. 다음에는 조심하자!']))},500)}}
+  if(S.hearts<=0){S.hearts=5;S.nuts=Math.floor(S.nuts/2);const bp=P.bed?placeId:(store.get('lg_bed')||'p0'),bed=PLACES[bp].bed;S.mode='load';$('fade').classList.add('on');setTimeout(()=>{S.time='day';S.clock=0;loadPlace(bp,bed).then(()=>say('산장',['눈을 떠 보니 산장이다. 도토리 절반을 잃었다.','밤길은 위험하다. 다음에는 조심하자!']))},500)}}
 function mobTalk(m){S.dlg={who:m.D.name,lines:[m.D.say],i:0,ask:1,yes:'대결',no:'도망',then:()=>{if(DUELS.clap)leave(DUELS.clap+'#run&back='+encodeURIComponent(here())+'&st='+encodeURIComponent(placeId+':mob'+m.idx));},cancel:()=>{S.inv=2.5}};S.mode='talk';show()}
 function attack(){if((NM!=='hit'&&NM!=='mix')||S.mode!=='walk'||S.atk>0)return;S.atk=.6;S.hitDone=false;if(acts.attack){const a=acts.attack;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.timeScale=a.getClip().duration/.6;a.fadeIn(.06);a.play();if(cur&&cur!==a)cur.fadeOut(.06);cur=a}}
 function strike(){const fx=Math.sin(S.ry),fz=Math.cos(S.ry);let n=0;for(const m of S.mobs){if(m.dead)continue;const dx=m.x-S.x,dz=m.z-S.z,d=Math.hypot(dx,dz)||1;if(d>2.9||(dx*fx+dz*fz)/d<.05)continue;n++;m.kb=.26;if(NM==='mix'&&m.D.duel){m.kx=dx/d*7;m.kz=dz/d*7;m.hit=.2;m.cd=1.6;pop(m.D.name+'는 끄떡없다! 대결로 쫓아내야 한다');continue}m.hp--;m.kx=dx/d*11;m.kz=dz/d*11;m.hit=.25;m.dash=0;m.wind=0;m.cd=1.2;
@@ -182,7 +198,7 @@ function action(){
   if(S.mode!=='walk'||!S.near)return;const sp=S.near;
   if(sp.type==='go'){loadPlace(sp.to,sp.spawn);return}
   if(sp.type==='run'&&S.time==='night'){say('등산로 입구',['밤에는 산짐승과 도깨비가 돌아다녀서 산에 오를 수 없다.','산장에서 자고 아침에 출발하자.']);return}
-  if(sp.type==='lodge'){const n=S.time==='night';S.dlg={who:'산장',lines:[n?'따뜻한 방이 있다. 자고 아침에 출발할까? (기운도 모두 회복됩니다)':'아직 해가 떠 있다. 밤이 될 때까지 쉬어 갈까?'],i:0,ask:1,yes:n?'잔다':'쉰다',then:()=>{if(n){S.hearts=5;setTime('day','아침',['푹 잤다! 기운을 모두 되찾았다. 등산로가 다시 열렸다.'],P.bed)}else setTime('night','해가 졌다',['밤이 되었다. 산짐승과 도깨비가 돌아다닌다.','등산로는 아침까지 닫힌다. 산장에서 자면 아침이 된다.'],P.bed)}};S.mode='talk';show();return}
+  if(sp.type==='lodge'){const n=S.time==='night';S.dlg={who:sp.who||'산장',lines:[n?'따뜻한 방이 있다. 자고 아침에 출발할까? (기운도 모두 회복됩니다)':'아직 해가 떠 있다. 밤이 될 때까지 쉬어 갈까?'],i:0,ask:1,yes:n?'잔다':'쉰다',then:()=>{store.set('lg_bed',placeId);if(n){S.hearts=5;setTime('day','아침',['푹 잤다! 기운을 모두 되찾았다. 등산로가 다시 열렸다.'],P.bed)}else setTime('night','해가 졌다',['밤이 되었다. 산짐승과 도깨비가 돌아다닌다.','등산로는 아침까지 닫힌다. 산장에서 자면 아침이 된다.'],P.bed)}};S.mode='talk';show();return}
   if(sp.type==='run'){S.dlg={who:sp.title,lines:[sp.desc],i:0,ask:1,then:()=>{if(FILES[sp.href])leave(FILES[sp.href]+'#next='+encodeURIComponent(here()+'#p='+sp.next));else say('안내',['달리기 구간 파일이 연결되지 않았습니다.'])}};S.mode='talk';show();return}
   if(sp.type==='talk'){const n=npcs.find(q=>q.id===sp.id);if(n){const a=Math.atan2(S.x-n.x,S.z-n.z);n.g.rotation.y=a;S.ry=a+Math.PI;if(n.A.wave){n.A.wave.reset().fadeIn(.2).play();setTimeout(()=>n.A.wave.fadeOut(.4),2200)}}
     const go=sp.duel&&DUELS[sp.duel]?()=>leave(DUELS[sp.duel]+'#run&back='+encodeURIComponent(here())+'&st='+encodeURIComponent(placeId+':'+sp.id)):null;

@@ -2,6 +2,9 @@
 import re,sys,json
 s=open('../m3d/trail.js',encoding='utf-8').read()
 CFG=json.load(open('cfg.json'))
+import os
+VAR=os.environ.get('TRAIL_VARIANT','')
+if VAR:CFG['forest']=CFG[VAR]
 def cut(a,b,new=''):
     global s
     i=s.index(a);j=s.index(b,i);s=s[:i]+new+s[j:]
@@ -172,4 +175,11 @@ rep("T.s=-6;T.h=0;T.time=0;v=0;hero.rotation.y=Math.PI/2;setMode('walk');","HOLD
 rep("setTimeout(()=>{CAMV.mapOn=false},location.hash.includes('auto')?1500:3200);","setTimeout(()=>{CAMV.mapOn=false;readyGo()},location.hash.includes('auto')?1500:3200);")
 rep("function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}","function down(k){if(CAMV.mapOn){CAMV.mapOn=false;readyGo();return}if(HOLD)return;")
 rep("step(CAMV.mapOn?0:1/60,now)","step((CAMV.mapOn||HOLD)?0:1/60,now)")
+# v14: announce rope and wall sections with the same big signal
+rep("function setMode(m){T.mode=m;","function setMode(m){T.mode=m;if(m==='rope'||m==='wall'){big(m==='rope'?'밧줄 시작!':'암벽 시작!','#7CFC8A');setTimeout(()=>big(''),1000)}")
+# variant texts (path 2: valley run)
+if VAR=='valley':
+    for a,b in [("약수터 쉼터 도착!","계곡 산장 도착!"),("길 1 · 솔숲 달리기를 통과했다","길 2 · 계곡 달리기를 통과했다"),("① 숲길","① 계곡길"),("banner('숲길 걷기',","banner('계곡 달리기',"),("walk:'숲길 걷기'","walk:'계곡 달리기'")]:
+        assert a in s,a
+        s=s.replace(a,b)
 open('trail.js','w',encoding='utf-8').write(s)
