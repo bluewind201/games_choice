@@ -12,17 +12,18 @@ const MOBDEF={dokkaebi:{name:'도깨비',duel:1,h:2.2,hp:2,sp:3.3,nuts:5,col:'#3
  boar:{name:'멧돼지',h:1.5,hp:3,sp:2.8,nuts:8,col:'#7a5236',say:'꾸익! (한판 붙자는 눈빛이다)'}};
 const PLACES={
  p0:{title:'들머리 마을',sub:'설악산 0구간',spawn:[1.5,5.5,Math.PI],mode:'day',night:[['dokkaebi',1],['ghost',1],['boar',3]],lamps:[[-10.6,-7.6],[6.9,-7.2],[-1,11.4],[6.2,11.4],[-12,1.5],[11,-6.4]],bed:[-9.6,-2.2,Math.PI/2],
+   ways:[{a:[-9.7,8.4],b:[-16,10.7],w:1.0,h:.9,arch:1},{a:[-16,10.7],b:[-17.6,12.6],w:1.6,h:.5},{a:[2.6,10.6],b:[2.6,13.1],w:1.0,h:0},{a:[8.3,-6.4],b:[8.3,-9.6],w:.9,h:0}],
    env:{th:3.3,step:3.0,back:20,side:8,front:3,fog:['#f0c98f',70,190],paths:[[2.7,13,2.7,70,2.2],[22,3,80,-12,2.2],[-22,9,-80,14,2]]},
    npcs:[{id:'sunja0',skip:1}],
    spots:[
-    {id:'gate',x:2.7,z:12.2,r:2.6,label:'길 1 · 솔숲 달리기',act:'등산로로 나가기',type:'run',title:'길 1 · 솔숲 달리기',desc:'여기서부터는 길을 따라 달리는 구간입니다. 끝까지 가면 약수터 쉼터에 도착합니다.',href:'trail',next:'p1'},
-    {id:'cave',x:8.3,z:-6.8,r:2.8,label:'동굴',act:'동굴로 들어가기',type:'go',to:'cave',spawn:[-3.2,6.6,Math.PI]},
+    {id:'gate',x:2.7,z:12.2,r:2.6,auto:[2.6,12.9,.6],label:'길 1 · 솔숲 달리기',act:'등산로로 나가기',type:'run',title:'길 1 · 솔숲 달리기',desc:'여기서부터는 길을 따라 달리는 구간입니다. 끝까지 가면 약수터 쉼터에 도착합니다.',href:'trail',next:'p1'},
+    {id:'cave',x:8.3,z:-6.8,r:2.8,auto:[8.3,-9.1,.7],label:'동굴',act:'동굴로 들어가기',type:'go',to:'cave',spawn:[-3.4,8.6,Math.PI]},
     {id:'shop',x:-13.6,z:2.4,r:3.2,label:'매점',act:'매점 살펴보기',type:'talk',who:'덕만 씨',lines:['어서 와! 생수 사려면 내 퀴즈부터 맞혀야지!','(튜토리얼 대결 세 판은 이 자리에 연결할 예정입니다)'],duel:'tutorial'},
     {id:'lodge',x:-12.4,z:-3,r:3.6,label:'산장',act:'산장 문 두드리기',type:'lodge',who:'산장'},
     {id:'well',x:-2.5,z:-5.6,r:2.6,label:'우물',act:'우물 들여다보기',type:'talk',who:'우물',lines:['깊은 우물 바닥에서 뭔가 반짝인다. 도토리 5개를 건졌다!']},
     {id:'hut',x:13,z:5.6,r:3,label:'초가집',act:'초가집 살펴보기',type:'talk',who:'초가집',lines:['문이 잠겨 있다. 나중에 대결 장소로 열릴 것 같다.']},
     {id:'sign',x:8.3,z:4.6,r:2,label:'이정표',act:'이정표 읽기',type:'talk',who:'이정표',lines:['↑ 동굴   ← 산장·매점   ↓ 등산로 입구 (약수터 쉼터까지 달리기 한 구간)']}]},
- p1:{title:'약수터 쉼터',sub:'설악산 1구간 · 솔숲 둘레길',spawn:[0,9,Math.PI],mode:'day',night:[['ghost',1],['boar',3],['dokkaebi',1]],lamps:[[-3,10.6],[4,10.6],[12,-5.5],[-9,-6]],
+ p1:{title:'약수터 쉼터',sub:'설악산 1구간 · 솔숲 둘레길',spawn:[0,9,Math.PI],mode:'day',night:[['ghost',1],['boar',3],['dokkaebi',1]],lamps:[[-3,10.6],[4,10.6],[12,-5.5],[-9,-6]],ways:[{a:[13.6,3.8],b:[19.4,3.8],w:1.9,h:.4}],
    env:{th:3.3,step:3.0,back:20,side:8,front:3,mix:[.18,.62,.12,.08],ground:['#9a7a42','#6f8436','#b08a48','#c9a06a'],fog:['#f0c98f',70,190],paths:[[0,13,0,70,2.2],[-22,2.5,-80,-10,2.2]]},
    npcs:[{id:'sunja',x:-6.5,z:-4.6,ry:.5}],
    spots:[
@@ -32,9 +33,9 @@ const PLACES={
     {id:'deck',x:15,z:3.8,r:3,label:'사진 데크',act:'데크 살펴보기',type:'talk',who:'사진 데크',lines:['산악회 단체 사진을 찍는 자리다. (단체 사진 타이밍 대결 자리)']},
     {id:'back',x:0,z:12.4,r:2.6,label:'들머리 마을로',act:'마을로 내려가기',type:'go',to:'p0',spawn:[1.5,7,Math.PI]},
     {id:'next',x:-19.5,z:2.5,r:2.8,label:'길 2 · 계곡 달리기',act:'다음 길 보기',type:'talk',who:'이정표',lines:['길 2 계곡 달리기는 아직 준비 중입니다.']}]},
- cave:{title:'약수 동굴',sub:'들머리 마을 안',spawn:[-3.2,6.6,Math.PI],mode:'cave',size:26,
+ cave:{title:'약수 동굴',sub:'들머리 마을 안',spawn:[-3.4,8.6,Math.PI],mode:'cave',size:26,ways:[{a:[-3.4,9.6],b:[-3.4,11.7],w:.9,h:0}],
    spots:[
-    {id:'out',x:-3.4,z:8.6,r:2.2,label:'나가는 문',act:'밖으로 나가기',type:'go',to:'p0',spawn:[8.2,-4.6,0]},
+    {id:'out',x:-3.4,z:10.2,r:2,auto:[-3.4,11.3,.6],label:'나가는 문',act:'밖으로 나가기',type:'go',to:'p0',spawn:[8.2,-4.6,0]},
     {id:'chest',x:7.4,z:-.2,r:3.2,label:'보물 상자',act:'상자 열기',type:'talk',who:'보물 상자',lines:['도토리 30개를 찾았다!']},
     {id:'pond',x:-4.4,z:-5.2,r:3.6,label:'지하 샘',act:'샘물 마시기',type:'talk',who:'지하 샘',lines:['차가운 샘물을 마셨다. 기운을 모두 되찾았다!']}]}};
 
@@ -73,7 +74,8 @@ const heroLight=new THREE.PointLight('#ffd9a0',0,9,2);scene.add(heroLight);
 const world=new THREE.Group();scene.add(world);let P=null,H=null,npcs=[],marks=[];
 const hAt=(x,z)=>{const i=Math.floor((x-H.x0)/H.cell),j=Math.floor((z-H.z0)/H.cell);if(i<0||j<0||i>=H.W||j>=H.H)return 0;return H.d[j*H.W+i]/12};
 const walk1=(x,z)=>Math.abs(hAt(x,z)-H.gy)<.5;
-const walkable=(x,z)=>{const r=.45;return walk1(x,z)&&walk1(x+r,z)&&walk1(x-r,z)&&walk1(x,z+r)&&walk1(x,z-r)};S.walkable=(x,z)=>walkable(x,z);
+const wayAt=(x,z)=>{for(const w of (P&&P.ways)||[]){const ax=w.a[0],az=w.a[1],bx=w.b[0]-ax,bz=w.b[1]-az,t=Math.max(0,Math.min(1,((x-ax)*bx+(z-az)*bz)/(bx*bx+bz*bz)));if(Math.hypot(x-ax-bx*t,z-az-bz*t)<w.w)return w.arch?w.h*Math.sin(Math.PI*t):w.h*Math.min(1,Math.min(t,1-t)/.12+.0)}return -1};
+const walkable=(x,z)=>{const r=.45;if(wayAt(x,z)>=0)return true;return walk1(x,z)&&walk1(x+r,z)&&walk1(x-r,z)&&walk1(x,z+r)&&walk1(x,z-r)};S.walkable=(x,z)=>walkable(x,z);
 function nearestWalk(x,z){if(walkable(x,z))return[x,z];for(let r=.4;r<12;r+=.4)for(let a=0;a<6.3;a+=.35){const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(walkable(px,pz))return[px,pz]}return[x,z]}
 const PROPS={};
 async function props(){if(PROPS.ok)return;for(const k of ['maple','maple2','pine','bush','rockA','rockB']){const g=await load(k);if(!g)continue;const q=g.scene;q.updateMatrixWorld(true);const b0=new THREE.Box3().setFromObject(q),hh=b0.max.y-b0.min.y;const parts=[];q.traverse(m=>{if(m.isMesh){const mt=new THREE.Matrix4().makeScale(1/hh,1/hh,1/hh).multiply(new THREE.Matrix4().makeTranslation(0,-b0.min.y,0)).multiply(m.matrixWorld);parts.push({geo:m.geometry,map:m.material.map,mt})}});PROPS[k]=parts}PROPS.ok=1}
@@ -198,9 +200,10 @@ function step(dt){
   if(sp>.1){const nx=S.x+ix*sp*dt,nz=S.z+iz*sp*dt;if(walkable(nx,nz)){S.x=nx;S.z=nz}else if(walkable(nx,S.z))S.x=nx;else if(walkable(S.x,nz))S.z=nz;
     const ty=Math.atan2(ix,iz);let d=ty-S.ry;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;S.ry+=d*Math.min(1,dt*12)}
   S.v+=(sp-S.v)*Math.min(1,dt*10);if(S.atk>0){}else if(S.v<.4)play('idle',.25);else if(S.v<4)play('walk',.2,.8+S.v/5);else play('run',.2,.8+S.v/14);
-  hero.position.set(S.x,H.gy,S.z);hero.rotation.y=S.ry;hero.visible=!(S.inv>0&&Math.floor(S.inv*12)%2);updateMobs(dt);heroLight.position.set(S.x,H.gy+2.4,S.z+.8);
+  {const wy=Math.max(0,wayAt(S.x,S.z));S.yo=(S.yo||0)+(wy-(S.yo||0))*Math.min(1,dt*12)}hero.position.set(S.x,H.gy+S.yo,S.z);hero.rotation.y=S.ry;hero.visible=!(S.inv>0&&Math.floor(S.inv*12)%2);updateMobs(dt);heroLight.position.set(S.x,H.gy+2.4,S.z+.8);
   /* 가까운 곳 찾기 */
   let best=null,bd=1e9;for(const s of P.spots){const d=Math.hypot(s.x-S.x,s.z-S.z);if(d<s.r&&d<bd){bd=d;best=s}}S.near=best;
+  {let au=null;for(const s of P.spots)if(s.auto&&Math.hypot(s.auto[0]-S.x,s.auto[1]-S.z)<s.auto[2]+(S.autoLock===s.id?.9:0))au=s;if(!au)S.autoLock=null;else if(S.autoLock!==au.id&&S.mode==='walk'){S.autoLock=au.id;S.near=au;action();return}}
   const pr=$('prompt');if(best&&S.mode==='walk'){pr.textContent=(TOUCH?'':'X  ')+best.act;pr.classList.add('on');$('act').classList.add('on');$('act').textContent=best.act}else{pr.classList.remove('on');$('act').classList.remove('on')}
   /* 카메라 */
   const cave=P.mode==='cave',port=cam.aspect<1;tv.set(S.x,H.gy+(cave?17:15)*(port?1.25:1),S.z+(cave?13:19)*(port?1.25:1));camL.set(S.x,H.gy+1.5,S.z-(cave?1:3));
@@ -214,7 +217,7 @@ function step(dt){
   if(AUTO&&S.mode==='talk'){autoT-=dt;if(autoT<=0){autoT=.8;cancel()}}
 }
 if(TEST){R.shadowMap.enabled=false;R.setPixelRatio(.5)}
-let last=performance.now();function loop(now){const dt=Math.min(TEST?.25:.05,(now-last)/1000);last=now;if(S.mode!=='load'&&P)step(dt);R.render(scene,cam);S.tri=R.info.render.triangles;S.calls=R.info.render.calls;requestAnimationFrame(loop)}
+let last=performance.now();function loop(now){const dt=Math.min(TEST?.08:.05,(now-last)/1000);last=now;if(S.mode!=='load'&&P)step(dt);R.render(scene,cam);S.tri=R.info.render.triangles;S.calls=R.info.render.calls;requestAnimationFrame(loop)}
 try{await loadPlace(placeId,null)}catch(e){$('load').textContent='불러오지 못했습니다: '+e.message;console.error(e);return}
 requestAnimationFrame(loop);
 })();
