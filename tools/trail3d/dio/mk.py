@@ -45,9 +45,9 @@ rep("cam.position.copy(camPos);cam.lookAt(camLook);","cam.position.copy(camPos);
 rep("const WALL1=30,TOP1=8,WALL2=48,TOP2=18,NPCX=60,","const WALL1=30,TOP1=8,WALL2=48,TOP2=18,NPCX=%s,"%CFG['npcx'])
 
 # --- glossy coated clay + deeper contrast
-rep("n.material=n.material.clone();n.material.metalness=0;n.material.roughness=.72;n.material.envMapIntensity=.22;n.material.color.multiplyScalar(.66);","n.material=new THREE.MeshPhysicalMaterial({map:n.material.map,metalness:0,roughness:.5,clearcoat:.5,clearcoatRoughness:.28,envMapIntensity:.26});n.material.color.multiplyScalar(.58);")
-rep("new THREE.HemisphereLight('#fff1dc','#c98a55',.3)","new THREE.HemisphereLight('#fff1dc','#a8683c',.17)")
-rep("new THREE.DirectionalLight('#ffe2b8',.72)","new THREE.DirectionalLight('#ffe2b8',1.05)")
+rep("n.material=n.material.clone();n.material.metalness=0;n.material.roughness=.72;n.material.envMapIntensity=.22;n.material.color.multiplyScalar(.66);","n.material=new THREE.MeshPhysicalMaterial({map:n.material.map,metalness:0,roughness:.55,clearcoat:.38,clearcoatRoughness:.3,envMapIntensity:.2});n.material.color.multiplyScalar(.62);")
+rep("new THREE.HemisphereLight('#fff1dc','#c98a55',.3)","new THREE.HemisphereLight('#ffe9cf','#8a4a2a',.1)")
+rep("new THREE.DirectionalLight('#ffe2b8',.72)","new THREE.DirectionalLight('#ffdcae',1.25)")
 rep("m.material.metalness=0;m.material.roughness=.7;m.material.envMapIntensity=.5}","m.material.metalness=0;m.material.roughness=.5;m.material.envMapIntensity=.42}")
 # --- player camera (turn, zoom) and the whole-mountain map
 rep("function hint(k){","""const CAMV=window.__cam={yaw:0,ty:0,zoom:1,tz:1,map:1,mapOn:true,dir:0},MAPP=new THREE.Vector3(21,47,86),MAPL=new THREE.Vector3(27,8.5,0);let ROUTE=null;
@@ -68,4 +68,7 @@ rep("while(acc>=1/60&&n<30){step(1/60,now);acc-=1/60;n++}","while(acc>=1/60&&n<3
 rep("function down(k){","function down(k){if(CAMV.mapOn){CAMV.mapOn=false;return}")
 rep("hint(['z','c']);last=performance.now();requestAnimationFrame(loop)}","hint(['z','c']);setTimeout(()=>{CAMV.mapOn=false},location.hash.includes('auto')?1500:3200);last=performance.now();requestAnimationFrame(loop)}")
 rep("$('meet').classList.add('on');hint('x');last=performance.now()","$('meet').classList.add('on');hint('x');CAMV.mapOn=false;CAMV.map=0;last=performance.now()")
+# --- v7: golden side sun, filmic tone curve, deeper shade
+rep("renderer.outputEncoding=THREE.sRGBEncoding;","renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=+(new URLSearchParams(location.hash.slice(1)).get('ex')||1.05);")
+rep("sun.position.set(hp.x+7,hp.y+20,13);","sun.position.set(hp.x-11,hp.y+17,12);")
 open('trail.js','w',encoding='utf-8').write(s)
