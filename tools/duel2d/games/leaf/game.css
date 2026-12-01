@@ -1,0 +1,6 @@
+#jp{position:absolute;right:0;bottom:22%;height:34%;z-index:1;opacity:.95}
+.bk{position:absolute;top:72%;width:17%;transform:translate(-50%,-50%);z-index:3}
+.bk.hit{animation:bkh .18s}@keyframes bkh{40%{transform:translate(-50%,-58%) scale(1.08)}}
+.bk.bad{animation:bkb .3s}@keyframes bkb{30%{transform:translate(-56%,-50%) rotate(-8deg)}70%{transform:translate(-44%,-50%) rotate(8deg)}}
+.lf{position:absolute;width:9%;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+#line{position:absolute;left:8%;right:8%;top:60%;border-top:calc(var(--u)*.35) dashed #fff9;z-index:1}

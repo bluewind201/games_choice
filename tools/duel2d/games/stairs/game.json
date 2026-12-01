@@ -1,0 +1,4 @@
+{"title":"3-3 계단 오르기 경주 · 2D 대결","encAlt":"단풍 돌계단 아래에서 철봉 아저씨가 길을 막고 계단 위를 가리키는 장면","bubble":"내 앞으로 추월하면 단톡방에서 체면이 안 서!<br>정자까지 먼저 오르는 사람이 이기는 거야!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_climb.png"},"CUTR":{"file":"cb_proud.png"},"BG":{"file":"bg0.webp"},
+"K_IDLE":{"file":"kim_idle.png","pad":[440,760],"scale":0.7},"K_CLIMB":{"file":"kim_climb.png","pad":[440,760],"scale":0.7},"K_GASP":{"file":"kim_gasp.png","pad":[440,760],"scale":0.7},"K_BREATH":{"file":"kim_breath.png","pad":[440,760],"scale":0.7},"K_WIN":{"file":"kim_cheer.png","pad":[440,760],"scale":0.7},
+"C_PROUD":{"file":"cb_proud.png","pad":[400,700],"scale":0.7},"C_RUN":{"file":"cb_run.png","pad":[400,700],"scale":0.7},"C_NAP":{"file":"cb_nap.png","pad":[400,700],"scale":0.7},"C_SHOCK":{"file":"cb_shock.png","pad":[400,700],"scale":0.7}}}

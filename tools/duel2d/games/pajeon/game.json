@@ -1,0 +1,3 @@
+{"title":"2-3 파전 뒤집기 · 2D 대결","encAlt":"계곡 산장 테라스에서 봉순 이모가 뒤집개를 겨누는 장면","bubble":"우리 파전 맛없다고 한 손님이 자네야?<br>그럼 직접 뒤집어 봐! 태우면 설거지야!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_idle.png"},"CUTR":{"file":"bs_spatula.png"},"BG":{"file":"grid0.webp"},
+"B_HIPS":{"file":"bs_hips.png","pad":[380,581],"scale":0.85},"B_SPAT":{"file":"bs_spatula.png","pad":[380,581],"scale":0.85},"B_ANGRY":{"file":"bs_angry.png","pad":[380,581],"scale":0.85},"B_THUMB":{"file":"bs_thumb.png","pad":[380,581],"scale":0.85}}}

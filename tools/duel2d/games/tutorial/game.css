@@ -1,0 +1,19 @@
+#game #kim{left:30%;height:44%;bottom:17%;z-index:2}#game #dm{left:57%;height:46%;bottom:17%;z-index:2}
+.lamp{position:absolute;top:44.2%;width:6.4%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 30%,#ffe14d 55%,#ffb30000 72%);opacity:0;z-index:1;pointer-events:none}
+.lamp.on{opacity:1;box-shadow:0 0 calc(var(--u)*5) calc(var(--u)*2) #ffe14d}
+.shelf{position:absolute;top:50%;height:34%;width:17.5%;transform:translateX(-50%);border-radius:calc(var(--u)*.8);z-index:1;pointer-events:none}
+.shelf.on{box-shadow:0 0 0 calc(var(--u)*.7) #ffe14d,0 0 calc(var(--u)*4) #ffe14d;background:#ffe14d33}
+.shelf.ok{box-shadow:0 0 0 calc(var(--u)*.7) #3ddc84;background:#3ddc8433}
+.shelf.no{box-shadow:0 0 0 calc(var(--u)*.7) #e5484d;background:#e5484d33}
+#gauge{position:absolute;left:30%;right:30%;top:16%;height:6%;background:#2a1608;border:calc(var(--u)*.5) solid #2a1608;border-radius:99em;overflow:hidden;z-index:4;display:none}
+#gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,#ffe14d);transition:width .06s}
+#gauge b{position:absolute;right:calc(var(--u)*1);top:50%;transform:translateY(-50%);font-size:calc(var(--u)*2.2);color:#fff}
+#word{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);font-size:calc(var(--u)*11);color:#fff;z-index:5;white-space:nowrap}
+#word.pop{animation:wpop .18s ease-out}
+@keyframes wpop{0%{transform:translate(-50%,-50%) scale(1.6)}100%{transform:translate(-50%,-50%)}}
+#stageT{position:absolute;right:2%;top:3%;font-weight:900;font-size:calc(var(--u)*2.6);background:#fff7e6;color:#2a1608;border:calc(var(--u)*.35) solid #2a1608;border-radius:99em;padding:.25em .8em;z-index:5}
+#keys{z-index:4}
+#game.pick #keys{height:calc(var(--u)*9)}
+#game.pick #keys .key{position:absolute;bottom:0;transform:translateX(-50%)}
+#game.pick #keys .key.hit{transform:translateX(-50%) translateY(calc(var(--u)*.7))}
+#game.pick #keys .key[data-k="z"]{left:25.2%}#game.pick #keys .key[data-k="x"]{left:50.6%}#game.pick #keys .key[data-k="c"]{left:81.1%}

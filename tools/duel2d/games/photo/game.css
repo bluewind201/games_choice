@@ -1,0 +1,21 @@
+.mem{position:absolute;bottom:20%;height:47%;transform:translateX(-50%);transform-origin:50% 100%;display:none}
+.mem.in{display:block}
+.mem.bob{animation:mbob .5s ease-in-out infinite alternate}
+@keyframes mbob{to{transform:translateX(-50%) scale(1.02,.975)}}
+.mem.blink{animation:mblink .12s ease-out}
+@keyframes mblink{0%{transform:translateX(-50%) scale(1.05,.93)}100%{transform:translateX(-50%)}}
+.mem.caught{filter:drop-shadow(0 0 calc(var(--u)*.8) #ff3b3b) drop-shadow(0 0 calc(var(--u)*.4) #ff3b3b)}
+#mk{position:absolute;left:1%;bottom:17%;height:40%;transform-origin:50% 100%}
+#vf{position:absolute;inset:9% 13% 17% 13%;pointer-events:none;z-index:3}
+#vf i{position:absolute;width:6%;height:10%;border:calc(var(--u)*.5) solid #fff;filter:drop-shadow(0 0 calc(var(--u)*.2) #000)}
+#vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#vf b{position:absolute;left:50%;top:50%;width:3%;aspect-ratio:1;transform:translate(-50%,-50%);border:calc(var(--u)*.3) solid #fff;border-radius:50%;opacity:.8}
+#game.frozen .mem,#game.frozen #mk{animation:none}
+#photo{position:absolute;inset:0;border:calc(var(--u)*2.2) solid #fff;border-bottom-width:calc(var(--u)*6);box-shadow:inset 0 0 0 calc(var(--u)*.4) #2a1608;display:none;z-index:4;pointer-events:none}
+#photo.on{display:block;animation:ph .9s ease-out}
+@keyframes ph{0%{transform:scale(1.12) rotate(0)}25%{transform:scale(.9) rotate(-3deg)}100%{transform:scale(.9) rotate(-3deg)}}
+#bar{position:absolute;left:66%;right:3%;top:4.5%;height:3%;background:#2a1608;border-radius:99em;border:calc(var(--u)*.35) solid #2a1608;overflow:hidden;z-index:5}
+#bar i{display:block;height:100%;width:100%;background:#ffe14d;transform-origin:0 50%}
+
+#game .fx{animation-duration:1s}

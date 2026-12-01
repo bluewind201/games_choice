@@ -1,0 +1,4 @@
+{"title":"3-1 셀카봉 앵글 · 2D 대결","encAlt":"전망 데크에서 브이로거 준표가 셀카봉을 들이대는 장면","bubble":"형님, 조회수 나오게 저 좀 찍어 주세요!<br>저랑 단풍이 다 나와야 인생샷입니다!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_idle.png"},"CUTR":{"file":"jp_v.png"},"BG":{"file":"bg0.webp"},
+"J_V":{"file":"jp_v.png","pad":[380,610],"scale":0.8},"J_BLINK":{"file":"jp_blink.png","pad":[380,610],"scale":0.8},"J_CRY":{"file":"jp_cry.png","pad":[380,610],"scale":0.8},
+"H_LADY":{"file":"hk_lady.png","scale":0.7},"H_GRAMPS":{"file":"hk_gramps.png","scale":0.7}}}

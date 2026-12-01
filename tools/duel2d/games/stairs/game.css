@@ -1,0 +1,20 @@
+#game .rc{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 100%;pointer-events:none}
+#game .rc.hop{animation:hop .16s ease-out}
+#game .rc.wob{animation:wob .35s ease-in-out}
+@keyframes hop{0%{transform:translate(-50%,-100%)}45%{transform:translate(-50%,-109%) scaleY(1.04)}100%{transform:translate(-50%,-100%)}}
+@keyframes wob{0%,100%{transform:translate(-50%,-100%) rotate(0)}30%{transform:translate(-50%,-100%) rotate(-9deg)}70%{transform:translate(-50%,-100%) rotate(7deg)}}
+#zz{position:absolute;font-size:calc(var(--u)*3.2);color:#bfe3ff;transform:translate(-50%,-100%);display:none;z-index:120;animation:bob 1s ease-in-out infinite}
+#lung{position:absolute;left:3%;top:24%;width:4.2%;height:46%;border:calc(var(--u)*.5) solid #2a1608;border-radius:calc(var(--u)*1.6);background:#fff7e6;overflow:hidden;z-index:130;box-shadow:0 calc(var(--u)*.5) 0 #0005}
+#lung .red{position:absolute;left:0;right:0;top:0;height:18%;background:repeating-linear-gradient(45deg,#ff6b6b 0 6px,#ffb3b3 6px 12px)}
+#lung .lv{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffd24d,#ff9a3c)}
+#lung.hot .lv{background:linear-gradient(#ff6b6b,#e5484d)}
+#lung small{position:absolute;left:0;right:0;bottom:4%;text-align:center;color:#fff;font-size:calc(var(--u)*2.2)}
+#track{position:absolute;left:24%;right:24%;top:14%;height:calc(var(--u)*1.6);background:#fff7e6;border:calc(var(--u)*.4) solid #2a1608;border-radius:99em;z-index:130}
+#track b{position:absolute;top:50%;width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);border-radius:50%;border:calc(var(--u)*.4) solid #2a1608;transform:translate(-50%,-50%)}
+#tC{background:#c8f03c}#tK{background:#3b5bdb}
+#track .flag{position:absolute;right:-1%;top:-190%;width:calc(var(--u)*.5);height:290%;background:#2a1608}
+#track .flag:after{content:"";position:absolute;left:100%;top:0;border-left:calc(var(--u)*2.4) solid #e5484d;border-top:calc(var(--u)*1) solid #0000;border-bottom:calc(var(--u)*1) solid #0000}
+#board{position:absolute;right:2%;top:20%;display:flex;flex-direction:column;gap:.3em;z-index:130;font-weight:900;font-size:calc(var(--u)*2.3)}
+#board span{background:#fff7e6;color:#2a1608;border:calc(var(--u)*.35) solid #2a1608;border-radius:.6em;padding:.2em .7em;text-align:center}
+.dust{position:absolute;width:3%;aspect-ratio:1;border-radius:50%;background:#fff9;transform:translate(-50%,-50%);z-index:90;pointer-events:none;animation:dust .4s ease-out forwards}
+@keyframes dust{0%{opacity:.9;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(-90%,-80%) scale(1.5)}}

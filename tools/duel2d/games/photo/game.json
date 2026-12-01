@@ -1,0 +1,4 @@
+{"title":"1-3 단체 사진 타이밍 · 2D 대결","encAlt":"산악회 총무 미경 씨가 주인공에게 카메라를 떠넘기는 장면","bubble":"거기 젊은이! 단체 사진 좀 찍어 줘요!<br>한 명이라도 눈 감으면 내가 회장님께 혼나!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_idle.png"},"CUTR":{"file":"mk_whistle.png"},"BG":{"file":"bg0.webp"},
+"M0O":{"file":"m0o.png"},"M0S":{"file":"m0s.png"},"M1O":{"file":"m1o.png"},"M1S":{"file":"m1s.png"},"M2O":{"file":"m2o.png"},"M2S":{"file":"m2s.png"},"M3O":{"file":"m3o.png"},"M3S":{"file":"m3s.png"},
+"K_WORRY":{"file":"mk_worry.png","pad":[330,553],"scale":0.7},"K_WHISTLE":{"file":"mk_whistle.png","pad":[330,553],"scale":0.7},"K_JOY":{"file":"mk_joy.png","pad":[330,553],"scale":0.7},"K_PALM":{"file":"mk_facepalm.png","pad":[330,553],"scale":0.7}}}

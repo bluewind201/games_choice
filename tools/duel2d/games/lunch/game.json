@@ -1,0 +1,4 @@
+{"title":"3-5 도시락 나눠 담기 · 2D 대결","encAlt":"단풍나무 아래 돗자리에서 동호회 세 사람이 빈 도시락을 내미는 장면","bubble":"총무가 안 와서 반찬을 못 나눴어요!<br>우리가 먹고 싶은 거 잘 기억했다가 담아 줘요!",
+"images":{"ENC":{"file":"enc0.webp"},"CUTL":{"file":"kim_idle.png"},"CUTR":{"file":"cl_a.png"},"BG":{"file":"bg0.webp"},
+"M0":{"file":"cl_a.png","scale":0.7},"M1":{"file":"cl_b.png","scale":0.7},"M2":{"file":"cl_c.png","scale":0.7},
+"F0":{"file":"f2.png","scale":0.5},"F1":{"file":"f4.png","scale":0.5},"F2":{"file":"f6.png","scale":0.5},"F3":{"file":"f7.png","scale":0.5},"F4":{"file":"f5.png","scale":0.5},"F5":{"file":"f8.png","scale":0.5},"F6":{"file":"f1.png","scale":0.5}}}

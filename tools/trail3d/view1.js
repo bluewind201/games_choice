@@ -1,0 +1,9 @@
+// node view1.js out.jpg a.glb b.glb ... : each model normalised to fit a 2-unit box, seen from above-front
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const names=process.argv.slice(3);const W=300*names.length;const p=await b.newPage({viewport:{width:W,height:320}});
+const N='/tmp/claude-0/node_modules/three/';await p.setContent(`<body style="margin:0"><canvas id=c width=${W} height=320></canvas>`);await p.addScriptTag({path:N+'build/three.min.js'});await p.addScriptTag({path:N+'examples/js/loaders/GLTFLoader.js'});
+const data=names.map(n=>fs.readFileSync(n).toString('base64'));
+await p.evaluate(async data=>{const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.outputEncoding=THREE.sRGBEncoding;const s=new THREE.Scene();s.background=new THREE.Color('#888');s.add(new THREE.HemisphereLight('#fff','#a86',.8));const d=new THREE.DirectionalLight('#fff',.8);d.position.set(3,6,5);s.add(d);const n=data.length,c=new THREE.OrthographicCamera(-n*1.5,n*1.5,1.6,-1.6,.1,100);
+let i=0;for(const t of data){const bin=atob(t),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);const g=await new Promise(res=>new THREE.GLTFLoader().parse(u.buffer,'',res));const o=g.scene;const bx=new THREE.Box3().setFromObject(o),sz=bx.getSize(new THREE.Vector3()),k=2.2/Math.max(sz.x,sz.y,sz.z),ce=bx.getCenter(new THREE.Vector3());const w=new THREE.Group();o.scale.setScalar(k);o.position.set(-ce.x*k,-ce.y*k,-ce.z*k);w.add(o);w.rotation.y=.6;w.position.x=-n*1.5+1.5+i*3;s.add(w);i++}
+c.position.set(0,6,9);c.lookAt(0,0,0);r.render(s,c);await new Promise(r=>setTimeout(r,600));r.render(s,c)},data);
+await p.screenshot({path:process.argv[2]});await b.close()})();
