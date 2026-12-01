@@ -16,7 +16,7 @@ rep("const groundY=x=>x<WALL1?0:x<WALL2?TOP1:TOP2;","const groundY=x=>x<WALL1?0:
 rep("scene.fog=new THREE.Fog(lin('#ead9c2'),30,80);","scene.background=new THREE.Color('#d8c6ac');scene.fog=new THREE.Fog(lin('#d8c6ac'),38,120);")
 rep("new THREE.HemisphereLight('#fff1dc','#c98a55',.42)","new THREE.HemisphereLight('#fff1dc','#c98a55',.3)")
 rep("new THREE.DirectionalLight('#ffe2b8',.95)","new THREE.DirectionalLight('#ffe2b8',.72)")
-cut("  const P=prep(pine,1)","  start();","""  const CL=prep(cliff,1),RA=prep(rockA,1);if(RA)RA.traverse(m=>{if(m.isMesh)m.material.color.setRGB(.74,.7,.68)});
+cut("  const P=prep(pine,1)","  start();","""  const CL=prep(cliff,1),RA=prep(rockA,1);if(CL)CL.traverse(m=>{if(m.isMesh&&m.material)seeThru(m.material)});if(RA)RA.traverse(m=>{if(m.isMesh)m.material.color.setRGB(.74,.7,.68)});
   renderer.localClippingEnabled=true;
   const loadU=u=>new Promise((res,rej)=>loader.load(u,res,undefined,rej));
   const [tf,tr,tl]=await Promise.all([loadU(window.__TILES.forest),loadU(window.__TILES.rest),loadU(window.__TILES.low)]);
@@ -30,14 +30,35 @@ cut("  const P=prep(pine,1)","  start();","""  const CL=prep(cliff,1),RA=prep(ro
   const t1=tile(tf,TCFG.forest,{x0:WALL1,y:TOP1,clip:WALL2,flip:true});for(let x=WALL1+LEN;x<WALL2;x+=LEN)tile(tf,TCFG.forest,{x0:x,y:TOP1,clip:WALL2});
   const t2=tile(tr,TCFG.rest,{x0:WALL2,y:TOP2});
   fill(WALL1+.3,WALL2,t1.base+.1,t1.z0+.3,t1.z1-.3);fill(WALL2+.3,t2.x1-.3,t2.base+.1,t2.z0+.3,t2.z1-.3);
-  /* the mountainside around the trail: terraces of the same clay forest, stepping down toward the camera and up behind */
-  const W=t1.z1-t1.z0,STEP=[[1,-2.7],[2,-5.2],[-1,2.3],[-2,4.5],[-3,6.6]];
-  const terr=(xa,xb,y,clip,zf,zn)=>STEP.forEach(([r,dy],k)=>{const dz=r>0?zn+(r-1)*W*.96:zf+(r+1)*W*.96,off=xa<WALL1?((k*7)%5)*.21*LEN:0;let first=null;for(let x=xa-off,i=0;x<xb;x+=LEN,i++){const t=tile(tl,TCFG.forest,{x0:x,y:y+dy,clip,flip:(i+k)%2===0,dz});first=first||t}
-    fill(xa-off+.3,clip!=null?clip:xb,first.base+.1,first.z0+.3,first.z1-.3)});
+  /* the mountainside around the trail: one continuous clay slope (rises behind the path, falls away in front), dressed with Meshy trees, rocks and bushes */
   fill(WALL1-4*LEN,WALL1,BASE0+.1,t1.z0+.3,t1.z1-.3);
-  terr(WALL1-4*LEN,WALL1,0,WALL1,-W*.96,W*.96);terr(WALL1,WALL2,TOP1,WALL2,-W*.96,W*.96);terr(WALL2,t2.x1+LEN,TOP2,null,t2.z0-t1.z1,t2.z1-t1.z0);
+  const ZB=t1.z0+.45,ZF=t1.z1-.45,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const nz=(x,z)=>Math.sin(x*.31+1.7)*Math.cos(z*.27+.4)*1.1+Math.sin(x*.83+z*.61)*.35+Math.sin(x*.17-z*.4+2)*.9;
+  const lvS=x=>x<WALL1+.6?0:x<WALL2+.6?TOP1:TOP2,lvG=x=>TOP1*ss(WALL1-5,WALL1+6,x)+(TOP2-TOP1)*ss(WALL2-5,WALL2+6,x);
+  const hillY=window.__hillY=(x,z)=>{const d=z<ZB?ZB-z:z>ZF?z-ZF:0;if(d===0)return lvS(x)-.45;const e=ss(0,5,d),base=lvS(x)*(1-e)+lvG(x)*e;return base-.07+(z<ZB?d*.4:-d*.46)+nz(x,z)*Math.min(1,d/3.5)*.85};
+  {const X0=-42,X1=102,Z0=-44,Z1=30,NX=230,NZ=120,g=new THREE.PlaneGeometry(X1-X0,Z1-Z0,NX,NZ);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=new Float32Array(p.count*3);
+    for(let i=0;i<p.count;i++){const x=p.getX(i)+(X0+X1)/2,z=p.getZ(i)+(Z0+Z1)/2;p.setXYZ(i,x,hillY(x,z),z)}g.computeVertexNormals();
+    const cA=new THREE.Color(lin('#cf7a3c')),cB=new THREE.Color(lin('#b9642e')),cC=new THREE.Color(lin('#d9914a')),cR=new THREE.Color(lin('#7a6250')),c=new THREE.Color(),n=g.attributes.normal;
+    for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),k=.5+.5*Math.sin(x*.9+z*1.3)*Math.sin(x*.37-z*.71+1.2);c.copy(cA).lerp(k<.5?cB:cC,Math.abs(k-.5)*1.5);const st=1-ss(.62,.86,n.getY(i));c.lerp(cR,st);col.set([c.r,c.g,c.b],i*3)}
+    g.setAttribute('color',new THREE.BufferAttribute(col,3));const bm=CLAY.bump.clone();bm.needsUpdate=true;bm.repeat.set(46,24);
+    const hm=new THREE.MeshPhysicalMaterial({vertexColors:true,metalness:0,roughness:.6,clearcoat:.3,clearcoatRoughness:.35,envMapIntensity:.2,bumpMap:bm,bumpScale:.05});hm.color.setScalar(.66);const h=new THREE.Mesh(g,hm);h.receiveShadow=true;h.castShadow=true;scene.add(h)}
+  const P=prep(pine,1),BU=prep(bush,1),RB=prep(rockB,1),LN=prep(lantern,1),M2=prep(maple2,1);[RB].forEach(R=>R&&R.traverse(m=>{if(m.isMesh)m.material.color.setRGB(.74,.7,.68)}));if(LN)LN.traverse(m=>{if(m.isMesh)m.material.color.setScalar(.62)});
+  const MV=[];{const c0=prep(maple,1);if(c0){const shift=(tex,k)=>{const im=tex.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const r=a[i],gr=a[i+1],b=a[i+2];if(r>gr*1.5&&r>b*1.5){a[i]=Math.min(255,r*(1+k*.12));a[i+1]=gr+(r-gr)*k;a[i+2]=b*(1-k*.4)}}g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.flipY=tex.flipY;t.encoding=THREE.sRGBEncoding;return t};
+    [0,.42,.62,.14,.3].forEach(k=>{const g=new THREE.Group(),c=c0.clone(true);if(k)c.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.map=shift(m.material.map,k)}});c.scale.setScalar(.74);c.position.y=.27;g.add(c);const t=mesh(new THREE.CylinderGeometry(.045,.075,.42,9),MAT.trunk);t.position.y=.2;g.add(t);MV.push(g)})}}
+  [P,BU,RB,RA,M2,LN,...MV].forEach(o=>o&&o.traverse(m=>{if(m.isMesh&&m.material){m.material.color.multiplyScalar(.8);seeThru(m.material)}}));[RA,RB].forEach(o=>o&&o.traverse(m=>{if(m.isMesh)m.material.color.setRGB(.5,.44,.42)}));if(BU)BU.traverse(m=>{if(m.isMesh)m.material.color.setRGB(.52,.46,.36)});
+  const place=(proto,x,z,h,ry)=>{if(!proto)return null;const g=new THREE.Group();g.add(proto.clone(true));g.scale.setScalar(h);g.rotation.y=ry==null?rnd()*6.28:ry;g.position.set(x,hillY(x,z)-.06,z);scene.add(g);return g};
+  const okx=x=>Math.abs(x-WALL1-.6)>1.1&&Math.abs(x-WALL2-.6)>1.1;
+  const tree=(x,z,h)=>{const t=rnd();if(t<.56)place(MV[Math.floor(rnd()*MV.length)]||M2,x,z,h*1.1);else if(t<.66)place(M2||MV[0],x,z,h*.95);else if(t<.92)place(P,x,z,h);else place(BU,x,z,h*.42)};
+  const rock=(x,z,r)=>{const g=place(rnd()<.6?RA:RB,x,z,r*1.15);if(g)g.position.y-=r*.14;return g};
+  for(let x=-40;x<100;x+=1.75)for(let z=ZB-1.3;z>-42;z-=1.9){if(!okx(x)||rnd()<.22)continue;tree(x+(rnd()-.5)*1.3,z+(rnd()-.5)*1.3,1.9+rnd()*1.1+(ZB-z)*.045)}
+  for(let x=-40;x<100;x+=1.9)for(let z=ZF+4.5;z<28;z+=2){if(!okx(x)||rnd()<.3)continue;tree(x+(rnd()-.5)*1.4,z+(rnd()-.5)*1.3,1.7+rnd()*1)}
+  /* the rim of the path tiles disappears under rocks, bushes and low growth; nothing tall close to the camera side */
+  for(let x=-30;x<t2.x1+4;x+=1.25){if(!okx(x))continue;[[ZB,-1],[ZF,1]].forEach(([ze,sd])=>{const q=rnd();if(q<.18)return;const z=ze+sd*(.25+rnd()*.9);if(q<.6)rock(x+(rnd()-.5),z,.5+rnd()*.7);else place(BU,x+(rnd()-.5),z,.7+rnd()*.6)});
+    if(rnd()<.5)place(BU,x,ZF+1.6+rnd()*3.2,.6+rnd()*.5);if(rnd()<.35)rock(x,ZF+1.8+rnd()*3,.4+rnd()*.5)}
+  [[-3,1],[6,-1],[15,1],[23,-1],[34,1],[42,-1],[52,1]].forEach(([x,sd],i)=>{const z=sd>0?ZF+.7:ZB-.7,g=place(LN,x,z,1.05,0);if(!g)return;const y=hillY(x,z);const glow=new THREE.Mesh(new THREE.BoxGeometry(.19,.15,.19),new THREE.MeshBasicMaterial({color:'#ffd98a'}));glow.position.set(x,y+.6,z);scene.add(glow);if(i%2===0){const l=new THREE.PointLight('#ffb65a',1.5,9,2);l.position.set(x,y+1.1,z-sd*.5);scene.add(l)}});
+  {const l=new THREE.PointLight('#ffb65a',1.3,8,2);l.position.set(NPCX+2.2,TOP2+1.3,1.4);scene.add(l)}
   /* cliff faces: Meshy clay stone-wall pillars across the width of the upper tile */
-  if(CL){const bb=new THREE.Box3().setFromObject(CL),sz=bb.getSize(new THREE.Vector3());[[WALL1,0,TOP1,t1],[WALL2,TOP1,TOP2,t2]].forEach(([wx,y0,y1,t])=>{const R=y1-y0>9?3:2,H=(y1-y0+.25)/R*1.04,w=sz.z*H,d=sz.x*H;for(let r=0;r<R;r++)for(let z=t.z0+w*.4+(r%2)*w*.3;z<t.z1-w*.2;z+=w*.84){const g=new THREE.Group();g.add(CL.clone(true));g.scale.setScalar(H);g.rotation.y=Math.floor(rnd()*4)*Math.PI/2;g.position.set(wx+d/2-.42-(R-1-r)*.1+(rnd()-.5)*.08,y0-.1+r*(y1-y0+.25)/R,z);scene.add(g)}})}
+  if(CL){const bb=new THREE.Box3().setFromObject(CL),sz=bb.getSize(new THREE.Vector3());[[WALL1,0,TOP1,t1],[WALL2,TOP1,TOP2,t2]].forEach(([wx,y0,y1,t])=>{const R=y1-y0>9?3:2,H=(y1-y0+.25)/R*1.04,w=sz.z*H,d=sz.x*H;for(let r=0;r<R;r++)for(let z=t.z0-w*.9+(r%2)*w*.3;z<t.z1+w*.7;z+=w*.84){const g=new THREE.Group();g.add(CL.clone(true));g.scale.setScalar(H);g.rotation.y=Math.floor(rnd()*4)*Math.PI/2;g.position.set(wx+d/2-.42-(R-1-r)*.1+(rnd()-.5)*.08,y0-.1+r*(y1-y0+.25)/R,z);scene.add(g)}})}
 """)
 rep("let cx=7.6,cy=11.6,cz=13.8,lx=1.2,ly=.4;","let cx=7.4,cy=12.8,cz=8.2,lx=1.3,ly=.4;")
 rep("else if(T.mode==='meet'){cx=5.6;cy=9.6;cz=11.4;lx=1;ly=.5;","else if(T.mode==='meet'){cx=5.2;cy=9.2;cz=10.6;lx=.9;ly=.5;")
@@ -71,4 +92,17 @@ rep("$('meet').classList.add('on');hint('x');last=performance.now()","$('meet').
 # --- v7: golden side sun, filmic tone curve, deeper shade
 rep("renderer.outputEncoding=THREE.sRGBEncoding;","renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=+(new URLSearchParams(location.hash.slice(1)).get('ex')||1.05);")
 rep("sun.position.set(hp.x+7,hp.y+20,13);","sun.position.set(hp.x-11,hp.y+17,12);")
+# --- v8: see-through circle around the hero, behind-the-shoulder walk camera, longer run-up after a trip, softer shadows
+rep("function hint(k){['z'","""const SEE={hs:{value:new THREE.Vector2()},hd:{value:1e9},r:{value:0},gy:{value:0}};
+function seeThru(m){if(m.userData.see)return;m.userData.see=1;m.onBeforeCompile=sh=>{sh.uniforms.uHS=SEE.hs;sh.uniforms.uHD=SEE.hd;sh.uniforms.uHR=SEE.r;sh.uniforms.uGY=SEE.gy;
+ sh.vertexShader='varying float vWY;\\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\\nvWY=(modelMatrix*vec4(transformed,1.)).y;');
+ sh.fragmentShader='uniform vec2 uHS;uniform float uHD;uniform float uHR;uniform float uGY;varying float vWY;\\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\\n{float dd=distance(gl_FragCoord.xy,uHS);if(vWY>uGY+.75&&vViewPosition.z<uHD-.9&&dd<uHR){if(dd<uHR*.7||mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;}}')}}
+function seeUpd(){cam.updateMatrixWorld();const v=new THREE.Vector3(hero.position.x,hero.position.y+.8,hero.position.z),w=v.clone().applyMatrix4(cam.matrixWorldInverse),sz=renderer.getDrawingBufferSize(new THREE.Vector2());v.project(cam);SEE.hs.value.set((v.x+1)/2*sz.x,(v.y+1)/2*sz.y);SEE.hd.value=CAMV.map>.3?-1e9:-w.z;SEE.r.value=sz.y*.15;SEE.gy.value=hero.position.y}
+function hint(k){['z'""")
+rep("clearcoatRoughness:.3,envMapIntensity:.2});n.material.color.multiplyScalar(.62);","clearcoatRoughness:.3,envMapIntensity:.2});n.material.color.multiplyScalar(.62);seeThru(n.material);")
+rep("n++}if(composer)","n++}seeUpd();if(composer)")
+rep("let cx=7.4,cy=12.8,cz=8.2,lx=1.3,ly=.4;","let cx=-4.6,cy=9.6,cz=10.4,lx=3.4,ly=.3;")
+rep("later(()=>{L.hit=false;T.s=L.x-1.6},1400)","T.s=L.x-.95;later(()=>{L.hit=false;T.s=L.x-5.2},1400)")
+rep("renderer.shadowMap.type=THREE.PCFSoftShadowMap;","renderer.shadowMap.type=THREE.PCFShadowMap;")
+rep("sun.shadow.bias=-.0006;","sun.shadow.bias=-.0012;sun.shadow.radius=3.2;")
 open('trail.js','w',encoding='utf-8').write(s)
