@@ -1,0 +1,31 @@
+.spr{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 100%;pointer-events:none}
+#kim{left:50%;top:60%;height:46%;z-index:1}
+#kim.stir{animation:stir .25s}@keyframes stir{50%{transform:translate(-50%,-100%) rotate(-6deg)}}
+#kj{left:9%;top:62%;height:48%;z-index:2}
+#kj.yell{animation:yell .3s}@keyframes yell{50%{transform:translate(-50%,-103%) scale(1.04)}}
+#pots{position:absolute;left:0;right:0;bottom:19%;height:34%;z-index:3}
+.pot{position:absolute;bottom:0;width:22%;height:100%;transform:translateX(-50%)}
+.pot .burner{position:absolute;left:8%;right:8%;bottom:0;height:16%;background:#3a3a40;border:calc(var(--u)*.4) solid #2a1608;border-radius:.6em}
+.pot .fire{position:absolute;left:28%;right:28%;bottom:13%;height:9%;background:radial-gradient(ellipse at 50% 100%,#ffd24d,#ff6b2b 60%,#ff6b2b00 72%);opacity:0}
+.pot.on .fire{opacity:1;animation:fire .18s infinite alternate}@keyframes fire{to{transform:scaleY(1.3)}}
+.pot .body{position:absolute;left:14%;right:14%;bottom:18%;height:34%;background:linear-gradient(#e8c25a,#c89a2e);border:calc(var(--u)*.45) solid #2a1608;border-radius:0 0 1.2em 1.2em}
+.pot .body:before,.pot .body:after{content:"";position:absolute;top:10%;width:14%;height:16%;border:calc(var(--u)*.4) solid #2a1608;border-radius:.4em;background:#c89a2e}
+.pot .body:before{left:-16%}.pot .body:after{right:-16%}
+.pot .soup{position:absolute;left:4%;right:4%;top:6%;height:20%;border-radius:50%;background:#bfe3ff;opacity:0}
+.pot.w .soup{opacity:1}.pot.n .soup{background:#f1d27a}.pot.s .soup{background:#e2552d}.pot.e .soup{background:radial-gradient(circle at 60% 50%,#ffd24d 12%,#fff 13% 26%,#e2552d 27%)}
+.pot.boil .body{animation:boil .2s infinite}@keyframes boil{50%{transform:translateY(-3%)}}
+.pot .need{position:absolute;left:50%;bottom:60%;transform:translateX(-50%);width:62%;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--rc,#ffe14d) calc(var(--p,0)*1turn),#fff7e6 0);border:calc(var(--u)*.45) solid #2a1608;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--u)*2.6);color:#2a1608}
+.pot .need span{background:#fff7e6;border-radius:50%;width:78%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1}
+.pot.ready .need{--rc:#3ddc84;animation:rdy .3s infinite}@keyframes rdy{50%{transform:translateX(-50%) scale(1.08)}}
+.pot.late .need{--rc:#ff4d4d}
+.pot.idle .need{opacity:.35}
+.pot .over{position:absolute;left:10%;right:10%;bottom:44%;height:20%;background:#fff;border-radius:50%;opacity:0;filter:blur(2px)}
+.pot.spill .over{animation:spill .6s}@keyframes spill{30%{opacity:.95;transform:scale(1.4,1.1)}100%{opacity:0;transform:translateY(-60%) scale(1.8)}}
+#tickets{position:absolute;left:18%;right:16%;top:12%;display:flex;flex-direction:column;align-items:center;gap:.4em;z-index:4}
+.tk{white-space:nowrap;background:#fffdf3;border:calc(var(--u)*.35) solid #2a1608;border-radius:.4em;padding:.3em .5em;font-size:calc(var(--u)*1.7);font-weight:800;color:#2a1608;display:flex;gap:.3em;align-items:center;box-shadow:0 calc(var(--u)*.4) 0 #0004}
+.tk b{background:#2a1608;color:#fff;border-radius:.3em;padding:0 .35em}
+.tk i{font-style:normal;padding:0 .3em;border-radius:.3em;background:#eee}
+.tk i.done{background:#3ddc84;text-decoration:line-through}
+.tk i.sp{background:#ffe14d}
+#bowls{position:absolute;right:2%;top:13%;background:#fff7e6;border:calc(var(--u)*.35) solid #2a1608;border-radius:.6em;padding:.2em .7em;z-index:5;color:#2a1608;font-weight:900;font-size:calc(var(--u)*2.8)}
+#bowls small{font-size:.6em}
