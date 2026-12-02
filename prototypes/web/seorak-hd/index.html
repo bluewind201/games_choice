@@ -47,20 +47,21 @@ html,body{margin:0;height:100%;background:#120e0a;color:var(--paper);font-family
 #ov .end{display:flex;gap:calc(var(--u)*3);align-items:center;text-align:left}#ov .photo{flex:0 0 44%;background:#fff;padding:calc(var(--u)*1.2) calc(var(--u)*1.2) calc(var(--u)*.6);border:calc(var(--u)*.4) solid var(--ink);transform:rotate(-3deg);box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2) #0006}#ov .photo img{width:100%;display:block;image-rendering:pixelated}#ov .photo span{display:block;text-align:center;font-size:calc(var(--u)*2.2);padding:.4em 0}
 #ov .end h1{font-size:calc(var(--u)*6)}#ov .end p{font-weight:600;font-size:calc(var(--u)*2.3);margin:.5em 0;line-height:1.5}#ov .end ul{margin:.4em 0;padding-left:1.2em;font-size:calc(var(--u)*2.4)}#ov .mt{font-size:calc(var(--u)*2.2);background:#0001;border-radius:.5em;padding:.4em .7em;margin-top:.5em}
 #mute{position:absolute;left:1.6%;bottom:3%;z-index:31;pointer-events:auto;font:inherit;font-size:calc(var(--u)*2.6);background:var(--paper);border:calc(var(--u)*.35) solid var(--ink);border-radius:99em;padding:.25em .6em;cursor:pointer}
+#night{background:#1a2a66;mix-blend-mode:multiply;opacity:0}#clk{left:1.6%;top:16.5%;font-size:calc(var(--u)*2.2)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head><body>
 <div id="wrap"><div id="stage">
 <canvas id="gl"></canvas>
 <div id="bt" class="fx blur"></div><div id="bb" class="fx blur"></div>
-<div id="rays" class="fx"></div><div id="grade" class="fx"></div>
+<div id="rays" class="fx"></div><div id="grade" class="fx"></div><div id="night" class="fx"></div>
 <div id="title" class="ui">1. 약수터 쉼터 · HD 픽셀 입체 맵</div>
 <div id="ask" class="ui pill"></div>
 <div id="hud" class="ui"><span class="name pill">할머니의 밤송이 세례</span><div class="bar"><i id="tbar"></i></div><span class="hp" id="hp">♥♥♥</span><span class="sc pill" id="sc">도토리 × 0</span></div>
 <div id="big" class="ui"></div>
 <div id="hint" class="ui pill">방향키 이동 · Shift 달리기 · Space 말 걸기 · Q/E 카메라 한 바퀴 돌리기</div>
 <div id="st" class="ui pill"></div><div id="shop"></div><button id="sw" class="ui"></button><div id="stick"></div><div id="tb"><button data-k="KeyZ" class="zxc" style="background:#3b82f6;color:#fff">Z</button><button data-k="KeyX" class="zxc" style="background:#e5484d;color:#fff">X</button><button data-k="KeyC" class="zxc" style="background:#f5c518">C</button><button data-k="KeyQ">↺</button><button data-k="KeyE">↻</button><button data-k="Space">말 걸기</button></div>
-<div id="ov"></div><button id="mute" class="ui">🔊</button><div id="load" class="ui">불러오는 중…</div>
+<div id="clk" class="ui pill"></div><div id="ov"></div><button id="mute" class="ui">🔊</button><div id="load" class="ui">불러오는 중…</div>
 </div></div>
 <script>
 {
@@ -144,7 +145,7 @@ const ov=$('ov'),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const ovOn=cls=>{window.OVL=true;for(const k in K)K[k]=false;ov.className=cls;ov.style.display='flex'},ovOff=()=>{window.OVL=false;ov.style.display='none';ov.onclick=null};
 function showTitle(){const has=!!G.name;ovOn('title');ov.innerHTML='<div class="card"><h1>렛츠고! 정상까지</h1><h2>설악산 편 · 체험판</h2><label>주인공 이름 <input id="nm" maxlength="8" value="'+esc(G.name||'김대리')+'"></label><div class="btns"><button id="bNew">새로 시작</button>'+(has?'<button id="bCont" class="sub">이어 하기 ('+esc(G.name)+' · '+G.pt+'점)</button>':'')+'</div><p class="tip">PC: 방향키 이동, Shift 달리기, Space 말 걸기, 대결은 Z·X·C<br>휴대폰: 화면을 끌어 이동, 멀리 끌면 달리기</p></div>';
   const nm=$('nm');['keydown','keyup'].forEach(n=>nm.addEventListener(n,e=>e.stopPropagation()));
-  $('bNew').onclick=()=>{sfx('ui');const n=(nm.value||'').trim()||'김대리';for(const k in G)delete G[k];Object.assign(G,{pt:0,life:3,won:{},own:[],hat:-1,name:n,t0:Date.now()});save();story()};
+  $('bNew').onclick=()=>{sfx('ui');const n=(nm.value||'').trim()||'김대리';for(const k in G)delete G[k];Object.assign(G,{pt:0,life:3,won:{},own:[],hat:-1,name:n,t0:Date.now(),clock:8});save();story()};
   if(has)$('bCont').onclick=()=>{sfx('ui');go(G.at||'p0')}}
 function story(){const n=G.name,L=[josa(n,'','')+'. 입사 7년 차.\n오늘도 야근이었다.','월요일 아침, 지하철 창에 비친 얼굴이 낯설었다.\n"…산이나 갈까."','정장에 구두, 등에는 언제 샀는지도 모를 커다란 배낭.\n그렇게 '+josa(n,'은','는')+' 설악산 들머리에 섰다.','그런데 이 산, 사람들이 좀 이상하다.\n만나는 사람마다 대결을 하자고 한다…'];let i=0;ovOn('story');
   const draw=()=>{ov.innerHTML='<div class="say">'+esc(L[i])+'</div><div class="next">'+(i<L.length-1?'눌러서 계속 ▶':'산으로 출발 ▶')+'</div>'},nx=()=>{sfx('ui');if(++i>=L.length){removeEventListener('keydown',kd,true);go('p0')}else draw()},kd=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();nx()}};draw();setTimeout(()=>{ov.onclick=nx},0);addEventListener('keydown',kd,true)}
@@ -152,6 +153,11 @@ window.ending=function(){let url='';try{R.render(scene,cam);url=cv.toDataURL('im
   ov.innerHTML='<div class="card end"><div class="photo">'+(url?'<img src="'+url+'">':'')+'<span>대청봉 1,708m · '+esc(n)+'</span></div><div><h1>정상이다!</h1><p>"야호" 소리가 구름 위로 퍼졌다. 구두는 엉망이고 넥타이는 돌아갔지만, '+esc(josa(n,'은','는'))+' 오랜만에 소리 내어 웃었다.</p><ul><li>모은 점수 '+G.pt+'점</li><li>이긴 대결 '+w+' / 8</li>'+(m?'<li>걸린 시간 '+m+'분</li>':'')+'<li>정상 복장: '+hat+'</li></ul><p>내려가는 길, 휴대폰이 울렸다. "후지산 특가 항공권." …다음엔 저기나 가 볼까?</p><div class="mt">다음 산: 일본 후지 · 스위스 마터호른 · 미국 · 캐나다 (준비 중)</div><div class="btns"><button id="bStay">정상 더 둘러보기</button><button id="bAgain" class="sub">처음 화면으로</button></div></div></div>';
   $('bStay').onclick=()=>{sfx('ui');ovOff()};$('bAgain').onclick=()=>{save();location.hash='';location.reload()}};
 if(!/^#[pt]\d/.test(location.hash))showTitle();
+/* 밤낮: 게임 속 하루는 8분. 저녁부터 어두워지고 밤에는 도깨비불이 돌아다님 */
+if(G.clock==null)G.clock=8;
+const dark=()=>{const c=G.clock;return c>=20.5||c<4.5?1:c>=18.5?(c-18.5)/2:c<6.5?(6.5-c)/2:0};
+function clockTick(dt){G.clock=(G.clock+dt*24/480)%24;const d=dark(),h=Math.floor(G.clock),m=Math.floor(G.clock%1*6)*10;$('night').style.opacity=(d*.62).toFixed(2);$('clk').textContent=(d>.5?'🌙 ':'☀ ')+(h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+let nightAsk='';
 
 async function boot(){
   const [tRed,tWood,tStone,tDan,tRoof]=await Promise.all(['t_red','t_wood','t_stone','t_dan','t_roof'].map(n=>texR(n+'.png')));
@@ -264,7 +270,7 @@ async function boot(){
       const cx=s.x+3.6,cyy=H(s.x)+s.jy*.25;cam.position.set(cx,cyy+5.4,17.5);cam.lookAt(cx,cyy+1.7,0);fm.position.set(cx,cyy+13,0);
       const wx=s.gust&&s.gust.t>.9?-22:-1.2,p=lg.attributes.position.array;for(let i=0;i<N;i++){p[i*3]+=wx*dt;p[i*3+1]-=dt*(.8+i%3*.3);if(p[i*3+1]<0){p[i*3+1]=9+rnd()*2}if(p[i*3]<-16)p[i*3]+=42}lg.attributes.position.needsUpdate=true;leaves.position.set(cx-3,cyy,0);
       pressed.length=0}
-    function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;step(dt);R.render(scene,cam)}
+    function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;step(dt);clockTick(dt);R.render(scene,cam)}
     $('load').style.display='none';requestAnimationFrame(loop);window.__dbg={trail:s,obs,step,K,L,H}}
 
   /* 바닥: 숲 바닥 무늬 위에 흙 마당을 픽셀 가장자리로 얹음 */
@@ -422,7 +428,7 @@ async function boot(){
   const stat=()=>{$('st').innerHTML='<b>'+'♥'.repeat(Math.max(0,G.life))+'♡'.repeat(3-Math.max(0,G.life))+'</b> · '+G.pt+'점';hatM.visible=G.hat>=0;if(G.hat>=0){hatM.material.map=hatT[G.hat];hatM.rotation.z=G.hat===2?Math.PI:0;hatM.position.y=KH-(G.hat===2?.22:.1)}save()};stat();
   /* 쉼터 매점: 기운을 채우고 모자를 산다 */
   const SP={0:[-8.6,-2.1],2:[3.7,-.3],4:[-7.7,-2.2],6:[-7.2,-2]}[PL];let shopOn=false;
-  function openShop(open){shopOn=open;const e=$('shop');e.style.display=open?'block':'none';if(!open)return;G.life=3;stat();e.innerHTML='<h3>쉼터 매점 · 기운을 가득 채웠다! · 가진 점수 '+G.pt+'점</h3>'+HATS.map((h,i)=>'<div class="row"><img src="img/'+h[2]+'.png"><span>'+h[0]+(G.own.includes(i)?'':' · '+h[1]+'점')+'</span><button data-i="'+i+'"'+(!G.own.includes(i)&&G.pt<h[1]?' disabled':'')+'>'+(G.hat===i?'벗기':G.own.includes(i)?'쓰기':'사기')+' ('+(i+1)+')</button></div>').join('')+'<button class="x" data-i="-1">닫기 (Space)</button>';
+  function openShop(open){shopOn=open;const e=$('shop');e.style.display=open?'block':'none';if(!open)return;if(dark()>.5){G.clock=7;ui.big('쉼터에서 아침까지 푹 쉬었다',1500)}G.life=3;stat();e.innerHTML='<h3>쉼터 매점 · 기운을 가득 채웠다! · 가진 점수 '+G.pt+'점</h3>'+HATS.map((h,i)=>'<div class="row"><img src="img/'+h[2]+'.png"><span>'+h[0]+(G.own.includes(i)?'':' · '+h[1]+'점')+'</span><button data-i="'+i+'"'+(!G.own.includes(i)&&G.pt<h[1]?' disabled':'')+'>'+(G.hat===i?'벗기':G.own.includes(i)?'쓰기':'사기')+' ('+(i+1)+')</button></div>').join('')+'<button class="x" data-i="-1">닫기 (Space)</button>';
     e.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();pick(+b.dataset.i)}))}
   function pick(i){if(i<0){openShop(false);return}const h=HATS[i];if(!G.own.includes(i)){if(G.pt<h[1])return;G.pt-=h[1];G.own.push(i);G.hat=i}else G.hat=G.hat===i?-1:i;stat();openShop(true)}
   function reward(win,key,name){if(win){const first=!G.won[key],p=first?30:10;G.won[key]=1;G.pt+=p;stat();sfx('win');if(key==='p7k8')setTimeout(()=>ending(),2200);ui.big('+'+p+'점'+(first?' (첫 승리!)':''),1300)}else{sfx('lose');G.life--;stat();if(G.life<=0){G.pt=Math.floor(G.pt/2);G.life=3;ui.big('기운이 다 떨어졌다… 쉼터로 돌아간다 (점수 절반)');setTimeout(()=>go('p'+SHELTER(PL)),1800)}else ui.big('기운 ♥ 하나를 잃었다',1300)}}
@@ -605,10 +611,19 @@ async function boot(){
     $('tbar').style.width=Math.max(0,100*(1-d.t/d.len))+'%';$('hp').textContent='♥'.repeat(Math.max(0,d.hp))+'♡'.repeat(3-Math.max(0,d.hp));$('sc').textContent='도토리 × '+d.score;
     if(d.hp<=0||d.t>=d.len){d.state='end';d.win=d.hp>0;d.end=T;ui.big(d.win?'버텼다! 도토리 '+d.score+'개':'다음엔 피할 거야…')}}
   const ST={2:start2,3:start3,4:start4,5:start5,6:start6,7:start7,8:start8};
+  /* 밤에 나오는 도깨비불: 가까이서 Space로 쫓으면 +2점, 닿으면 -3점 */
+  const wisps=[];let wispCd=2;const wTex=(()=>{const c=document.createElement('canvas');c.width=12;c.height=16;const g=c.getContext('2d'),rows=['....33......','...3443.....','...34443....','..3445443...','..34555443..','.3445555443.','.3455665543.','34556666543.','345566665543','345566665543','.34556655433','.3445555443.','..34455443..','...334433...','............','............'],col={3:'#3aa0ff',4:'#7fd4ff',5:'#d8f6ff',6:'#ffffff'};rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(col[ch]){g.fillStyle=col[ch];g.fillRect(x,y,1,1)}}));const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t})();
+  function nightTick(dt){clockTick(dt);const nt=dark()>.6;
+    if(nt&&wisps.length<3){wispCd-=dt;if(wispCd<=0){wispCd=.3;const a=rnd()*6.28,x=kim.x+Math.cos(a)*7,z=kim.z+Math.sin(a)*5;if(inYard(x,z,.1)&&!blocked(x,z)){wispCd=4+rnd()*4;const m=board(wTex,1,x,z,{shadow:0});m.material.fog=false;wisps.push({m,x,z,ph:rnd()*6})}}}
+    let nearW=false;for(let i=wisps.length-1;i>=0;i--){const w=wisps[i],dx=kim.x-w.x,dz=kim.z-w.z,d=Math.hypot(dx,dz)||1,sp=nt?1.5:0;w.x+=dx/d*sp*dt+Math.cos(T*1.7+w.ph)*dt*.8;w.z+=dz/d*sp*dt+Math.sin(T*1.3+w.ph)*dt*.8;w.m.position.set(w.x,.5+Math.sin(T*3+w.ph)*.18,w.z);
+      let gone=!nt;if(d<2.4&&take('Space')){gone=true;G.pt+=2;stat();sfx('coin');ui.big('훠이! +2점',600)}else if(d<.7){gone=true;G.pt=Math.max(0,G.pt-3);stat();sfx('hit');ui.big('도깨비불에 홀렸다! -3점',900)}else if(d<2.4)nearW=true;
+      if(gone){scene.remove(w.m);const k=bills.indexOf(w.m);if(k>=0)bills.splice(k,1);wisps.splice(i,1)}}
+    nightAsk=nearW?'도깨비불이다! Space로 쫓기':''}
   let last=0;function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;
     if(K.KeyQ)yaw+=dt*1.3;if(K.KeyE)yaw-=dt*1.3;
     if(take('Digit3')&&!duel&&PL===1)startDuel();if(water)water.material.map.offset.x=-T*.3;if(PL===7)tCloud.offset.x=T*.004;
-    if(shopOn){for(let i=0;i<3;i++)if(take('Digit'+(i+1)))pick(i);if(take('Space')||take('Escape'))openShop(false)}else if(duel)tickDuel(dt);else{move(dt);frame(gm,Math.floor(T*1.2)%4===1?1:0);gm.scale.x=1;const near=Math.hypot(kim.x-gran.x,kim.z-gran.z)<2.2;let nearW=false,msg=near?'순자 할머니: "밤송이 피하기 한 판 할텨?"  Space':'';for(const n of npcs){const nr=Math.hypot(kim.x-n.x,kim.z-n.z)<2.3;frame(n.m,nr?1:0);n.g.rotation.y=cy;if(nr){msg=n.name+': "'+n.line+'"';if(n.duel)nearW=n.duel}}const nearS=!msg&&SP&&Math.hypot(kim.x-SP[0],kim.z-SP[1])<2.1;if(nearS)msg='쉼터 매점: 기운 채우기와 모자 사기  Space';ui.ask(msg);if(take('Space')){if(nearS)openShop(true);else if(near)startDuel();else if(ST[nearW])ST[nearW]()}}
+    if(!duel&&!shopOn)nightTick(dt);
+    if(shopOn){for(let i=0;i<3;i++)if(take('Digit'+(i+1)))pick(i);if(take('Space')||take('Escape'))openShop(false)}else if(duel)tickDuel(dt);else{move(dt);frame(gm,Math.floor(T*1.2)%4===1?1:0);gm.scale.x=1;const near=Math.hypot(kim.x-gran.x,kim.z-gran.z)<2.2;let nearW=false,msg=near?'순자 할머니: "밤송이 피하기 한 판 할텨?"  Space':'';for(const n of npcs){const nr=Math.hypot(kim.x-n.x,kim.z-n.z)<2.3;frame(n.m,nr?1:0);n.g.rotation.y=cy;if(nr){msg=n.name+': "'+n.line+'"';if(n.duel)nearW=n.duel}}const nearS=!msg&&SP&&Math.hypot(kim.x-SP[0],kim.z-SP[1])<2.1;if(nearS)msg='쉼터 매점: 기운 채우기와 모자 사기  Space';ui.ask(nightAsk||msg);if(take('Space')){if(nearS)openShop(true);else if(near)startDuel();else if(ST[nearW])ST[nearW]()}}
     /* 바람에 밀려 갈 때도 밀리는 쪽을 보고 발을 구름 */if(duel&&duel.kind===5&&duel.state==='play'&&!kim.moving){const gx=gust.x*Math.cos(cy)-gust.z*Math.sin(cy),gz=gust.x*Math.sin(cy)+gust.z*Math.cos(cy);if(Math.hypot(gx,gz)>1){kim.dir=Math.abs(gx)>=Math.abs(gz)?(gx<0?'l':'r'):(gz<0?'b':'f');kim.moving=true;kim.t+=dt*.7}}
     pressed.length=0;showKim();
     {const d=Math.abs(kim.z-zc(BX));kim.y=(PL===2&&onBridge(kim.x,kim.z))?Math.min(.43,(2.3-d)/.7*.43):hAt(kim.x,kim.z)}kim.g.position.set(kim.x,kim.y,kim.z);ks.position.set(kim.x,kim.y+.03,kim.z+.05);gran.g.position.set(gran.x,0,gran.z);gs.position.set(gran.x,.03,gran.z+.05);
@@ -618,7 +633,7 @@ async function boot(){
     const p=lg.attributes.position.array;for(let i=0;i<N;i++){p[i*3+1]-=lv[i][1]*dt;p[i*3]+=Math.sin(T*lv[i][0]+lv[i][2])*dt*.9+dt*.5+gust.x*dt*1.5;p[i*3+2]+=gust.z*dt*1.5;if(Math.abs(p[i*3])>32)p[i*3]*=-.95;if(Math.abs(p[i*3+2])>26)p[i*3+2]*=-.95;if(p[i*3+1]<0){p[i*3+1]=9+rnd()*2;p[i*3]=-30+rnd()*60}}lg.attributes.position.needsUpdate=true;
     R.render(scene,cam)}
   cam.position.set(0,9.2,20);$('load').style.display='none';if(/^#p\dduel/.test(location.hash)){if(PL===1)startDuel();else if(PL===0)start3();else if(PL===3)start4();else if(PL===4)start5();else if(PL===5)start6();else if(PL===6)start7();else if(PL===7)start8();else{kim.x=-6;kim.z=-2;start2()}}{const NM=['들머리 마을','약수터 쉼터','계곡 산장','단풍 정자','능선 산장','바위 그늘 쉼터','구름 대피소','정상 대청봉'],nx=(PL+1)%8;$('title').textContent=PL+'. '+NM[PL]+' · HD 픽셀 입체 맵';const b=$('sw');b.textContent=PL<7?'길 '+nx+' 달리기 ▶ '+NM[nx]:'처음으로 ▶';b.addEventListener('pointerdown',e=>{e.stopPropagation();go(PL<7?'t'+nx:'p0')})}requestAnimationFrame(loop);
-  window.__dbg={move,K,kim,gran,get duel(){return duel},scene,inYard};
+  window.__dbg={wisps,move,K,kim,gran,get duel(){return duel},scene,inYard};
 }
 boot().catch(e=>{$('load').textContent='불러오기 실패: '+e});
 }
