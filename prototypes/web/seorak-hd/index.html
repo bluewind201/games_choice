@@ -202,7 +202,7 @@ async function boot(){
   const leaves=new THREE.Points(lg,new THREE.PointsMaterial({size:.22,vertexColors:true,sizeAttenuation:true}));scene.add(leaves);
 
   /* 캐릭터 */
-  const KH=1.95,kim={g:new THREE.Group(),x:PL===1?-2:-4,z:PL===1?3:6.8,dir:'f',t:0,moving:false};
+  const KH=1.95,kim={g:new THREE.Group(),x:PL===1?-2:-4,z:PL===1?3:5.9,dir:'f',t:0,moving:false};
   const kw=sheet(tw,6,272,281,KH),kf=sheet(tfb,8,273,278,KH),kp=sheet(tp,6,301,342,KH);kim.g.add(kw,kf,kp);scene.add(kim.g);const ks=blob(.62,.4);scene.add(ks);
   const gran={g:new THREE.Group(),x:2.6,z:-3.2};const gm=sheet(tg,4,314,319,KH*.93);gm.visible=true;gran.g.add(gm);scene.add(gran.g);const gs=blob(.66,.4);scene.add(gs);
   if(PL!==1){gran.x=999;for(const [t,body,cell,x,z,name,line,dl,H] of (PL===2?[[tWood2,470,564,-1.2,-3,'나무꾼 아저씨','장작 패기 한 판 하겠수?  Space',2,KH*1.02],[tFairy,520,528,9,1.4,'선녀','어머, 제 날개옷 못 보셨어요? 호호.',0,KH*1.02]]:[[tShopman,500,513,-5.2,-1.4,'매점 덕만 아저씨','손님이 몰려와유! 물 좀 같이 나눠 줘유.  Space',3,KH*1.02],[tDog,266,272,-2.6,-2,'진돌이','멍! 멍멍!',0,1]])){const g=new THREE.Group(),m=sheet(t,2,body,cell,H);m.visible=true;g.add(m);g.position.set(x,0,z);scene.add(g);const sh=blob(.66,.4);sh.position.set(x,.03,z+.05);scene.add(sh);npcs.push({g,m,x,z,name,line,duel:dl})}}
@@ -218,7 +218,9 @@ async function boot(){
   function move(dt){let dx=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),dz=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);const m=Math.hypot(dx,dz);kim.moving=m>0;if(!m)return;dx/=m;dz/=m;
     const cs=Math.cos(yaw),sn=Math.sin(yaw),wx=dx*cs+dz*sn,wz=-dx*sn+dz*cs,sp=((K.ShiftLeft||K.ShiftRight||duel)?7.5:4.6)*dt;
     const ok=(x,z)=>inYard(x,z,.04)&&!blocked(x,z)&&!wet(x,z)&&Math.hypot(x-gran.x,z-gran.z)>.8&&!npcs.some(n=>Math.hypot(x-n.x,z-n.z)<.8);const nx=kim.x+wx*sp,nz=kim.z+wz*sp;
-    if(ok(nx,nz)){kim.x=nx;kim.z=nz}else if(wet(nx,nz)&&Math.abs(kim.x-BX)<4.5&&Math.abs(wz)>.2){/* 다리 근처에서 물에 막히면 다리 쪽으로 끌어 줌 */const sx=Math.sign(BX-kim.x)*Math.min(sp,Math.abs(BX-kim.x));if(ok(kim.x+sx,kim.z))kim.x+=sx}else if(ok(nx,kim.z))kim.x=nx;else if(ok(kim.x,nz))kim.z=nz;
+    /* 서 있는 자리가 막힌 곳이면(가장자리에 걸림) 마당 가운데 쪽으로는 언제나 움직이게 함 */
+    if(!ok(kim.x,kim.z)){const c=Math.hypot(kim.x,kim.z)||1;kim.x-=kim.x/c*sp;kim.z-=kim.z/c*sp;if(!inYard(kim.x,kim.z,.04)||Math.hypot(nx/AX,nz/AZ)<Math.hypot(kim.x/AX,kim.z/AZ)){kim.x=nx;kim.z=nz}kim.dir=Math.abs(dx)>=Math.abs(dz)?(dx<0?'l':'r'):(dz<0?'b':'f');kim.t+=dt;return}
+    if(ok(nx,nz)){kim.x=nx;kim.z=nz}else if(wet(nx,nz)&&Math.abs(kim.x-BX)<4.5&&Math.abs(wz)>.2){/* 다리 근처에서 물에 막히면 다리 쪽으로 끌어 줌 */const sx=Math.sign(BX-kim.x)*Math.min(sp,Math.abs(BX-kim.x));const bk=-Math.sign(wz)*sp;if(ok(kim.x+sx,kim.z))kim.x+=sx;else if(ok(kim.x+sx,kim.z+bk)){kim.x+=sx;kim.z+=bk}else if(ok(nx,kim.z))kim.x=nx}else if(ok(nx,kim.z))kim.x=nx;else if(ok(kim.x,nz))kim.z=nz;
     kim.dir=Math.abs(dx)>=Math.abs(dz)?(dx<0?'l':'r'):(dz<0?'b':'f');kim.t+=dt}
   function startDuel(){duel={t:0,len:30,hp:3,score:0,inv:0,burrs:[],acorns:[],next:1,nextA:1.5,state:'count',dir:1,thr:0};gran.x=0;gran.z=-5.2;$('hud').style.display='block';$('hint').style.display='none';$('sw').style.display='none';ui.ask('')}
   function endDuel(){for(const o of duel.objs||[])scene.remove(o);document.querySelector('#hud .name').textContent='할머니의 밤송이 세례';document.querySelector('#tb button[data-k=Space]').textContent='말 걸기';$('tb').classList.remove('d3');for(const b of duel.burrs){scene.remove(b.m,b.ring)}for(const a of duel.acorns)scene.remove(a.m);duel=null;$('hud').style.display='none';$('hint').style.display='block';$('sw').style.display='block';ui.big('');gran.x=PL===1?2.6:999;gran.z=-3.2;frame(gm,0)}
@@ -286,7 +288,7 @@ async function boot(){
     const p=lg.attributes.position.array;for(let i=0;i<N;i++){p[i*3+1]-=lv[i][1]*dt;p[i*3]+=Math.sin(T*lv[i][0]+lv[i][2])*dt*.9+dt*.5;if(p[i*3+1]<0){p[i*3+1]=9+rnd()*2;p[i*3]=-30+rnd()*60}}lg.attributes.position.needsUpdate=true;
     R.render(scene,cam)}
   cam.position.set(0,9.2,20);$('load').style.display='none';if(location.hash.includes('duel')){if(PL===1)startDuel();else if(PL===0)start3();else{kim.x=-6;kim.z=-2;start2()}}{const NM=['들머리 마을','약수터 쉼터','계곡 산장'],nx=(PL+1)%3;$('title').textContent=PL+'. '+NM[PL]+' · HD 픽셀 입체 맵';const b=$('sw');b.textContent='다음: '+NM[nx]+' ▶';b.addEventListener('pointerdown',e=>{e.stopPropagation();location.hash='p'+nx;location.reload()})}requestAnimationFrame(loop);
-  window.__dbg={kim,gran,get duel(){return duel},scene,inYard};
+  window.__dbg={move,K,kim,gran,get duel(){return duel},scene,inYard};
 }
 boot().catch(e=>{$('load').textContent='불러오기 실패: '+e});
 }
