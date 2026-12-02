@@ -1,0 +1,39 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주인공 움직임 비교</title>
+<style>
+:root{--bg:#f6efe2;--ink:#2a1608;--card:#fffaf0;--line:#d9c9ab;--acc:#b3261e;--sub:#6b5a45;--ground:#d8b98a;--ground2:#c9a878}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120d;--ink:#f6efe2;--card:#221a12;--line:#4a3a28;--acc:#ff8a6b;--sub:#bba88c;--ground:#6b5236;--ground2:#5c462e}}
+:root[data-theme="dark"]{--bg:#17120d;--ink:#f6efe2;--card:#221a12;--line:#4a3a28;--acc:#ff8a6b;--sub:#bba88c;--ground:#6b5236;--ground2:#5c462e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.55}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 40px}h1{font-size:1.35rem;margin:0 0 4px}p.lead{margin:0 0 14px;color:var(--sub)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+button{font:inherit;font-weight:700;padding:.5em 1em;border-radius:99em;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.card h2{font-size:1.05rem;margin:0 0 2px}.card .tag{font-size:.85rem;color:var(--acc);font-weight:700}
+canvas{width:100%;aspect-ratio:4/3;border-radius:10px;display:block;margin:8px 0;image-rendering:pixelated;background:var(--ground)}
+ul{margin:6px 0 0;padding-left:1.1em;font-size:.92rem}li{margin:2px 0}
+</style></head><body><main>
+<h1>주인공 움직임 비교</h1>
+<p class="lead">세 방식이 같은 길을 같은 속도로 돕니다. 걷기와 달리기를 바꿔 가며 발 움직임과 방향 전환을 봐 주세요.</p>
+<div class="bar"><button id="bw" aria-pressed="true">걷기</button><button id="br" aria-pressed="false">달리기</button><button id="bs" aria-pressed="false">느리게 보기</button></div>
+<div class="grid">
+<div class="card"><span class="tag">지금</span><h2>Flow 그림 6장</h2><canvas id="c0" width="360" height="270"></canvas><ul><li>옆 6장, 앞뒤 4장씩, 방향 4개</li><li>달리기 그림이 따로 없어 걷기를 빨리 넘김</li></ul></div>
+<div class="card"><span class="tag">방법 2</span><h2>Flow 장수 늘리기 + 탄력</h2><canvas id="c1" width="360" height="270"></canvas><ul><li>옆 걷기 8장, 달리기 8장을 새로 그림</li><li>그림 품질은 그대로, 방향은 여전히 4개</li><li>새로 뽑은 그림은 몸 비율이 조금 달라짐</li></ul></div>
+<div class="card"><span class="tag">방법 1</span><h2>입체 모델을 찍은 픽셀 그림</h2><canvas id="c2" width="360" height="270"></canvas><ul><li>걷기 12장, 달리기 10장, 방향 8개</li><li>점프, 밧줄 타기, 만세 같은 동작 13개를 같은 방식으로 추가 가능</li><li>얼굴과 선이 Flow 그림보다 뭉툭함</li></ul></div>
+</div>
+<script>
+const I=n=>{const i=new Image();i.src='img/'+n+'.png';return i},S={kw:I('kim_walk'),kf:I('kim_fb'),fw:I('f_walk'),fr:I('f_run'),mw:I('m3_walk'),mr:I('m3_run')};
+let run=false,slow=false,T=0,last=0;const $=id=>document.getElementById(id);
+$('bw').onclick=()=>{run=false;upd()};$('br').onclick=()=>{run=true;upd()};$('bs').onclick=()=>{slow=!slow;upd()};
+function upd(){$('bw').setAttribute('aria-pressed',!run);$('br').setAttribute('aria-pressed',run);$('bs').setAttribute('aria-pressed',slow)}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function path(t){/* 둥근 네모 길 한 바퀴 */const a=t*Math.PI*2,x=180+Math.cos(a)*120,y=196+Math.sin(a)*46,dx=-Math.sin(a)*120,dy=Math.cos(a)*46;return {x,y,dx,dy}}
+function cell(g,img,n,i,row,rows,x,y,h,flip,sy=1,sx=1){if(!img.complete||!img.naturalWidth)return;const cw=img.naturalWidth/n,ch=img.naturalHeight/rows,w=h*cw/ch;g.save();g.translate(Math.round(x),Math.round(y));g.scale((flip?-1:1)*sx,sy);g.drawImage(img,i*cw,row*ch,cw,ch,-w/2,-h,w,h);g.restore()}
+function draw(k){const g=$('c'+k).getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle=css('--ground');g.fillRect(0,0,360,270);g.strokeStyle=css('--ground2');g.lineWidth=26;g.beginPath();g.ellipse(180,196,120,46,0,0,7);g.stroke();
+  const sp=run?.17:.085,p=path(T*sp),side=Math.abs(p.dx)*.6>=Math.abs(p.dy),H=118;g.fillStyle='rgba(40,18,30,.3)';g.beginPath();g.ellipse(p.x,p.y,22,7,0,0,7);g.fill();
+  if(k===0){if(side)cell(g,S.kw,6,Math.floor(T*(run?15:10))%6,0,1,p.x,p.y,H,p.dx<0);else cell(g,S.kf,8,(p.dy<0?4:0)+Math.floor(T*(run?12:8))%4,0,1,p.x,p.y,H,false)}
+  else if(k===1){const ph=T*(run?15:11),b=Math.abs(Math.sin(ph*Math.PI/4));if(side)cell(g,run?S.fr:S.fw,8,Math.floor(ph)%8,0,1,p.x,p.y-(run?b*5:b*2),H*(run?.9:1.04),p.dx<0,1+b*.03,1-b*.03);else cell(g,S.kf,8,(p.dy<0?4:0)+Math.floor(T*(run?12:8))%4,0,1,p.x,p.y-b*(run?5:2),H,false,1+b*.04,1-b*.04)}
+  else{const a=Math.atan2(p.dy,p.dx),o=Math.round(a/(Math.PI/4)),row=[6,7,0,1,2,3,4,5][(o+8)%8],n=run?10:12,d=run?.667:1.067;cell(g,run?S.mr:S.mw,n,Math.floor((T%d)/d*n)%n,row,8,p.x,p.y+12,H*1.5,false)}}
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt*(slow?.35:1);for(let k=0;k<3;k++)draw(k)}requestAnimationFrame(loop);
+</script></main></body></html>

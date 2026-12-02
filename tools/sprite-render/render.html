@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0000"><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const CW=128,CH=160,L=new GLTFLoader(),load=u=>new Promise((r,j)=>L.load(u,r,undefined,j));
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.add(new THREE.AmbientLight(0xffffff,2.1));const dl=new THREE.DirectionalLight(0xfff0d8,1.6);dl.position.set(2,4,3);scene.add(dl);
+const g=await load('kim.glb'),m=g.scene;scene.add(m);m.updateMatrixWorld(true);const bx=new THREE.Box3();m.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();bx.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld))}});const sz=bx.getSize(new THREE.Vector3());window.info={sz:sz.toArray(),min:bx.min.toArray()};
+m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material.map){o.material.map.magFilter=THREE.NearestFilter}}});
+const clips={};for(const [f,pick] of [['a_walk.glb',0],['a_run.glb',0],['a_idle.glb',0],['a_all.glb','Basic_Jump']]){const a=await load(f);const c=typeof pick==='number'?a.animations[pick]:a.animations.find(x=>x.name===pick);clips[f==='a_all.glb'?'jump':f.slice(2,-4)]=c}
+const mixer=new THREE.AnimationMixer(m);const Hh=sz.y,half=Hh*.66,cam=new THREE.OrthographicCamera(-half*CW/CH,half*CW/CH,half,-half,.1,50);
+window.clips=Object.fromEntries(Object.entries(clips).map(([k,c])=>[k,c.duration]));
+window.sheet=(name,nf,nd)=>{const c=clips[name];mixer.stopAllAction();const act=mixer.clipAction(c);act.play();R.setSize(CW*nf,CH*nd,false);R.setScissorTest(true);R.setClearColor(0,0);
+  for(let d=0;d<nd;d++)for(let f=0;f<nf;f++){act.time=c.duration*f/nf;mixer.update(0);/* 제자리걸음: 뿌리 이동 제거 */const hips=m.getObjectByName('Hips');if(hips){hips.position.x=0;hips.position.z=0}
+    const yaw=d/nd*Math.PI*2,pit=22*Math.PI/180,D=8;cam.position.set(Math.sin(yaw)*Math.cos(pit)*D,Hh*.5+bx.min.y+Math.sin(pit)*D,Math.cos(yaw)*Math.cos(pit)*D);cam.lookAt(0,Hh*.5+bx.min.y,0);
+    R.setViewport(f*CW,(nd-1-d)*CH,CW,CH);R.setScissor(f*CW,(nd-1-d)*CH,CW,CH);R.clear();R.render(scene,cam)}
+  return document.getElementById('c').toDataURL('image/png')};
+window.ready=true;
+</script>
