@@ -11,6 +11,7 @@ namespace ClayClimb
         public Vector3 lookAhead = new Vector3(2.5f, -0.5f, 0f);
         public float smooth = 4f;
         public Climber climber;
+        public UnityEngine.Rendering.Volume volume; // tilt-shift style depth of field follows the player
 
         void LateUpdate()
         {
@@ -26,6 +27,9 @@ namespace ClayClimb
             Vector3 want = target.position + offset;
             transform.position = dt <= 0 ? want : Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-smooth * dt));
             transform.rotation = Quaternion.LookRotation(target.position + lookAhead - transform.position, Vector3.up);
+            if (volume != null && volume.sharedProfile != null &&
+                volume.sharedProfile.TryGet(out UnityEngine.Rendering.Universal.DepthOfField dof))
+                dof.focusDistance.value = Vector3.Distance(transform.position, target.position + Vector3.up * 0.8f);
         }
     }
 }
