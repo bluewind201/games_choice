@@ -81,61 +81,118 @@ namespace ClayClimb.EditorTools
             const float L = 30f;
             var world = new GameObject("World").transform;
 
-            // ---- two clay islands with layered dirt sides ----
-            foreach (float cx in new[] { -6f, L + 6f })
+            // ---- two compact clay islands (diorama size: between the reference art and v1) ----
+            const float IW = 9f, ID = 11f; // island top width (x) and depth (z)
+            var taken = new System.Collections.Generic.List<Vector4>(); // x, z, radius, unused
+            bool Free(float x, float z, float r)
             {
-                var isl = new GameObject(cx < 0 ? "IslandLeft" : "IslandRight").transform;
-                isl.SetParent(world);
-                ClayKit.Obj("Top", ClayKit.RoundedBox(new Vector3(12f, 1.0f, 16f), 0.45f, 6, 0.04f, 1), mGround, new Vector3(cx, -0.5f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Band1", ClayKit.RoundedBox(new Vector3(11.7f, 2.4f, 15.7f), 0.5f, 5, 0.08f, 2), mDirt1, new Vector3(cx, -2.0f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Band2", ClayKit.RoundedBox(new Vector3(11.4f, 5f, 15.4f), 0.6f, 5, 0.12f, 3), mDirt2, new Vector3(cx, -5.4f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Rock", ClayKit.RoundedBox(new Vector3(10.8f, 22f, 14.8f), 1.4f, 5, 0.35f, 4), mCliff, new Vector3(cx, -18.5f, 0), Vector3.one, null, isl);
+                foreach (var t in taken) if ((new Vector2(t.x - x, t.y - z)).sqrMagnitude < (t.z + r) * (t.z + r)) return false;
+                return true;
+            }
+            void Take(float x, float z, float r) => taken.Add(new Vector4(x, z, r, 0));
+            // keep the walking path and bridge heads clear
+            for (float x = -IW; x <= L + IW; x += 0.8f) if (x < 0.2f || x > L - 0.2f) Take(x, 0, 1.0f);
+            Take(-0.3f, 0, 1.6f); Take(L + 0.3f, 0, 1.6f);
 
-                // stone path tiles from the island edge to the bridge
-                float x0 = cx < 0 ? -11.4f : L + 0.6f, x1 = cx < 0 ? -0.6f : L + 11.4f;
+            foreach (float cx in new[] { -IW / 2f, L + IW / 2f })
+            {
+                bool leftIsl = cx < 0;
+                var isl = new GameObject(leftIsl ? "IslandLeft" : "IslandRight").transform;
+                isl.SetParent(world);
+                ClayKit.Obj("Top", ClayKit.RoundedBox(new Vector3(IW, 1.0f, ID), 0.45f, 6, 0.04f, 1), mGround, new Vector3(cx, -0.5f, 0), Vector3.one, null, isl);
+                ClayKit.Obj("Band1", ClayKit.RoundedBox(new Vector3(IW - 0.3f, 1.8f, ID - 0.3f), 0.5f, 5, 0.08f, 2), mDirt1, new Vector3(cx, -1.7f, 0), Vector3.one, null, isl);
+                ClayKit.Obj("Band2", ClayKit.RoundedBox(new Vector3(IW - 0.6f, 3.6f, ID - 0.6f), 0.6f, 5, 0.12f, 3), mDirt2, new Vector3(cx, -4.3f, 0), Vector3.one, null, isl);
+                ClayKit.Obj("Rock", ClayKit.RoundedBox(new Vector3(IW - 1.0f, 16f, ID - 1.0f), 1.2f, 5, 0.3f, 4), mCliff, new Vector3(cx, -13.5f, 0), Vector3.one, null, isl);
+
+                // stone path tiles from the island back edge to the bridge
+                float x0 = leftIsl ? -IW + 0.5f : L + 0.6f, x1 = leftIsl ? -0.6f : L + IW - 0.5f;
                 for (float x = x0; x < x1; x += 0.52f)
                     for (int k = -1; k <= 1; k++)
                     {
-                        if (R() < 0.12f) continue;
+                        if (R() < 0.1f) continue;
                         var sz = new Vector3(0.42f + R() * 0.08f, 0.12f, 0.46f + R() * 0.1f);
                         ClayKit.Obj("Tile", ClayKit.RoundedBox(sz, 0.06f, 3, 0f, 0), mStone,
                             new Vector3(x + R() * 0.08f, 0.02f, k * 0.52f + (R() - 0.5f) * 0.08f), Vector3.one, Quaternion.Euler(0, (R() - 0.5f) * 14f, 0), isl);
                     }
-                // grass tufts and fallen leaves
-                for (int i = 0; i < 14; i++)
+                // lanterns along the path
+                for (float x = x0 + 1.2f; x < x1 - 0.6f; x += 2.6f)
                 {
-                    var p = new Vector3(cx + (R() - 0.5f) * 11f, 0.02f, (R() - 0.5f) * 15f);
-                    if (Mathf.Abs(p.z) < 1.2f) continue;
-                    ClayKit.Obj("Grass", lump(i % 6, 0.35f), mGrass, p, new Vector3(0.35f + R() * 0.3f, 0.3f, 0.3f + R() * 0.3f), null, isl);
+                    float z = ((int)(x * 3) % 2 == 0 ? 1 : -1) * 1.15f;
+                    Lantern(new Vector3(x, 0, z), mStone, mLamp, isl); Take(x, z, 0.4f);
                 }
-                for (int i = 0; i < 40; i++)
+                // fallen leaves everywhere, more near trees
+                for (int i = 0; i < 90; i++)
                 {
-                    var p = new Vector3(cx + (R() - 0.5f) * 11.5f, 0.03f, (R() - 0.5f) * 15.5f);
+                    var p = new Vector3(cx + (R() - 0.5f) * (IW - 0.4f), 0.03f, (R() - 0.5f) * (ID - 0.4f));
                     ClayKit.Obj("Leaf", lump(50 + i % 5, 0.2f), leafMats[i % 3], p, new Vector3(0.16f, 0.03f, 0.12f), Quaternion.Euler(0, R() * 360, 0), isl);
                 }
             }
 
-            // ---- trees, mossy rocks, lanterns on the islands ----
-            for (int i = 0; i < 18; i++)
+            // ---- left island: log cabin behind the path, a little stream in front ----
+            Cabin(new Vector3(-5.6f, 0, 3.0f), mWood, mTrunk, mLamp, world); Take(-5.6f, 3.0f, 2.0f);
             {
-                bool left = i % 2 == 0;
-                float x = left ? -1.8f - R() * 9.5f : L + 1.8f + R() * 9.5f;
-                float z = (R() < 0.5f ? -1 : 1) * (1.8f + R() * 5.5f);
-                if (i % 3 == 2) Pine(new Vector3(x, 0, z), 2.2f + R() * 1.4f, mPine, mTrunk, world);
-                else Maple(new Vector3(x, 0, z), 2.4f + R() * 1.4f, leafMats, mTrunk, world, i, R);
+                var sp = new Vector3(-5.4f, 0.0f, -3.5f);
+                ClayKit.Obj("StreamBed", ClayKit.RoundedBox(new Vector3(1.5f, 0.2f, 3.8f), 0.15f, 3, 0.05f, 30), mDirt2, sp + Vector3.down * 0.05f, Vector3.one, Quaternion.Euler(0, 12f, 0), world);
+                ClayKit.Obj("Stream", ClayKit.RoundedBox(new Vector3(1.2f, 0.1f, 3.9f), 0.08f, 3, 0.02f, 31), mRiver, sp + Vector3.up * 0.04f, Vector3.one, Quaternion.Euler(0, 12f, 0), world);
+                for (int i = 0; i < 7; i++)
+                {
+                    float t = i / 6f - 0.5f;
+                    var q = sp + Quaternion.Euler(0, 12f, 0) * new Vector3((i % 2 == 0 ? 0.85f : -0.85f), 0, t * 3.6f);
+                    MossRock(q, 0.35f + R() * 0.3f, mRock, mMoss, world, 60 + i);
+                }
+                Take(sp.x, sp.z, 1.4f); Take(sp.x - 0.4f, sp.z - 1.8f, 1.0f); Take(sp.x + 0.4f, sp.z + 1.6f, 1.0f);
             }
-            for (int i = 0; i < 14; i++)
-            {
-                float x = (i % 2 == 0) ? -0.8f - R() * 10f : L + 0.8f + R() * 10f;
-                float z = (R() < 0.5f ? -1 : 1) * (1.3f + R() * 6f);
-                MossRock(new Vector3(x, 0, z), 0.5f + R() * 0.9f, mRock, mMoss, world, i);
-            }
+            Signpost(new Vector3(-2.2f, 0, -1.4f), mWood, world); Take(-2.2f, -1.4f, 0.5f);
+            Signpost(new Vector3(L + 2.4f, 0, 1.4f), mWood, world); Take(L + 2.4f, 1.4f, 0.5f);
             // big mossy rocks at the bridge heads, like the reference
-            MossRock(new Vector3(-1.2f, 0, 2.0f), 1.3f, mRock, mMoss, world, 90);
-            MossRock(new Vector3(L + 1.4f, 0, -2.2f), 1.5f, mRock, mMoss, world, 91);
-            foreach (var p in new[] { new Vector3(-0.9f, 0, -1.3f), new Vector3(L + 0.9f, 0, 1.3f), new Vector3(-5.5f, 0, 1.3f), new Vector3(L + 5.5f, 0, -1.3f) })
-                Lantern(p, mStone, mLamp, world);
-            Signpost(new Vector3(-3.2f, 0, -1.4f), mWood, world);
+            MossRock(new Vector3(-1.2f, 0, 2.0f), 1.2f, mRock, mMoss, world, 90); Take(-1.2f, 2.0f, 0.9f);
+            MossRock(new Vector3(L + 1.3f, 0, -2.1f), 1.3f, mRock, mMoss, world, 91); Take(L + 1.3f, -2.1f, 1.0f);
+            // rope fences beside the bridge heads
+            foreach (float fx in new[] { -1.6f, L + 1.6f })
+                foreach (int side in new[] { 1, -1 })
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float x = fx + (fx < 0 ? -k : k) * 0.7f;
+                        ClayKit.Obj("FencePost", ClayKit.RoundedBox(new Vector3(0.14f, 0.7f, 0.14f), 0.05f, 3, 0.01f, 40 + k), mWood, new Vector3(x, 0.35f, side * 1.4f), Vector3.one, null, world);
+                    }
+
+            // ---- dense trees, rocks and bushes packed around the path (rejection sampling) ----
+            int placed = 0;
+            for (int tries = 0; tries < 2000 && placed < 46; tries++)
+            {
+                bool left = R() < 0.5f;
+                float x = left ? -IW + 0.6f + R() * (IW - 1.0f) : L + 0.4f + R() * (IW - 1.0f);
+                float z = (R() - 0.5f) * (ID - 1.2f);
+                float h = 2.0f + R() * 1.6f, r = h * 0.36f;
+                if (!Free(x, z, r)) continue;
+                Take(x, z, r);
+                if (placed % 3 == 1) Pine(new Vector3(x, 0, z), h, mPine, mTrunk, world);
+                else Maple(new Vector3(x, 0, z), h, leafMats, mTrunk, world, placed, R);
+                placed++;
+            }
+            for (int tries = 0, rocks = 0; tries < 1500 && rocks < 26; tries++)
+            {
+                bool left = R() < 0.5f;
+                float x = left ? -IW + 0.4f + R() * (IW - 0.6f) : L + 0.3f + R() * (IW - 0.6f);
+                float z = (R() - 0.5f) * (ID - 0.6f);
+                float s = 0.4f + R() * 0.7f;
+                if (!Free(x, z, s * 0.6f)) continue;
+                Take(x, z, s * 0.6f);
+                MossRock(new Vector3(x, 0, z), s, mRock, mMoss, world, 120 + rocks);
+                rocks++;
+            }
+            for (int tries = 0, bushes = 0; tries < 2000 && bushes < 60; tries++)
+            {
+                bool left = R() < 0.5f;
+                float x = left ? -IW + 0.3f + R() * (IW - 0.4f) : L + 0.2f + R() * (IW - 0.4f);
+                float z = (R() - 0.5f) * (ID - 0.4f);
+                float s = 0.3f + R() * 0.35f;
+                if (!Free(x, z, s * 0.4f)) continue;
+                Take(x, z, s * 0.4f);
+                var m = bushes % 4 == 0 ? leafMats[bushes % 3] : (bushes % 2 == 0 ? mGrass : mMoss);
+                ClayKit.Obj("Bush", lump(bushes % 8, 0.3f), m, new Vector3(x, s * 0.25f, z), new Vector3(s * 1.2f, s * 0.8f, s), Quaternion.Euler(0, R() * 360, 0), world);
+                bushes++;
+            }
 
             // ---- valley far below: river, trees ----
             ClayKit.Obj("ValleyFloor", ClayKit.RoundedBox(new Vector3(150f, 2f, 130f), 0.8f, 2, 0f, 0), mValley, new Vector3(L / 2, -29f, 0), Vector3.one, null, world);
@@ -336,6 +393,31 @@ namespace ClayClimb.EditorTools
                 }
             }
             ClayKit.Obj("Leaves", ClayKit.Lump(0.2f, seed % 12), leaf[seed % 3], basePos + Vector3.up * h * 1.02f, new Vector3(h * 0.35f, h * 0.25f, h * 0.35f), null, root);
+        }
+
+        static void Cabin(Vector3 p, Material wood, Material dark, Material glow, Transform parent)
+        {
+            var root = new GameObject("Cabin").transform; root.SetParent(parent); root.position = p;
+            // stacked log walls
+            for (int i = 0; i < 6; i++)
+            {
+                float y = 0.14f + i * 0.26f;
+                ClayKit.Obj("LogF", ClayKit.RoundedBox(new Vector3(2.6f, 0.26f, 0.26f), 0.12f, 3, 0.01f, 70 + i), i % 2 == 0 ? wood : dark, p + new Vector3(0, y, -1.0f), Vector3.one, null, root);
+                ClayKit.Obj("LogB", ClayKit.RoundedBox(new Vector3(2.6f, 0.26f, 0.26f), 0.12f, 3, 0.01f, 80 + i), i % 2 == 0 ? wood : dark, p + new Vector3(0, y, 1.0f), Vector3.one, null, root);
+                ClayKit.Obj("LogL", ClayKit.RoundedBox(new Vector3(0.26f, 0.26f, 2.2f), 0.12f, 3, 0.01f, 90 + i), i % 2 == 1 ? wood : dark, p + new Vector3(-1.2f, y + 0.13f, 0), Vector3.one, null, root);
+                ClayKit.Obj("LogR", ClayKit.RoundedBox(new Vector3(0.26f, 0.26f, 2.2f), 0.12f, 3, 0.01f, 95 + i), i % 2 == 1 ? wood : dark, p + new Vector3(1.2f, y + 0.13f, 0), Vector3.one, null, root);
+            }
+            // glowing windows and door on the front (camera) side
+            ClayKit.Obj("WindowL", ClayKit.RoundedBox(new Vector3(0.42f, 0.42f, 0.08f), 0.05f, 3, 0f, 0), glow, p + new Vector3(-0.65f, 0.95f, -1.14f), Vector3.one, null, root);
+            ClayKit.Obj("WindowR", ClayKit.RoundedBox(new Vector3(0.42f, 0.42f, 0.08f), 0.05f, 3, 0f, 0), glow, p + new Vector3(0.65f, 0.95f, -1.14f), Vector3.one, null, root);
+            ClayKit.Obj("Door", ClayKit.RoundedBox(new Vector3(0.5f, 0.95f, 0.08f), 0.06f, 3, 0f, 0), dark, p + new Vector3(0f, 0.48f, -1.14f), Vector3.one, null, root);
+            // pitched roof: two slabs
+            ClayKit.Obj("RoofF", ClayKit.RoundedBox(new Vector3(3.0f, 0.16f, 1.6f), 0.07f, 3, 0.02f, 100), dark, p + new Vector3(0, 1.95f, -0.62f), Vector3.one, Quaternion.Euler(-32f, 0, 0), root);
+            ClayKit.Obj("RoofB", ClayKit.RoundedBox(new Vector3(3.0f, 0.16f, 1.6f), 0.07f, 3, 0.02f, 101), dark, p + new Vector3(0, 1.95f, 0.62f), Vector3.one, Quaternion.Euler(32f, 0, 0), root);
+            ClayKit.Obj("Chimney", ClayKit.RoundedBox(new Vector3(0.3f, 0.7f, 0.3f), 0.06f, 3, 0.02f, 102), dark, p + new Vector3(0.8f, 2.3f, 0.4f), Vector3.one, null, root);
+            var l = new GameObject("CabinLight").AddComponent<Light>();
+            l.transform.SetParent(root); l.transform.position = p + new Vector3(0, 0.95f, -1.5f);
+            l.type = LightType.Point; l.color = new Color(1f, 0.72f, 0.4f); l.range = 3f; l.intensity = 1.0f; l.shadows = LightShadows.None;
         }
 
         static void Pine(Vector3 basePos, float h, Material leaf, Material trunk, Transform parent)
