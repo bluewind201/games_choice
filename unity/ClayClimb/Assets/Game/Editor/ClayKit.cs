@@ -36,6 +36,8 @@ namespace ClayClimb.EditorTools
                 m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 AssetDatabase.CreateAsset(m, path);
             }
+            // clay look: matte (0.2 - 0.35) unless the material glows
+            if (!emission.HasValue) smooth = Mathf.Clamp(smooth, 0.2f, 0.35f);
             m.SetColor("_BaseColor", c);
             m.SetFloat("_Smoothness", smooth);
             m.SetFloat("_Metallic", 0f);
@@ -48,12 +50,12 @@ namespace ClayClimb.EditorTools
                 m.EnableKeyword("_NORMALMAP");
             }
             else m.DisableKeyword("_NORMALMAP");
-            if (emission.HasValue)
-            {
-                m.SetColor("_EmissionColor", emission.Value);
-                m.EnableKeyword("_EMISSION");
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            }
+            // without an emission colour: a faint warm glow of the clay's own colour, so shadows stay soft and warm
+            // (stands in for light scattering inside the clay)
+            var glow = emission ?? new Color(c.r * 0.075f, c.g * 0.055f, c.b * 0.04f);
+            m.SetColor("_EmissionColor", glow);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(m);
             return m;
         }

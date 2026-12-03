@@ -63,188 +63,244 @@ namespace ClayClimb.EditorTools
 
             Mesh lump(int s, float l = 0.18f) => ClayKit.Lump(l, s);
 
-            // ---- light & atmosphere: warm golden hour, soft ----
+            // ---- light & atmosphere: warm daylight, soft shadows, cream backdrop, no fog ----
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.90f, 0.76f);
-            sun.intensity = 1.7f;
+            sun.color = new Color(1f, 0.91f, 0.78f);
+            sun.intensity = 1.75f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.75f;
-            sun.transform.rotation = Quaternion.Euler(40f, -42f, 0f);
+            sun.shadowStrength = 0.62f;
+            sun.transform.rotation = Quaternion.Euler(46f, 112f, 0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.86f, 0.84f, 0.80f);
-            RenderSettings.ambientEquatorColor = new Color(0.76f, 0.66f, 0.56f);
-            RenderSettings.ambientGroundColor = new Color(0.42f, 0.32f, 0.26f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.93f, 0.84f, 0.68f);
-            RenderSettings.fogStartDistance = 28f;
-            RenderSettings.fogEndDistance = 100f;
+            RenderSettings.ambientSkyColor = new Color(0.90f, 0.85f, 0.78f);
+            RenderSettings.ambientEquatorColor = new Color(0.80f, 0.69f, 0.56f);
+            RenderSettings.ambientGroundColor = new Color(0.48f, 0.36f, 0.27f);
+            RenderSettings.fog = false;
+            RenderSettings.skybox = CreamSky();
 
+            // Play space (unchanged): two 9 x 11 m islands joined by the 30 m bridge.
             const float L = 30f;
+            const float HIGH = 2.6f;                         // the arrival island (cabin) is a hill above the start island
+            float LX = Mathf.Sqrt(L * L - HIGH * HIGH);      // where the 30 m bridge lands, measured along the ground
+            float GY(float x) => x > LX * 0.5f ? HIGH : 0f;
             var world = new GameObject("World").transform;
-
-            // ---- two compact clay islands (diorama size: between the reference art and v1) ----
             const float IW = 9f, ID = 11f; // island top width (x) and depth (z)
+
+            var mTop = ClayKit.Mat("GroundOcher", new Color(0.88f, 0.655f, 0.29f), 0.24f);
+            var mStrataA = ClayKit.Mat("StrataA", new Color(0.56f, 0.34f, 0.19f), 0.24f, 0.9f);
+            var mStrataB = ClayKit.Mat("StrataB", new Color(0.44f, 0.26f, 0.15f), 0.24f, 0.9f);
+            var mStrataC = ClayKit.Mat("StrataC", new Color(0.35f, 0.20f, 0.12f), 0.24f, 0.9f);
+            var mPineDark = ClayKit.Mat("PineDark", new Color(0.16f, 0.42f, 0.22f), 0.3f, 0.4f);
+            var mFall = ClayKit.WaterMat("WaterfallMat", new Color(0.30f, 0.72f, 0.84f, 0.95f));
+            var strata = new[] { mStrataA, mStrataB, mStrataC };
+
+            // creek on the start island: from the left edge down to the front cliff, where it falls off
+            Vector2 sA = new Vector2(-IW, -2.6f), sB = new Vector2(-3.2f, -ID / 2f);
+            Vector2 sd = (sB - sA).normalized, sn = new Vector2(-sd.y, sd.x);   // sn points to the path side
+            float sc = Vector2.Dot(sA, sn);
+            const float CH = 0.62f;                                             // half width of the water
+            float CreekDist(float x, float z) => x > 0.5f ? 99f : Mathf.Abs(Vector2.Dot(new Vector2(x, z), sn) - sc);
+
             var taken = new System.Collections.Generic.List<Vector4>(); // x, z, radius, unused
             bool Free(float x, float z, float r)
             {
+                if (CreekDist(x, z) < CH + 0.3f + r * 0.6f) return false;
                 foreach (var t in taken) if ((new Vector2(t.x - x, t.y - z)).sqrMagnitude < (t.z + r) * (t.z + r)) return false;
                 return true;
             }
             void Take(float x, float z, float r) => taken.Add(new Vector4(x, z, r, 0));
+            // tall things must not stand between the quarter-view camera and what the player has to see
+            var subjects = new System.Collections.Generic.List<Vector2>();
+            bool Hides(float x, float z, float r, float h)
+            {
+                foreach (var q in subjects)
+                {
+                    float depth = ((q.x - x) + (q.y - z)) * 0.7071f;            // > 0: (x, z) is nearer the camera
+                    float lateral = Mathf.Abs((q.x - x) - (q.y - z)) * 0.7071f;
+                    if (depth > 0.3f && lateral < r + 0.7f && h > depth * 0.6f + 0.5f) return true;
+                }
+                return false;
+            }
             // keep the walking path and bridge heads clear
-            for (float x = -IW; x <= L + IW; x += 0.8f) if (x < 0.2f || x > L - 0.2f) Take(x, 0, 1.0f);
-            Take(-0.3f, 0, 1.6f); Take(L + 0.3f, 0, 1.6f);
+            for (float x = -IW; x <= LX + IW; x += 0.8f) if (x < 0.2f || x > LX - 0.2f) { Take(x, 0, 1.0f); subjects.Add(new Vector2(x, 0)); }
+            Take(-0.3f, 0, 1.6f); Take(LX + 0.3f, 0, 1.6f);
 
-            foreach (float cx in new[] { -IW / 2f, L + IW / 2f })
+            foreach (float cx in new[] { -IW / 2f, LX + IW / 2f })
             {
                 bool leftIsl = cx < 0;
+                float gy = leftIsl ? 0f : HIGH;
                 var isl = new GameObject(leftIsl ? "IslandLeft" : "IslandRight").transform;
                 isl.SetParent(world);
-                ClayKit.Obj("Top", ClayKit.RoundedBox(new Vector3(IW, 1.0f, ID), 0.45f, 6, 0.04f, 1), mGround, new Vector3(cx, -0.5f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Band1", ClayKit.RoundedBox(new Vector3(IW - 0.3f, 1.8f, ID - 0.3f), 0.5f, 5, 0.08f, 2), mDirt1, new Vector3(cx, -1.7f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Band2", ClayKit.RoundedBox(new Vector3(IW - 0.6f, 3.6f, ID - 0.6f), 0.6f, 5, 0.12f, 3), mDirt2, new Vector3(cx, -4.3f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Rock", ClayKit.RoundedBox(new Vector3(IW - 1.0f, 16f, ID - 1.0f), 1.2f, 5, 0.3f, 4), mCliff, new Vector3(cx, -13.5f, 0), Vector3.one, null, isl);
+                // top: yellow-ochre clay with rounded (bevelled) edges
+                if (leftIsl)
+                {
+                    var rect = new System.Collections.Generic.List<Vector2> { new Vector2(-IW, -ID / 2), new Vector2(0, -ID / 2), new Vector2(0, ID / 2), new Vector2(-IW, ID / 2) };
+                    var mainPoly = ClayKit.Clip(rect, -sn, -(sc + CH));
+                    var cornerPoly = ClayKit.Clip(rect, sn, sc - CH);
+                    var waterPoly = ClayKit.Clip(ClayKit.Clip(rect, sn, sc + CH + 0.15f), -sn, -(sc - CH - 0.15f));
+                    ClayKit.Obj("Top", ClayKit.Prism("stage_top_main", mainPoly, -0.5f, 0f, 0.2f, 0.03f, 1), mTop, Vector3.zero, Vector3.one, null, isl);
+                    ClayKit.Obj("TopCorner", ClayKit.Prism("stage_top_corner", cornerPoly, -0.5f, 0f, 0.2f, 0.03f, 2), mTop, Vector3.zero, Vector3.one, null, isl);
+                    ClayKit.Obj("StreamBed", ClayKit.Prism("stage_streambed", waterPoly, -0.52f, -0.38f, 0.03f, 0f, 3), mStreamBed, Vector3.zero, Vector3.one, null, isl);
+                    ClayKit.Obj("Stream", ClayKit.Prism("stage_streamwater", waterPoly, -0.38f, -0.2f, 0.03f, 0f, 4), mRiver, Vector3.zero, Vector3.one, null, isl).AddComponent<ClayClimb.WaterFlow>();
+                }
+                else ClayKit.Obj("Top", ClayKit.RoundedBox(new Vector3(IW, 0.5f, ID), 0.22f, 6, 0.03f, 1), mTop, new Vector3(cx, gy - 0.25f, 0), Vector3.one, null, isl);
+                // thick dark-brown strata: each band sits a little in or out, so the cut face reads as layers
+                float[] th = { 0.9f, 1.2f, 1.0f, 1.5f, 1.3f, 1.8f };
+                float[] inset = { 0.06f, -0.14f, 0.12f, -0.08f, 0.24f, 0.5f };
+                float y = gy - 0.44f;
+                for (int i = 0; i < th.Length; i++)
+                {
+                    ClayKit.Obj("Strata" + i, ClayKit.RoundedBox(new Vector3(IW - inset[i] * 2, th[i] + 0.12f, ID - inset[i] * 2), 0.3f, 5, 0.06f + 0.02f * i, 10 + i + (leftIsl ? 0 : 6)), strata[i % 3],
+                        new Vector3(cx, y - th[i] / 2, 0), Vector3.one, null, isl);
+                    y -= th[i];
+                }
+                ClayKit.Obj("Root1", ClayKit.RoundedBox(new Vector3(IW - 2.2f, 7f, ID - 2.4f), 1.4f, 5, 0.35f, 4), mStrataC, new Vector3(cx, y - 3.0f, 0), Vector3.one, null, isl);
+                ClayKit.Obj("Root2", ClayKit.RoundedBox(new Vector3(IW - 4.6f, 8f, ID - 5.0f), 1.6f, 5, 0.5f, 5), mStrataC, new Vector3(cx, y - 8.5f, 0), Vector3.one, null, isl);
 
                 // stone path tiles from the island back edge to the bridge
-                float x0 = leftIsl ? -IW + 0.5f : L + 0.6f, x1 = leftIsl ? -0.6f : L + IW - 0.5f;
+                float x0 = leftIsl ? -IW + 0.5f : LX + 0.6f, x1 = leftIsl ? -0.6f : LX + IW - 0.5f;
                 for (float x = x0; x < x1; x += 0.52f)
                     for (int k = -1; k <= 1; k++)
                     {
                         if (R() < 0.1f) continue;
                         var sz = new Vector3(0.42f + R() * 0.08f, 0.12f, 0.46f + R() * 0.1f);
                         ClayKit.Obj("Tile", ClayKit.RoundedBox(sz, 0.06f, 3, 0f, 0), mStone,
-                            new Vector3(x + R() * 0.08f, 0.02f, k * 0.52f + (R() - 0.5f) * 0.08f), Vector3.one, Quaternion.Euler(0, (R() - 0.5f) * 14f, 0), isl);
+                            new Vector3(x + R() * 0.08f, gy + 0.02f, k * 0.52f + (R() - 0.5f) * 0.08f), Vector3.one, Quaternion.Euler(0, (R() - 0.5f) * 14f, 0), isl);
                     }
-                // lanterns along the path
+                // stone lanterns along the path (the cabin door gets its own pair)
                 for (float x = x0 + 1.2f; x < x1 - 0.6f; x += 2.6f)
                 {
                     float z = ((int)(x * 3) % 2 == 0 ? 1 : -1) * 1.15f;
-                    Lantern(new Vector3(x, 0, z), mStone, mLamp, isl); Take(x, z, 0.4f);
+                    if (!leftIsl && z > 0 && Mathf.Abs(x - (LX + 4.6f)) < 2.0f) z = -z;
+                    Lantern(new Vector3(x, gy, z), mStone, mLamp, isl); Take(x, z, 0.4f);
                 }
-                // fallen leaves everywhere, more near trees
+                // fallen leaves everywhere
                 for (int i = 0; i < 90; i++)
                 {
-                    var p = new Vector3(cx + (R() - 0.5f) * (IW - 0.4f), 0.03f, (R() - 0.5f) * (ID - 0.4f));
+                    var p = new Vector3(cx + (R() - 0.5f) * (IW - 0.6f), gy + 0.03f, (R() - 0.5f) * (ID - 0.6f));
+                    if (CreekDist(p.x, p.z) < CH + 0.3f) continue;
                     ClayKit.Obj("Leaf", lump(50 + i % 5, 0.2f), leafMats[i % 3], p, new Vector3(0.16f, 0.03f, 0.12f), Quaternion.Euler(0, R() * 360, 0), isl);
                 }
             }
 
-            // ---- left island: log cabin behind the path, a little stream in front ----
-            Cabin(new Vector3(-5.6f, 0, 3.0f), mWood, mTrunk, mLamp, world); Take(-5.6f, 3.0f, 2.0f);
+            // ---- creek details: glints, bank foam, waterfall off the front cliff, rocks ----
             {
-                var sp = new Vector3(-5.4f, 0.0f, -3.5f);
-                var srot = Quaternion.Euler(0, 12f, 0);
-                ClayKit.Obj("StreamBank", ClayKit.RoundedBox(new Vector3(1.9f, 0.16f, 4.0f), 0.12f, 3, 0.05f, 30), mDirt2, sp + Vector3.down * 0.02f, Vector3.one, srot, world);
-                ClayKit.Obj("StreamBed", ClayKit.RoundedBox(new Vector3(1.5f, 0.1f, 3.9f), 0.08f, 3, 0.03f, 32), mStreamBed, sp + Vector3.up * 0.02f, Vector3.one, srot, world);
-                var water = ClayKit.Obj("Stream", ClayKit.WaterSheet(1), mRiver, sp + Vector3.up * 0.09f, new Vector3(1.45f, 1f, 3.9f), srot, world);
-                water.AddComponent<ClayClimb.WaterFlow>();
+                float sLen = (sB - sA).magnitude;
+                var sRot = Quaternion.Euler(0, Mathf.Atan2(sd.x, sd.y) * Mathf.Rad2Deg, 0);
+                Vector3 P(Vector2 q, float yy) => new Vector3(q.x, yy, q.y);
                 var glints = new GameObject("Glints").transform; glints.SetParent(world);
                 glints.gameObject.AddComponent<ClayClimb.Twinkle>();
-                for (int i = 0; i < 44; i++) // glints that catch the light
+                for (int i = 0; i < 60; i++)
                 {
-                    var q = sp + srot * new Vector3((R() - 0.5f) * 1.2f, 0.11f, (R() - 0.5f) * 3.6f);
-                    float gs = 0.5f + R();
-                    ClayKit.Obj("Glint", lump(400 + i % 4, 0.1f), mGlint, q, new Vector3(0.035f, 0.01f, 0.03f) * gs, srot * Quaternion.Euler(0, R() * 90f, 0), glints);
+                    Vector2 q = sA + sd * (0.3f + R() * (sLen - 0.6f)) + sn * (R() - 0.5f) * CH * 1.6f;
+                    ClayKit.Obj("Glint", lump(400 + i % 4, 0.1f), mGlint, P(q, -0.19f), new Vector3(0.035f, 0.01f, 0.03f) * (0.6f + R()), sRot * Quaternion.Euler(0, R() * 90f, 0), glints);
                 }
-                for (int i = 0; i < 16; i++) // pale foam along both banks
+                for (int i = 0; i < 30; i++) // white foam along both banks
                 {
-                    float side = i % 2 == 0 ? 0.66f : -0.66f;
-                    var q = sp + srot * new Vector3(side, 0.1f, -1.8f + (i / 2) * 0.5f + R() * 0.2f);
-                    ClayKit.Obj("Foam", lump(410 + i % 5, 0.3f), mFoam, q, new Vector3(0.14f, 0.03f, 0.35f), srot, world);
+                    float side = i % 2 == 0 ? 1f : -1f;
+                    Vector2 q = sA + sd * (0.2f + (i / 2) * (sLen - 0.4f) / 15f + R() * 0.2f) + sn * side * (CH - 0.06f);
+                    ClayKit.Obj("Foam", lump(410 + i % 5, 0.3f), mFoam, P(q, -0.2f), new Vector3(0.14f, 0.05f, 0.42f), sRot, world);
                 }
-                // stepping stones across the stream
-                for (int i = 0; i < 3; i++)
+                // waterfall: the water sheet hangs down the front face, foam where it leaves the edge and where it thins out
+                float fx = sB.x + 0.35f, fz = -ID / 2f - 0.14f;
+                var fall = ClayKit.Obj("Waterfall", ClayKit.WaterSheet(3), mFall, new Vector3(fx, -4.2f, fz), new Vector3(CH * 2.5f, 1f, 8f), Quaternion.Euler(-90f, 0, 0), world);
+                fall.AddComponent<ClayClimb.WaterFlow>().speed = new Vector2(0f, 0.5f);
+                for (int i = 0; i < 9; i++)
+                    ClayKit.Obj("Foam", lump(410 + i % 5, 0.3f), mFoam, new Vector3(fx - 0.85f + i * 0.21f, -0.28f - (i % 3) * 0.12f, fz + 0.04f), new Vector3(0.34f, 0.22f, 0.26f), null, world);
+                for (int i = 0; i < 10; i++)
+                    ClayKit.Obj("FoamLow", lump(415 + i % 5, 0.3f), mFoam, new Vector3(fx - 1.0f + i * 0.22f, -8.0f + (i % 3) * 0.22f, fz - 0.12f), new Vector3(0.55f, 0.4f, 0.45f), null, world);
+                // rocks in and beside the water
+                for (int i = 0; i < 9; i++)
                 {
-                    var q = sp + srot * new Vector3(-0.45f + i * 0.45f, 0.06f, 0.4f);
-                    ClayKit.Obj("StepStone", ClayKit.RoundedBox(new Vector3(0.34f, 0.18f, 0.3f), 0.09f, 3, 0.03f, 33 + i), mRock, q, Vector3.one, srot, world);
-                    ClayKit.Obj("StepMoss", ClayKit.RoundedBox(new Vector3(0.32f, 0.06f, 0.28f), 0.03f, 3, 0.03f, 36 + i), mMoss, q + Vector3.up * 0.1f, Vector3.one, srot, world);
+                    float side = i % 2 == 0 ? 1f : -1f;
+                    Vector2 q = sA + sd * (0.7f + i * 0.66f) + sn * side * (CH - 0.1f - R() * 0.2f);
+                    MossRock(P(q, -0.4f), 0.4f + R() * 0.3f, mRock, mMoss, world, 60 + i);
                 }
-                for (int i = 0; i < 7; i++)
-                {
-                    float t = i / 6f - 0.5f;
-                    var q = sp + Quaternion.Euler(0, 12f, 0) * new Vector3((i % 2 == 0 ? 1.0f : -1.0f), 0, t * 3.6f);
-                    MossRock(q, 0.35f + R() * 0.3f, mRock, mMoss, world, 60 + i);
-                }
-                Take(sp.x, sp.z, 1.4f); Take(sp.x - 0.4f, sp.z - 1.8f, 1.0f); Take(sp.x + 0.4f, sp.z + 1.6f, 1.0f);
+                // two big round moss-topped boulders on the bank, an acorn on the bigger one
+                Vector2 r1 = sA + sd * 3.1f + sn * (CH + 1.05f), r2 = sA + sd * 4.5f + sn * (CH + 0.95f);
+                MossRock(P(r1, 0f), 1.5f, mRock, mMoss, world, 90); Take(r1.x, r1.y, 1.0f); subjects.Add(r1);
+                MossRock(P(r2, 0f), 1.15f, mRock, mMoss, world, 93); Take(r2.x, r2.y, 0.8f);
+                Acorn(P(r1, 1.5f * 0.83f + 0.17f), 1.1f, world);
             }
-            Signpost(new Vector3(-2.2f, 0, -1.4f), mWood, world); Take(-2.2f, -1.4f, 0.5f);
-            Signpost(new Vector3(L + 2.4f, 0, 1.4f), mWood, world); Take(L + 2.4f, 1.4f, 0.5f);
+
+            // ---- arrival hill: log cabin, stall and merchant ----
+            {
+                var cabinAt = new Vector3(LX + 4.4f, HIGH, 3.4f);
+                Cabin(cabinAt, mWood, mTrunk, mLamp, world);
+                world.Find("Cabin").localScale = Vector3.one * 1.25f;
+                Take(cabinAt.x, cabinAt.z, 2.5f);
+                float doorZ = cabinAt.z - 1.14f * 1.25f;
+                subjects.Add(new Vector2(cabinAt.x, doorZ)); subjects.Add(new Vector2(cabinAt.x - 1f, doorZ)); subjects.Add(new Vector2(cabinAt.x + 1f, doorZ));
+                for (float z = 1.2f; z < doorZ - 0.2f; z += 0.52f) for (int k = 0; k <= 1; k++)
+                    ClayKit.Obj("Tile", ClayKit.RoundedBox(new Vector3(0.44f, 0.12f, 0.48f), 0.06f, 3, 0f, 0), mStone, new Vector3(cabinAt.x + (k - 0.5f) * 0.52f, HIGH + 0.02f, z), Vector3.one, Quaternion.Euler(0, (R() - 0.5f) * 12f, 0), world);
+                foreach (int sgn in new[] { 1, -1 })
+                {
+                    Lantern(new Vector3(cabinAt.x + sgn * 1.25f, HIGH, doorZ - 0.45f), mStone, mLamp, world); Take(cabinAt.x + sgn * 1.25f, doorZ - 0.45f, 0.45f);
+                }
+                var stallAt = new Vector3(LX + 7.6f, HIGH, 2.2f);
+                Stall(stallAt, world, 1.1f); Take(stallAt.x, stallAt.z, 1.5f);
+                var npcAt = new Vector3(LX + 6.25f, HIGH, 1.75f);
+                Merchant(npcAt, 225f, 45f, 18f, world, 1.1f); Take(npcAt.x, npcAt.z, 0.7f);
+                subjects.Add(new Vector2(npcAt.x, npcAt.z)); subjects.Add(new Vector2(stallAt.x, stallAt.z));
+            }
+            Signpost(new Vector3(-2.2f, 0, -1.4f), mWood, world); Take(-2.2f, -1.4f, 0.5f); subjects.Add(new Vector2(-2.2f, -1.4f));
             // big mossy rocks at the bridge heads, like the reference
-            MossRock(new Vector3(-1.2f, 0, 2.0f), 1.2f, mRock, mMoss, world, 90); Take(-1.2f, 2.0f, 0.9f);
-            MossRock(new Vector3(L + 1.3f, 0, -2.1f), 1.3f, mRock, mMoss, world, 91); Take(L + 1.3f, -2.1f, 1.0f);
+            MossRock(new Vector3(-1.2f, 0, 2.0f), 1.2f, mRock, mMoss, world, 91); Take(-1.2f, 2.0f, 0.9f);
+            MossRock(new Vector3(LX + 1.3f, HIGH, -2.1f), 1.3f, mRock, mMoss, world, 92); Take(LX + 1.3f, -2.1f, 1.0f);
             // rope fences beside the bridge heads
-            foreach (float fx in new[] { -1.6f, L + 1.6f })
+            foreach (float fx in new[] { -1.6f, LX + 1.6f })
                 foreach (int side in new[] { 1, -1 })
                     for (int k = 0; k < 3; k++)
                     {
                         float x = fx + (fx < 0 ? -k : k) * 0.7f;
-                        ClayKit.Obj("FencePost", ClayKit.RoundedBox(new Vector3(0.14f, 0.7f, 0.14f), 0.05f, 3, 0.01f, 40 + k), mWood, new Vector3(x, 0.35f, side * 1.4f), Vector3.one, null, world);
+                        ClayKit.Obj("FencePost", ClayKit.RoundedBox(new Vector3(0.18f, 0.7f, 0.18f), 0.07f, 3, 0.01f, 40 + k), mWood, new Vector3(x, GY(x) + 0.35f, side * 1.4f), Vector3.one, null, world);
                     }
 
-            // ---- dense trees, rocks and bushes packed around the path (rejection sampling) ----
+            // ---- trees: dark cone pines mixed with round maples, packed so the bigger map does not look bare ----
             int placed = 0;
-            for (int tries = 0; tries < 2000 && placed < 46; tries++)
+            for (int tries = 0; tries < 6000 && placed < 58; tries++)
             {
-                bool left = R() < 0.5f;
-                float x = left ? -IW + 0.6f + R() * (IW - 1.0f) : L + 0.4f + R() * (IW - 1.0f);
-                float z = (R() - 0.5f) * (ID - 1.2f);
-                float h = 2.0f + R() * 1.6f, r = h * 0.36f;
-                if (!Free(x, z, r)) continue;
+                bool left = placed % 2 == 0;
+                float x = left ? -IW + 0.7f + R() * (IW - 1.1f) : LX + 0.4f + R() * (IW - 1.1f);
+                float z = (R() - 0.5f) * (ID - 1.3f);
+                bool pine = placed % 5 < 2;
+                float h = (pine ? 2.6f : 2.1f) + R() * 1.5f, r = h * (pine ? 0.24f : 0.34f);
+                if (!Free(x, z, r) || Hides(x, z, r, h)) continue;
                 Take(x, z, r);
-                if (placed % 5 < 2) Pine(new Vector3(x, 0, z), h, mPine, mTrunk, world);
-                else Maple(new Vector3(x, 0, z), h, leafMats, mTrunk, world, placed, R);
+                if (pine) Pine(new Vector3(x, GY(x), z), h, mPineDark, mTrunk, world);
+                else Maple(new Vector3(x, GY(x), z), h, leafMats, mTrunk, world, placed, R);
                 placed++;
             }
-            for (int tries = 0, rocks = 0; tries < 1500 && rocks < 26; tries++)
+            for (int tries = 0, rocks = 0; tries < 2500 && rocks < 26; tries++)
             {
                 bool left = R() < 0.5f;
-                float x = left ? -IW + 0.4f + R() * (IW - 0.6f) : L + 0.3f + R() * (IW - 0.6f);
-                float z = (R() - 0.5f) * (ID - 0.6f);
+                float x = left ? -IW + 0.5f + R() * (IW - 0.8f) : LX + 0.3f + R() * (IW - 0.8f);
+                float z = (R() - 0.5f) * (ID - 0.8f);
                 float s = 0.4f + R() * 0.7f;
-                if (!Free(x, z, s * 0.6f)) continue;
+                if (!Free(x, z, s * 0.6f) || Hides(x, z, s * 0.5f, s * 0.85f)) continue;
                 Take(x, z, s * 0.6f);
-                MossRock(new Vector3(x, 0, z), s, mRock, mMoss, world, 120 + rocks);
+                MossRock(new Vector3(x, GY(x), z), s, mRock, mMoss, world, 120 + rocks);
                 rocks++;
             }
-            for (int tries = 0, bushes = 0; tries < 2000 && bushes < 60; tries++)
+            for (int tries = 0, bushes = 0; tries < 4000 && bushes < 80; tries++)
             {
                 bool left = R() < 0.5f;
-                float x = left ? -IW + 0.3f + R() * (IW - 0.4f) : L + 0.2f + R() * (IW - 0.4f);
-                float z = (R() - 0.5f) * (ID - 0.4f);
+                float x = left ? -IW + 0.4f + R() * (IW - 0.7f) : LX + 0.3f + R() * (IW - 0.7f);
+                float z = (R() - 0.5f) * (ID - 0.7f);
                 float s = 0.3f + R() * 0.35f;
                 if (!Free(x, z, s * 0.4f)) continue;
                 Take(x, z, s * 0.4f);
                 var m = bushes % 4 == 0 ? leafMats[bushes % 3] : (bushes % 2 == 0 ? mGrass : mMoss);
-                ClayKit.Obj("Bush", lump(bushes % 8, 0.3f), m, new Vector3(x, s * 0.25f, z), new Vector3(s * 1.2f, s * 0.8f, s), Quaternion.Euler(0, R() * 360, 0), world);
+                ClayKit.Obj("Bush", lump(bushes % 8, 0.3f), m, new Vector3(x, GY(x) + s * 0.25f, z), new Vector3(s * 1.2f, s * 0.8f, s), Quaternion.Euler(0, R() * 360, 0), world);
                 bushes++;
-            }
-
-            // ---- valley far below: river, trees ----
-            ClayKit.Obj("ValleyFloor", ClayKit.RoundedBox(new Vector3(150f, 2f, 130f), 0.8f, 2, 0f, 0), mValley, new Vector3(L / 2, -29f, 0), Vector3.one, null, world);
-            ClayKit.Obj("RiverBed", ClayKit.RoundedBox(new Vector3(7.4f, 0.3f, 130f), 0.2f, 2, 0f, 0), mStreamBed, new Vector3(L / 2, -28.0f, 0), Vector3.one, Quaternion.Euler(0, 8f, 0), world);
-            ClayKit.Obj("River", ClayKit.WaterSheet(2), mRiver, new Vector3(L / 2, -27.75f, 0), new Vector3(7f, 3f, 130f), Quaternion.Euler(0, 8f, 0), world).AddComponent<ClayClimb.WaterFlow>();
-            for (int i = 0; i < 26; i++)
-            {
-                float x = -24f + R() * (L + 48f), z = -45f + R() * 90f;
-                if (Mathf.Abs(x - L / 2) < 5f) continue;
-                var bp = new Vector3(x, -28f, z);
-                if (i % 3 == 0) Pine(bp, 4f + R() * 3f, mPine, mTrunk, world);
-                else Maple(bp, 4f + R() * 3f, leafMats, mTrunk, world, 100 + i, R);
-            }
-            // far floating islands in the haze
-            for (int i = 0; i < 5; i++)
-            {
-                var c = new Vector3(-28f + i * 22f, -12f + (i % 3) * 6f, 62f + (i % 2) * 18f);
-                ClayKit.Obj("FarIsland", ClayKit.RoundedBox(new Vector3(16f, 18f, 14f), 3f, 4, 0.8f, 10 + i), mFar, c, Vector3.one, null, world);
-                ClayKit.Obj("FarIslandTop", ClayKit.RoundedBox(new Vector3(16.4f, 1.6f, 14.4f), 0.7f, 4, 0.1f, 20 + i), mFarTop, c + Vector3.up * 9f, Vector3.one, null, world);
             }
 
             // ---- bridge ----
             var bridgeGo = new GameObject("RopeBridge");
             var bridge = bridgeGo.AddComponent<RopeBridge>();
             bridge.length = L;
+            // the bridge climbs from the start island (y 0) to the arrival hill (y HIGH); its own U-shaped sag is unchanged
+            bridgeGo.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(HIGH, LX) * Mathf.Rad2Deg);
             int n = Mathf.RoundToInt(L / bridge.spacing) + 1;
             bridge.planks = new Transform[n];
             bridge.states = new RopeBridge.PlankState[n];
@@ -262,18 +318,20 @@ namespace ClayClimb.EditorTools
                 var p = ClayKit.Obj("Plank_" + i, mesh, mat, Vector3.zero, new Vector3(1f, 1f, 0.95f + 0.1f * R()), null, bridgeGo.transform);
                 bridge.planks[i] = p.transform;
             }
-            bridge.leftRail = Line("RailL", bridgeGo.transform, mRope, 0.075f);
-            bridge.rightRail = Line("RailR", bridgeGo.transform, mRope, 0.075f);
-            bridge.leftDeckRope = Line("DeckRopeL", bridgeGo.transform, mRope, 0.065f);
-            bridge.rightDeckRope = Line("DeckRopeR", bridgeGo.transform, mRope, 0.065f);
+            bridge.leftRail = Line("RailL", bridgeGo.transform, mRope, 0.16f);
+            bridge.rightRail = Line("RailR", bridgeGo.transform, mRope, 0.16f);
+            bridge.leftDeckRope = Line("DeckRopeL", bridgeGo.transform, mRope, 0.12f);
+            bridge.rightDeckRope = Line("DeckRopeR", bridgeGo.transform, mRope, 0.12f);
             bridge.hangers = new LineRenderer[40];
-            for (int i = 0; i < bridge.hangers.Length; i++) bridge.hangers[i] = Line("Hanger" + i, bridgeGo.transform, mRope, 0.035f);
-            foreach (float px in new[] { -0.25f, L + 0.25f })
+            for (int i = 0; i < bridge.hangers.Length; i++) bridge.hangers[i] = Line("Hanger" + i, bridgeGo.transform, mRope, 0.075f);
+            foreach (float px in new[] { -0.25f, LX + 0.25f })
                 foreach (int side in new[] { 1, -1 })
                 {
-                    var pos = new Vector3(px, 0.75f, side * bridge.width * 0.6f);
-                    ClayKit.Obj("Post", ClayKit.RoundedBox(new Vector3(0.24f, 1.6f, 0.24f), 0.08f, 3, 0.01f, 5), mWood, pos, Vector3.one, null, world);
-                    ClayKit.Obj("PostKnob", lump(7, 0.1f), mWood, pos + Vector3.up * 0.85f, Vector3.one * 0.3f, null, world);
+                    // chunky rounded posts with a fat knob, like the reference
+                    var pos = new Vector3(px, GY(px) + 0.85f, side * bridge.width * 0.62f);
+                    ClayKit.Obj("Post", ClayKit.RoundedBox(new Vector3(0.36f, 1.8f, 0.36f), 0.14f, 4, 0.015f, 5), mWood, pos, Vector3.one, null, world);
+                    ClayKit.Obj("PostKnob", lump(7, 0.1f), mWood, pos + Vector3.up * 0.98f, Vector3.one * 0.46f, null, world);
+                    ClayKit.Obj("PostBand", ClayKit.RoundedBox(new Vector3(0.42f, 0.12f, 0.42f), 0.05f, 3, 0f, 0), mRope, pos + Vector3.up * 0.55f, Vector3.one, null, world);
                 }
             bridge.Apply();
 
@@ -305,23 +363,25 @@ namespace ClayClimb.EditorTools
             wind.climber = climber;
             climber.wind = wind;
             var hud = windGo.AddComponent<BridgeHud>();
-            hud.climber = climber; hud.wind = wind;
+            hud.climber = climber; hud.wind = wind; hud.showHearts = false;
+            climber.flatEnds = true; climber.startY = 0f; climber.endY = HIGH;
             climber.ApplyVisual();
 
             // ---- post processing ----
             var volGo = new GameObject("PostFX");
             var vol = volGo.AddComponent<Volume>();
             vol.isGlobal = true;
-            vol.sharedProfile = ClayKit.PostProfile();
+            vol.sharedProfile = ClayKit.PostProfile("ClayPostStage", false); // sharp all over, like a product photo of a diorama
 
             // ---- camera ----
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 38f;
-            cam.farClipPlane = 300f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.93f, 0.82f, 0.62f);
+            // telephoto quarter view: low FOV from far away flattens the perspective like a miniature photo
+            cam.fieldOfView = 28f;
+            cam.nearClipPlane = 1f; cam.farClipPlane = 300f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.backgroundColor = new Color(0.961f, 0.902f, 0.784f); // #F5E6C8
             var camData = cam.GetUniversalAdditionalCameraData();
             camData.renderPostProcessing = true;
             camData.antialiasing = AntialiasingMode.None; // MSAA 4x from the pipeline asset keeps the hero crisp
@@ -332,7 +392,10 @@ namespace ClayClimb.EditorTools
             follow.target = climberGo.transform;
             follow.climber = climber;
             follow.volume = vol;
+            follow.offset = new Vector3(-11.9f, 10.9f, -11.9f);   // yaw 45, pitch 33, 20 m away
+            follow.lookAhead = new Vector3(1.0f, 0.8f, 0.4f);
             follow.Snap(0f);
+            HeartsCanvas(cam, climber);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -472,6 +535,9 @@ namespace ClayClimb.EditorTools
             Shot("bridge_03_hold_crouch", c => { c.x = 14f; c.crouch = true; c.bridge.swayZ = -0.5f; c.balance = -0.3f; ForceHold(c); });
             Shot("bridge_04_gaps", c => { c.x = 17f; });
             Shot("bridge_05_overview", c => { c.x = 15f; }, new Vector3(-14f, 14f, -26f));
+            Shot("stage_13_arrival", c => { c.x = 32.5f; });
+            Shot("stage_14_creek", c => { c.x = -5.5f; }, new Vector3(-9f, 11f, -15f));
+            Shot("stage_15_whole", c => { c.x = 15f; }, new Vector3(-6f, 30f, -62f));
             Shot("clay_06_bridgehead_iso", c => { c.x = -2.5f; }, new Vector3(-7f, 7.5f, -9f));
             Shot("clay_07_follow_low", c => { c.x = 3f; }, new Vector3(-5f, 3.2f, -6.5f));
             Shot("hero_08_close", c => { c.x = 1.5f; }, new Vector3(-2.2f, 2.4f, -3.6f));
