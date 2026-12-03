@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="help"><b>손은 버튼을 누르고 있는 동안만 잡습니다</b><br>Z 왼손 · X 오른손 (떼면 손을 놓고, 방향키 쪽으로 뻗음 → 다시 누르면 잡기)<br>↑ 팔 당기기 · ↓ 팔 펴기 · ←→ 몸 흔들기<br><b>암벽</b> C 점프(팔을 당긴 채 뛰면 더 멀리) → 날아가며 Z/X 눌러 잡기<br>빨강=작은 홀드(힘 많이 듦), 보라=둥근 홀드(몸이 아래 있어야), 금 간 홀드=곧 부서짐, 초록=쉬는 곳<br><b>밧줄</b> C 다리 감기: 감은 채 손 올리고 → C 풀고 ↑로 몸 끌어올리기<br><b>그네</b> 밧줄을 타고 오르내려 길이 조절, 양손 떼면 날아감, 건너편 턱을 Z/X로 잡기<br><b>하강</b> C 브레이크(오래 잡으면 손이 뜨거움) · ↑ 꾹 눌렀다 떼면 벽 차기<br><b>줄 건너기</b> 손 번갈아 · C 다리 걸면 바람에 버팀<br><button id="hideHelp">접기</button></div>
+<div id="help"><b>손은 Z·X를 누르고 있는 동안만 잡습니다</b><br>Z 왼손 · X 오른손. 떼면 그 손이 자유로워지고, <b>방향키로 손을 직접 움직여</b> 홀드 위에 맞춘 뒤 다시 눌러야 잡혀요 (빗나가면 헛손질, 다른 손 힘 빠짐)<br><b>양손으로 잡았을 때만</b> ↑ 팔 당기기 · ↓ 팔 펴기 · ←→ 몸 흔들기. 한 손이면 몸이 천천히 처져요<br><b>암벽</b> C 점프(팔을 당긴 채 뛰면 더 멀리) → 공중에서 방향키로 손 맞추고 Z/X<br>빨강=작은 홀드(힘 많이 듦), 보라=둥근 홀드, 금 간 홀드=곧 부서짐, 초록=쉬는 곳<br><b>밧줄</b> 바람에 흔들려요. 세게 흔들리면 절벽에 쿵. C 다리 감기(양손+↑로 일어서기)<br><b>그네</b> 양손으로 ←→ 흔들다 양손 떼면 날아감, 건너편 턱에 손 맞춰 잡기<br><b>하강</b> C 브레이크 · ↑ 누른 시간만큼 세게 벽 차기 (너무 세면 벽·바위에 쾅)<br><b>줄 건너기</b> 손 번갈아 · C 다리 걸면 바람에 버팀<br><button id="hideHelp">접기</button></div>
 <div id="pad">
  <div class="grp dir">
   <div class="k" data-k="ul">↖</div><div class="k" data-k="ArrowUp">↑</div><div class="k" data-k="ur">↗</div>
@@ -37,13 +37,13 @@ canvas{display:block;width:100%;height:100%}
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const TEST=location.hash.includes('test');
 // ---------- constants ----------
-const GRAV=1500,ARM_MIN=28,ARM_MAX=74,REACH=82,GRAB_R=17;
+const GRAV=1500,ARM_MIN=28,ARM_MAX=74,REACH=88,GRAB_R=17;
 // ---------- world ----------
 const PL=[ // walkable tops
  {n:'P0',y:1300,a:20,b:760},{n:'P1',y:700,a:420,b:990},{n:'P2',y:300,a:1015,b:1295},
  {n:'P3',y:330,a:1820,b:2075},{n:'P4',y:1150,a:2085,b:2228},{n:'P5',y:1150,a:2745,b:3050},{n:'P6',y:650,a:2830,b:3280}];
 const BLOCKS=[[400,700,1010,1400],[1010,300,1300,1400],[1820,330,2080,1400],[2080,1150,2230,1400],[2740,1150,3300,1400],[2820,650,3300,1150]];
-const FACES=[{x:1300,y1:300,y2:1450,solid:'left'},{x:1820,y1:330,y2:1450,solid:'right'}]; // solid cliff faces in side view
+const FACES=[{x:1300,y1:300,y2:1450,solid:'left'},{x:1820,y1:330,y2:1450,solid:'right'},{x:1010,y1:300,y2:700,solid:'right'}]; // solid cliff faces in side view
 const WALLS=[{x1:410,x2:760,y1:700,y2:1290},{x1:2820,x2:3060,y1:650,y2:1140,over:[770,935]}];
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const HOLDS=[];
@@ -53,22 +53,29 @@ const H=(x,y,t)=>HOLDS.push({x,y,t,tm:0,broken:false});
  if(y<1020&&y>960&&(x>500&&x<680))t='rest';if(y>1150)t='jug';H(x+(rnd()-.5)*14,y+(rnd()-.5)*12,t);}}
  [[492,708],[588,708],[684,708]].forEach(a=>H(a[0],a[1],'top'));}
 // footholds wall A
-for(let y=1270;y>740;y-=34){for(let x=430;x<750;x+=58+((y/34)%3)*7){if(rnd()<.55)H(x+rnd()*20,y+rnd()*10,'foot');}}
+for(let y=1270;y>740;y-=34){for(let x=430;x<750;x+=58+((y/34)%3)*7){if(rnd()<.8)H(x+rnd()*20,y+rnd()*10,'foot');}}
 // wall B: crimpy, rest, overhang with no feet, needs swing + jump
 [[2865,1108,'jug'],[2940,1100,'jug'],[3015,1106,'jug'],
  [2900,1052,'crimp'],[2975,1048,'jug'],[3040,1055,'sloper'],
  [2865,996,'rest'],[2945,992,'rest'],[3020,1000,'crimp'],
  [2905,942,'crimp'],[2985,938,'jug'],
  [2880,888,'jug'],[2990,884,'crimp'],
- [2905,765,'jug'],[3005,770,'sloper'],
- [2870,712,'crimp'],[2950,705,'crumble'],[3030,710,'crimp'],
+ [2905,765,'jug'],[2955,768,'jug'],[3010,770,'sloper'],
+ [2955,738,'jug'],[2870,712,'crimp'],[2950,700,'crumble'],[3030,710,'crimp'],
  [2910,662,'top'],[3000,662,'top']].forEach(a=>H(...a));
 for(let y=1130;y>960;y-=34){for(let x=2840;x<3050;x+=62){if(rnd()<.6)H(x+rnd()*18,y+rnd()*10,'foot');}}
 for(let y=745;y>670;y-=34){for(let x=2840;x<3050;x+=62){if(rnd()<.6)H(x+rnd()*18,y+rnd()*10,'foot');}}
-const Q={jug:1,crimp:1.9,sloper:1.3,rest:.3,crumble:1,top:.8,rope:1.15,edge:1,swing:1.15,trav:1};
-const ROPE1={x:990,y1:300,y2:690};
-const SW={ax:1500,ay:40,L:340,park:{x:1288,y:250}};
-const RAP={x:2080,y1:330,y2:1150,rocks:[{y:590,h:22,p:34},{y:780,h:30,p:72},{y:960,h:24,p:50}]};
+const Q={jug:1,crimp:1.9,sloper:1.3,rest:.3,crumble:1,top:.8,rope:1.15,edge:1,trav:1};
+// grab tolerance: the free hand must be this close to the hold when Z/X is pressed
+const GR={jug:11,crimp:8,sloper:13,rest:13,crumble:11,top:13,rope:13,edge:13,trav:13};
+const HAND_V=150,HAND_V_AIR=230,KICK_SLAM=.79;
+// pendulum ropes: 0 = wind-blown climbing rope beside the P2 cliff, 1 = the big swing
+const ROPES=[{ax:962,ay:290,L:415,Lc:250,th:0,om:0,wind:true,face:1004},
+ {ax:1500,ay:40,L:340,Lc:220,th:0,om:0,park:{x:1288,y:250},parked:true}];
+const rTip=R=>R.parked?R.park:{x:R.ax+Math.sin(R.th)*R.L,y:R.ay+Math.cos(R.th)*R.L};
+function ropePt(ri,r){const R=ROPES[ri],t=rTip(R),l=Math.hypot(t.x-R.ax,t.y-R.ay)||1;return{x:R.ax+(t.x-R.ax)/l*r,y:R.ay+(t.y-R.ay)/l*r};}
+const windF=()=>420*Math.sin(G.t*1.1)+150*Math.sin(G.t*2.9+1);
+const RAP={x:2080,y1:330,y2:1150,rocks:[{y:590,h:22,p:40},{y:800,h:26,p:70},{y:1005,h:24,p:55}]};
 const TR={x1:2240,x2:2740,y:1040};
 const ropeY=x=>TR.y+34*Math.sin(Math.PI*Math.min(1,Math.max(0,(x-TR.x1)/(TR.x2-TR.x1))));
 // ---------- input ----------
@@ -85,10 +92,11 @@ document.querySelectorAll('.k').forEach(el=>{const k=KEYMAP[el.dataset.k];
 document.getElementById('hideHelp').onclick=()=>{document.getElementById('help').hidden=true;};
 // ---------- state ----------
 let P,G;
-const newHand=k=>({k,g:null,x:0,y:0,grip:100,cd:0,win:0,miss:0});
+const newHand=k=>({k,g:null,x:0,y:0,ox:0,oy:-60,grip:100,cd:0,win:0,miss:0});
+function resetRopes(){ROPES[0].th=0;ROPES[0].om=0;ROPES[1].parked=true;ROPES[1].th=0;ROPES[1].om=0;}
 function reset(){
  seed=7;HOLDS.forEach(h=>{h.broken=false;h.tm=0;});
- G={hearts:5,t:0,msg:'',msgT:0,done:false,section:'출발',cp:{pl:0,x:120},pops:[],swingHeld:false,swingDir:{x:-.71,y:.71}};
+ G={hearts:5,t:0,msg:'',msgT:0,done:false,section:'출발',cp:{pl:0,x:120},pops:[]};resetRopes();
  P={s:'ground',pl:0,x:120,B:{x:120,y:1256},v:{x:0,y:0},face:1,walk:0,arm:ARM_MAX,hands:{L:newHand('z'),R:newHand('x')},
    feet:[],lock:null,hook:false,fallY:null,grounded:true,
    rap:null};
@@ -99,18 +107,16 @@ const pop=(x,y,m,c='#fff')=>G.pops.push({x,y,m,c,t:1});
 function hurt(m){G.hearts--;say(m+' ♥-1',1.8);if(G.hearts<=0){reset();say('기운이 다 빠졌어요. 처음부터!',2.6);return true;}return false;}
 function respawn(){const pl=PL[G.cp.pl];P.s='ground';P.pl=G.cp.pl;P.x=G.cp.x;P.B={x:P.x,y:pl.y-44};P.v={x:0,y:0};
  for(const h of Object.values(P.hands)){h.g=null;h.grip=100;h.cd=0;}P.lock=null;P.hook=false;P.fallY=null;P.rap=null;P.arm=ARM_MAX;
- HOLDS.forEach(h=>{h.broken=false;h.tm=0;});}
+ HOLDS.forEach(h=>{h.broken=false;h.tm=0;});resetRopes();}
 function aim(){let dx=(held.has('r')?1:0)-(held.has('l')?1:0),dy=(held.has('d')?1:0)-(held.has('u')?1:0);if(!dx&&!dy)return{x:0,y:-1,none:true};const m=Math.hypot(dx,dy);return{x:dx/m,y:dy/m};}
 const shoulder=(side)=>({x:P.B.x+(side==='L'?-8:8),y:P.B.y-20});
 const nGrab=()=>(P.hands.L.g?1:0)+(P.hands.R.g?1:0);
 // ---------- grabbables ----------
-function swingPoint(r){const d=G.swingDir;return{x:SW.ax+d.x*r,y:SW.ay+d.y*r};}
 function closestOnSeg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return{x:x1+dx*t,y:y1+dy*t,t};}
 function candidates(px,py,rad){
  const out=[];
  for(const h of HOLDS){if(h.t==='foot'||h.broken)continue;const d=Math.hypot(h.x-px,h.y-py);if(d<=rad)out.push({kind:'hold',h,x:h.x,y:h.y,q:Q[h.t],d});}
- {const c=closestOnSeg(px,py,ROPE1.x,ROPE1.y1+6,ROPE1.x,ROPE1.y2);const d=Math.hypot(c.x-px,c.y-py);if(d<=rad)out.push({kind:'rope',x:c.x,y:c.y,q:Q.rope,d});}
- {const end=G.swingHeld?swingPoint(SW.L):SW.park;const c=closestOnSeg(px,py,SW.ax,SW.ay,end.x,end.y);const d=Math.hypot(c.x-px,c.y-py);const r=Math.hypot(c.x-SW.ax,c.y-SW.ay);if(d<=rad&&r>60)out.push({kind:'swing',r,x:c.x,y:c.y,q:Q.swing,d});}
+ ROPES.forEach((R,ri)=>{const t=rTip(R);const c=closestOnSeg(px,py,R.ax,R.ay,t.x,t.y);const d=Math.hypot(c.x-px,c.y-py);const r=Math.hypot(c.x-R.ax,c.y-R.ay);if(d<=rad&&r>(ri?60:14))out.push({kind:'rope',ri,r,x:c.x,y:c.y,q:Q.rope,d});});
  for(let x=TR.x1;x<TR.x2;x+=20){const c=closestOnSeg(px,py,x,ropeY(x),x+20,ropeY(x+20));const d=Math.hypot(c.x-px,c.y-py);if(d<=rad){out.push({kind:'trav',x:c.x,y:c.y,q:Q.trav,d});break;}}
  for(const p of PL){if(p.n==='P0'||p.n==='P4'||p.n==='P5')continue;const c=closestOnSeg(px,py,p.a-12,p.y+2,p.b+12,p.y+2);const d=Math.hypot(c.x-px,c.y-py);if(d<=rad)out.push({kind:'edge',pl:p,x:c.x,y:c.y,q:Q.edge,d});}
  return out;}
@@ -125,35 +131,48 @@ function targetFor(side){ // where a free hand reaches
   const sc=dot*4+l/REACH*.5;if(sc>bs){bs=sc;best=c;}}
  return best||{x:s.x+a.x*REACH,y:s.y+a.y*REACH,none:true};}
 // ---------- climbing physics ----------
-function gpos(g){if(g.kind==='swing')return swingPoint(g.r);return g;}
-function release(side,why,cd=0){const h=P.hands[side];if(!h.g)return;if(h.g.kind==='swing')h.g=null;else h.g=null;h.cd=cd;if(why)pop(h.x,h.y-16,why,'#f99');
+function gpos(g){if(g.kind==='rope')return ropePt(g.ri,g.r);return g;}
+function setOff(side){const h=P.hands[side],s=shoulder(side);h.ox=h.x-s.x;h.oy=h.y-s.y;h.wx=h.x;h.wy=h.y;}
+function release(side,why,cd=0){const h=P.hands[side];if(!h.g)return;h.g=null;h.cd=cd;h.win=0;setOff(side);if(why)pop(h.x,h.y-16,why,'#f99');
  if(!nGrab()&&!P.grounded){P.fallY=P.B.y;P.lock=null;P.hook=false;}}
-function onRopeKind(){const k=[P.hands.L.g,P.hands.R.g].filter(Boolean).map(g=>g.kind);return k.find(x=>x==='rope'||x==='swing'||x==='trav');}
+function onRopeKind(){const k=[P.hands.L.g,P.hands.R.g].filter(Boolean).map(g=>g.kind);return k.find(x=>x==='rope'||x==='trav');}
+const heldRope=ri=>[P.hands.L.g,P.hands.R.g].some(g=>g&&g.kind==='rope'&&g.ri===ri);
+// what the free hand would catch right now (null = 헛손질)
+function catchAt(side){const h=P.hands[side];const other=P.hands[side==='L'?'R':'L'].g;
+ return candidates(h.x,h.y,14).filter(c=>c.d<=GR[c.kind==='hold'?c.h.t:c.kind]).filter(c=>!(other&&c.kind==='hold'&&other.kind==='hold'&&c.h===other.h)).sort((p,q)=>p.d-q.d)[0]||null;}
+function grabNow(side,c){const h=P.hands[side];const was=nGrab();h.g=c;h.win=0;if(c.kind==='rope'&&ROPES[c.ri].parked){ROPES[c.ri].parked=false;const R=ROPES[c.ri];R.th=Math.atan2(c.x-R.ax,c.y-R.ay);R.om=0;}
+ const s=shoulder(side),p=gpos(c);P.arm=Math.min(ARM_MAX,Math.max(P.arm,Math.hypot(s.x-p.x,s.y-p.y)));
+ if(!was&&P.fallY!==null&&P.B.y-P.fallY>-400)pop(c.x,c.y-20,'잡았다!','#9f9');P.fallY=null;
+ if(c.kind==='hold'&&c.h.t==='crumble')pop(c.x,c.y-18,'금이 갔어요!','#fc8');}
+function miss(side){const h=P.hands[side];h.win=0;h.cd=.35;pop(h.x,h.y-14,'헛손질','#fc8');const o=P.hands[side==='L'?'R':'L'];if(o.g){o.grip=Math.max(0,o.grip-6);}}
 function updClimb(dt){
- const a=aim();const n0=nGrab();
- // keys -> hands
- for(const side of ['L','R']){const h=P.hands[side];h.cd=Math.max(0,h.cd-dt);h.win=Math.max(0,h.win-dt);
+ const a=aim();
+ for(const side of ['L','R']){const h=P.hands[side];h.cd=Math.max(0,h.cd-dt);
   if(h.g&&!held.has(h.k))release(side);}
  for(const e of edges){
-  if(e==='z'||e==='x'){const h=P.hands[e==='z'?'L':'R'];if(!h.g)h.win=.22;}
+  if(e==='z'||e==='x'){const side=e==='z'?'L':'R',h=P.hands[side];if(!h.g){if(h.cd>0)pop(h.x,h.y-14,'…','#fc8');else h.win=nGrab()?.08:.2;}}
   if(e==='c'){const rk=onRopeKind();
    if(!rk&&nGrab()>0){ // dyno
     const bend=Math.min(1,(ARM_MAX-P.arm)/(ARM_MAX-ARM_MIN));const pw=300+bend*300;
-    if(P.hands.L.grip>10||P.hands.R.grip>10){P.v.x+=a.x*pw;P.v.y+=a.y*pw-(a.none?0:0);for(const s of['L','R']){P.hands[s].grip-=8;release(s,null,.12);}P.fallY=P.B.y;P.arm=ARM_MAX;say(bend>.6?'힘껏 점프! Z·X 눌러 잡기':'점프! Z·X 눌러 잡기',.8);}
+    if(P.hands.L.grip>10||P.hands.R.grip>10){P.v.x+=a.x*pw;P.v.y+=a.y*pw;for(const s of['L','R']){P.hands[s].grip-=8;release(s,null,.12);}P.fallY=P.B.y;P.arm=ARM_MAX;say(bend>.6?'힘껏 점프! 방향키로 손을 홀드에 맞추고 Z·X':'점프! 방향키로 손 맞추고 Z·X',1);}
    }
-   if(rk==='rope'){P.lock={y:P.B.y+44};}
-   if(rk==='swing'||rk==='trav')P.hook=true;}
+   if(rk==='rope'){const g=[P.hands.L.g,P.hands.R.g].find(g=>g&&g.kind==='rope');const R=ROPES[g.ri];const r=Math.hypot(P.B.x-R.ax,P.B.y-R.ay);P.lock={ri:g.ri,r,r0:r};}
+   if(rk==='trav')P.hook=true;}
  }
  if(!held.has('c')){P.lock=null;P.hook=false;}
- // free hands reach & grab
+ const both=nGrab()===2,air=nGrab()===0;
+ // free hands: steered by the arrows (no magnet). Arrows only pull/pump when both hands hold.
+ const spd0=Math.hypot(P.v.x,P.v.y);
  for(const side of['L','R']){const h=P.hands[side];
   if(h.g){const p=gpos(h.g);h.x=p.x;h.y=p.y;continue;}
-  const t=targetFor(side);const k=Math.min(1,dt*16);h.x+=(t.x-h.x)*k;h.y+=(t.y-h.y)*k;h.tgt=t.none?null:t;
-  if(held.has(h.k)&&h.win>0&&h.cd<=0){const c=candidates(h.x,h.y,GRAB_R).sort((p,q)=>p.d-q.d)[0];
-   if(c){const was=nGrab();h.g=c;h.win=0;if(c.kind==='swing')G.swingHeld=true;
-    const s=shoulder(side),p=gpos(c);P.arm=Math.min(ARM_MAX,Math.max(P.arm,Math.hypot(s.x-p.x,s.y-p.y)));
-    if(!was&&P.fallY!==null&&P.B.y-P.fallY>-400)pop(c.x,c.y-20,'잡았다!','#9f9');P.fallY=null;
-    if(c.kind==='hold'&&c.h.t==='crumble')pop(c.x,c.y-18,'금이 갔어요!','#fc8');}}}
+  // the cursor stays where you put it in the world; it only follows the body when out of reach
+  const s=shoulder(side);if(h.wx===undefined){h.wx=s.x+h.ox;h.wy=s.y+h.oy;}
+  if(!a.none){const v=air?HAND_V_AIR:HAND_V;h.wx+=a.x*v*dt;h.wy+=a.y*v*dt;}
+  {const dx=h.wx-s.x,dy=h.wy-s.y,l=Math.hypot(dx,dy);if(l>REACH){h.wx=s.x+dx*REACH/l;h.wy=s.y+dy*REACH/l;}}
+  const sh=spd0>180?Math.min(9,(spd0-180)*.03):0; // fast swinging = shaky hand
+  h.x=h.wx+Math.sin(G.t*41+(side==='L'?0:2))*sh;h.y=h.wy+Math.cos(G.t*37+(side==='L'?1:3))*sh;
+  const c=catchAt(side);h.tgt=c;
+  if(h.win>0){if(!held.has(h.k)){h.win=0;}else if(c){grabNow(side,c);}else{h.win-=dt;if(h.win<=0)miss(side);}}}
  const n=nGrab();
  // hold special rules
  for(const side of['L','R']){const h=P.hands[side];if(!h.g||h.g.kind!=='hold')continue;const hd=h.g.h;
@@ -166,39 +185,42 @@ function updClimb(dt){
  if(wall&&nGrab()&&!(wall.over&&P.B.y>wall.over[0]&&P.B.y<wall.over[1]+30)){
   const fs=HOLDS.filter(h=>!h.broken&&h.y>hip.y+8&&Math.hypot(h.x-hip.x,h.y-hip.y)<54).sort((p,q)=>Math.abs(p.x-hip.x)-Math.abs(q.x-hip.x));
   P.feet=fs.slice(0,2).map(h=>({x:h.x,y:h.y}));}
- // arm pull
- if(nGrab()){const amin=P.feet.length?8:ARM_MIN;if(held.has('u'))P.arm=Math.max(amin,P.arm-120*dt);else if(P.arm<amin)P.arm=Math.min(amin,P.arm+120*dt);if(held.has('d'))P.arm=Math.min(ARM_MAX,P.arm+120*dt);}
+ // arm: only two hands can pull. One hand = the body slowly sags.
+ if(nGrab()===2){const amin=P.feet.length?8:ARM_MIN;if(held.has('u')&&!P.lock)P.arm=Math.max(amin,P.arm-120*dt);else if(P.arm<amin)P.arm=Math.min(amin,P.arm+120*dt);if(held.has('d'))P.arm=Math.min(ARM_MAX,P.arm+120*dt);}
+ else if(nGrab()===1)P.arm=Math.min(ARM_MAX,Math.max(P.arm,P.feet.length?8:ARM_MIN)+(P.lock?0:P.feet.length?8:20)*dt);
  else P.arm=Math.min(ARM_MAX,P.arm+200*dt);
  // forces
  const planted=P.feet.length>0;let gs=1,damp=.3;
- if(nGrab()){if(planted){gs=.35;damp=5;}
-  const pump=planted?160:(onRopeKind()==='swing'?520:620);
+ if(both){if(planted){gs=.35;damp=5;}
+  const pump=planted?160:(onRopeKind()==='rope'?520:620);
   if(held.has('l'))P.v.x-=pump*dt;if(held.has('r'))P.v.x+=pump*dt;}
+ else if(planted){gs=.35;damp=5;}
  if(P.hook){damp=Math.max(damp,3);}
- // wind on traverse
  if(onRopeKind()==='trav'&&G.gust>0)P.v.x+=G.gustDir*(P.hook?140:520)*dt;
+ if(heldRope(0))P.v.x+=windF()*(P.lock?.7:1)*dt; // wind pushes the hanging climber
  P.v.y+=GRAV*gs*dt;P.v.x*=Math.max(0,1-damp*dt);P.v.y*=Math.max(0,1-damp*.6*dt);
- const prevY=P.B.y;
+ const prevY=P.B.y,px0=P.B.x;
  P.B.x+=P.v.x*dt;P.B.y+=P.v.y*dt;
- // rope leg lock / stand up
- if(P.lock){P.B.x+=(ROPE1.x-P.B.x)*Math.min(1,dt*8);const lo=P.lock.y-44,hi=P.lock.y-44-26;
-  if(held.has('u')&&P.B.y>hi)P.B.y=Math.max(hi,P.B.y-70*dt);if(P.B.y>lo){P.B.y=lo;if(P.v.y>0)P.v.y=0;}}
- // swing rope direction follows body
- if(P.hands.L.g?.kind==='swing'||P.hands.R.g?.kind==='swing'){const s=P.B;const dx=s.x-SW.ax,dy=s.y-20-SW.ay,l=Math.hypot(dx,dy)||1;G.swingDir={x:dx/l,y:dy/l};}
+ // leg lock on a rope: feet hold the body at radius lock.r; ↑ with both hands = stand up
+ if(P.lock){const R=ROPES[P.lock.ri];if(both&&held.has('u'))P.lock.r=Math.max(P.lock.r0-26,P.lock.r-70*dt);
+  const dx=P.B.x-R.ax,dy=P.B.y-R.ay,l=Math.hypot(dx,dy);if(l>P.lock.r){const nx=dx/l,ny=dy/l;P.B.x-=nx*(l-P.lock.r);P.B.y-=ny*(l-P.lock.r);const vr=P.v.x*nx+P.v.y*ny;if(vr>0){P.v.x-=nx*vr;P.v.y-=ny*vr;}}}
  // arm constraints
- for(let it=0;it<3;it++)for(const side of['L','R']){const h=P.hands[side];if(!h.g)continue;const p=gpos(h.g),s=shoulder(side);
-  if(h.g.kind==='swing'){const sx=s.x-SW.ax,sy=s.y-SW.ay,l=Math.hypot(sx,sy),lim=h.g.r+P.arm;if(l>lim){const nx=sx/l,ny=sy/l;P.B.x-=nx*(l-lim);P.B.y-=ny*(l-lim);const vr=P.v.x*nx+P.v.y*ny;if(vr>0){P.v.x-=nx*vr;P.v.y-=ny*vr;}}continue;}
-  const dx=s.x-p.x,dy=s.y-p.y,l=Math.hypot(dx,dy);if(l>P.arm){const nx=dx/l,ny=dy/l,c=l-P.arm;P.B.x-=nx*c;P.B.y-=ny*c;const vr=P.v.x*nx+P.v.y*ny;if(vr>0){P.v.x-=nx*vr;P.v.y-=ny*vr;}}}
- // cliff faces
- for(const f of FACES){if(P.B.y-10>f.y1&&P.B.y<f.y2){
-  if(f.solid==='left'&&P.B.x<f.x+14&&P.B.x>f.x-40){P.B.x=f.x+14;if(P.v.x<0)P.v.x=0;}
-  if(f.solid==='right'&&P.B.x>f.x-14&&P.B.x<f.x+40){P.B.x=f.x-14;if(P.v.x>0)P.v.x=0;}}}
+ for(let it=0;it<3;it++)for(const side of['L','R']){const h=P.hands[side];if(!h.g)continue;const s=shoulder(side);
+  if(h.g.kind==='rope'){const R=ROPES[h.g.ri];const sx=s.x-R.ax,sy=s.y-R.ay,l=Math.hypot(sx,sy),lim=h.g.r+P.arm;if(l>lim){const nx=sx/l,ny=sy/l;P.B.x-=nx*(l-lim);P.B.y-=ny*(l-lim);const vr=P.v.x*nx+P.v.y*ny;if(vr>0){P.v.x-=nx*vr;P.v.y-=ny*vr;}}continue;}
+  const p=gpos(h.g);const dx=s.x-p.x,dy=s.y-p.y,l=Math.hypot(dx,dy);if(l>P.arm){const nx=dx/l,ny=dy/l,c=l-P.arm;P.B.x-=nx*c;P.B.y-=ny*c;const vr=P.v.x*nx+P.v.y*ny;if(vr>0){P.v.x-=nx*vr;P.v.y-=ny*vr;}}}
+ // velocity = what the constraints actually allowed (stops hidden speed building up while hanging)
+ if(nGrab()||P.lock){P.v.x=(P.B.x-px0)/dt;P.v.y=(P.B.y-prevY)/dt;}
+ // cliff faces (hitting one fast shakes the grip)
+ for(const f of FACES){if(P.B.y-10>f.y1&&P.B.y<f.y2){let hit=0;
+  if(f.solid==='left'&&P.B.x<f.x+14&&P.B.x>f.x-40){P.B.x=f.x+14;if(P.v.x<0){hit=-P.v.x;P.v.x=hit>260?hit*.3:0;}}
+  if(f.solid==='right'&&P.B.x>f.x-14&&P.B.x<f.x+40){P.B.x=f.x-14;if(P.v.x>0){hit=P.v.x;P.v.x=hit>260?-hit*.3:0;}}
+  if(hit>260&&nGrab()){for(const s of['L','R'])if(P.hands[s].g)P.hands[s].grip-=Math.min(30,hit*.05);pop(P.B.x,P.B.y-60,'쿵! 절벽에 부딪힘','#f99');}}}
  if(!nGrab()&&P.B.x>2046&&P.B.x<2090&&P.B.y<330&&P.B.y>90){P.B.x=2046;P.v.x=Math.min(0,P.v.x);}
  // ground
  P.grounded=false;
  for(let i=0;i<PL.length;i++){const p=PL[i];if(P.B.x>=p.a-14&&P.B.x<=p.b+14&&P.B.y+44>=p.y&&prevY+44<=p.y+6&&P.v.y>=0){P.B.y=p.y-44;P.v.y=0;P.v.x*=.5;P.grounded=true;P.pl=i;}}
  if(P.grounded&&!nGrab()){land();return;}
- if(P.grounded&&P.pl>0&&[P.hands.L.g,P.hands.R.g].filter(Boolean).every(g=>g.kind==='edge'||(g.kind==='hold'&&g.h.t==='top')||(g.kind==='rope'&&g.y<ROPE1.y1+30))){mantle(P.pl,P.B.x);return;}
+ if(P.grounded&&P.pl>0&&[P.hands.L.g,P.hands.R.g].filter(Boolean).every(g=>g.kind==='edge'||(g.kind==='hold'&&g.h.t==='top'))){mantle(P.pl,P.B.x);return;}
  // grip stamina
  const spd=Math.hypot(P.v.x,P.v.y),bend=Math.min(1,(ARM_MAX-P.arm)/(ARM_MAX-ARM_MIN));
  for(const side of['L','R']){const h=P.hands[side];
@@ -207,38 +229,44 @@ function updClimb(dt){
   const q=h.g.q;let rate=q*(1.2+load*7+bend*(planted?1.5:4));
   if(h.g.kind==='hold'&&h.g.h.t==='rest'&&n===2&&(planted||P.grounded))rate=-16;
   if(P.lock&&!held.has('u'))rate=Math.min(rate,-4);
-  if(P.hook&&onRopeKind()==='swing')rate=Math.min(rate,-2);
   h.grip=Math.min(100,h.grip-rate*dt);
   if(h.grip<=0){h.grip=0;release(side,'손 풀림!',1);}}
  // mantle
- if(held.has('u')&&P.arm<=36){for(const side of['L','R']){const g=P.hands[side].g;if(!g)continue;const p=gpos(g);
+ if(held.has('u')&&both&&P.arm<=36){for(const side of['L','R']){const g=P.hands[side].g;if(!g)continue;const p=gpos(g);
+  if(g.kind==='rope'&&g.ri===0&&g.r<45){mantle(2,1030);return;}
   const pl=PL.find(q=>Math.abs(p.y-q.y)<24&&p.x>=q.a-30&&p.x<=q.b+30&&P.B.y>q.y-70);
-  if(pl&&(g.kind==='edge'||(g.kind==='hold'&&g.h.t==='top')||(g.kind==='rope'&&p.y<ROPE1.y1+24))){mantle(PL.indexOf(pl),p.x);return;}}}
+  if(pl&&(g.kind==='edge'||(g.kind==='hold'&&g.h.t==='top'))){mantle(PL.indexOf(pl),p.x);return;}}}
  // death zones
  if(P.B.y>1440||(P.B.y>1250&&P.B.x>2230&&P.B.x<2740)){if(!hurt(P.B.y>1250&&P.B.x>2230?'물에 빠졌어요':'떨어졌어요'))respawn();}
 }
+function updRopes(dt){ROPES.forEach((R,ri)=>{if(R.parked)return;
+ if(P.s==='climb'&&heldRope(ri)){const th=Math.atan2(P.B.x-R.ax,P.B.y-20-R.ay);R.om=(th-R.th)/dt;R.th=th;return;}
+ let acc=-(GRAV/R.Lc)*Math.sin(R.th)-.6*R.om;if(R.wind)acc+=windF()/380;R.om+=acc*dt;R.th+=R.om*dt;
+ if(R.face){const tx=R.ax+Math.sin(R.th)*R.L;if(tx>R.face){R.th=Math.asin((R.face-R.ax)/R.L);R.om=-Math.abs(R.om)*.3;}}});}
 function mantle(pi,x){const pl=PL[pi];P.s='ground';P.pl=pi;P.x=Math.max(pl.a,Math.min(pl.b,x+(pi===2?30:0)));P.B={x:P.x,y:pl.y-44};P.v={x:0,y:0};
- for(const h of Object.values(P.hands))h.g=null;P.lock=null;P.hook=false;G.swingHeld=false;P.fallY=null;P.arm=ARM_MAX;
+ for(const h of Object.values(P.hands))h.g=null;P.lock=null;P.hook=false;P.fallY=null;P.arm=ARM_MAX;
  pop(P.x,pl.y-90,'올라섰다!','#9f9');arrive(pi);}
-function land(){const pl=PL[P.pl];const h=P.fallY!==null?P.B.y-P.fallY:0;P.s='ground';P.x=Math.max(pl.a,Math.min(pl.b,P.B.x));P.B.y=pl.y-44;P.v={x:0,y:0};P.fallY=null;P.lock=null;P.hook=false;G.swingHeld=false;
+function land(){const pl=PL[P.pl];const h=P.fallY!==null?P.B.y-P.fallY:0;P.s='ground';P.x=Math.max(pl.a,Math.min(pl.b,P.B.x));P.B.y=pl.y-44;P.v={x:0,y:0};P.fallY=null;P.lock=null;P.hook=false;
  if(h>190){if(hurt('쿵! 높은 데서 떨어졌어요')){return;}respawn();return;}arrive(P.pl);}
 function arrive(pi){const n=PL[pi].n;if(pi>G.cp.pl){G.cp={pl:pi,x:P.x};}
- const T={P1:['밧줄 오르기 앞','오른쪽 밧줄: C로 다리 감고 손 올리기'],P2:['그네 앞','끝에서 ↗ 누르고 Z·X로 그네 밧줄 잡기'],P3:['하강 앞','오른쪽 끝에서 ↓ 하강'],P4:['계곡 바닥','오른쪽 줄에 매달려 건너기'],P5:['마지막 암벽 앞','중간에 발 디딜 곳 없는 오버행이 있어요'],P6:['정상','깃발까지 걸어가요']};
+ const T={P1:['흔들리는 밧줄 앞','바람에 흔들려요: 밧줄이 다가올 때 잡기'],P2:['그네 앞','끝에서 ↗ 누르고 Z·X로 그네 밧줄 잡기. 양손으로 ←→ 흔들기'],P3:['하강 앞','오른쪽 끝에서 ↓ 하강'],P4:['계곡 바닥','오른쪽 줄에 매달려 건너기'],P5:['마지막 암벽 앞','중간에 발 디딜 곳 없는 오버행이 있어요'],P6:['정상','깃발까지 걸어가요']};
  if(T[n]&&G.section!==T[n][0]){G.section=T[n][0];say(T[n][1],2.4);}}
 // ---------- rappel ----------
 function updRappel(dt){const R=P.rap;
  if(R.stun>0)R.stun-=dt;
  const brake=held.has('c')&&R.burn<=0;
  if(R.burn>0)R.burn-=dt;
- if(R.stun<=0){if(brake){R.v=Math.max(40,R.v-1500*dt);R.heat+=R.v*.07*dt*10;}else{R.v=Math.min(560,R.v+650*dt);}}
+ if(R.stun<=0){if(brake){R.v=Math.max(40,R.v-1500*dt);R.heat+=R.v*.7*dt;}else if(R.out>1){R.v=Math.min(Math.max(R.v,260),R.v+250*dt);}else{R.v=Math.min(560,R.v+650*dt);}}
  if(!brake)R.heat=Math.max(0,R.heat-22*dt);
  if(R.heat>=100){R.heat=60;R.burn=1.1;pop(RAP.x+60,R.y-40,'앗 뜨거! 손이 미끄러져요','#f99');}
- if(R.out<=1&&held.has('u'))R.charge=Math.min(.8,R.charge+dt);
- for(const e of edges){if(e==='z'&&R.out<=1&&R.charge<.05)R.vout=160;}
- if(!held.has('u')&&R.charge>0){R.vout=120+R.charge*360;R.charge=0;}
- R.vout-=700*dt;R.out=Math.max(0,R.out+R.vout*dt);if(R.out===0&&R.vout<0)R.vout=0;
+ // kick: hold ↑ longer = push off harder = fly further out (and come back harder)
+ const onWall=R.out<=1;
+ if(onWall&&held.has('u'))R.charge=Math.min(1,R.charge+dt);
+ if(!held.has('u')&&R.charge>0){if(onWall){R.vout=90+R.charge*430;R.kick=R.charge;pop(RAP.x+50,R.y-50,R.charge>KICK_SLAM?'너무 세다!':R.charge>.45?'힘차게!':'톡','#fff');}R.charge=0;}
+ const prev=R.out;R.vout-=620*dt;R.out=Math.max(0,R.out+R.vout*dt);if(R.out===0&&prev===0)R.vout=Math.max(0,R.vout);
+ if(R.out===0&&prev>0){if(R.vout<-(90+KICK_SLAM*430)){R.v=Math.min(R.v,60);R.stun=.6;pop(RAP.x+40,R.y,'쾅!','#f99');R.vout=0;if(hurt('너무 세게 차서 벽에 쾅'))return;}R.vout=0;}
  R.y+=R.v*dt;
- for(const r of RAP.rocks){if(!r.hit&&R.y+20>r.y-r.h&&R.y-5<r.y+r.h&&R.out<r.p+6){r.hit=1;R.v=0;R.stun=.5;pop(RAP.x+70,r.y,'쾅!','#f99');if(hurt('바위에 부딪혔어요'))return;}}
+ for(const r of RAP.rocks){if(!r.hit&&R.y+30>r.y-r.h&&R.y+30<r.y+r.h&&R.out<r.p+4){r.hit=1;R.v=0;R.stun=.5;R.vout=Math.max(R.vout,0);R.out=Math.max(R.out,r.p+6);pop(RAP.x+70,r.y,'쾅!','#f99');if(hurt('바위에 부딪혔어요'))return;}}
  P.B.x=RAP.x+R.out+24;P.B.y=R.y;
  if(R.y+44>=RAP.y2){const fast=R.v>270;RAP.rocks.forEach(r=>r.hit=0);P.s='ground';P.pl=4;P.x=2110;P.B={x:2110,y:1106};P.rap=null;
   if(fast&&hurt('너무 빨리 내려와 쿵!'))return;arrive(4);}
@@ -246,7 +274,7 @@ function updRappel(dt){const R=P.rap;
 // ---------- main update ----------
 function update(dt){
  if(G.done){edges.length=0;return;}
- G.t+=dt;if(G.msgT>0)G.msgT-=dt;G.pops.forEach(p=>{p.t-=dt*.8;p.y-=dt*30;});G.pops=G.pops.filter(p=>p.t>0);
+ G.t+=dt;updRopes(dt);if(G.msgT>0)G.msgT-=dt;G.pops.forEach(p=>{p.t-=dt*.8;p.y-=dt*30;});G.pops=G.pops.filter(p=>p.t>0);
  // wind schedule
  G.gustT=(G.gustT??3)-dt;if(G.gust>0){G.gust-=dt;}else if(G.gustT<=0&&!(G.warn>0)){G.warn=1;G.gustDir=rnd()<.5?-1:1;}
  if(G.warn>0){G.warn-=dt;if(G.warn<=0){G.gust=1.6;G.gustT=3+rnd()*2;}}
@@ -255,9 +283,9 @@ function update(dt){
   P.x=Math.max(pl.a,Math.min(pl.b,P.x+mx*230*dt));P.walk=mx?P.walk+dt:0;P.B={x:P.x,y:pl.y-44};P.grounded=true;
   for(const side of['L','R']){const h=P.hands[side];h.grip=Math.min(100,h.grip+20*dt);const t=targetFor(side);h.tgt=t.none?null:t;h.x=t.x;h.y=t.y;}
   for(const e of edges){
-   if((e==='z'||e==='x')){const side=e==='z'?'L':'R';const t=P.hands[side].tgt;if(t){P.s='climb';P.v={x:0,y:0};P.arm=ARM_MAX;edges.length=0;edges.push(e);updClimb(dt);if(G.section==='출발'||G.section==='마지막 암벽 앞')say(P.pl===0?'↑ 팔 당기기, 손 떼고 뻗었다가 다시 누르기':'오버행: ←→로 흔들고 C 점프!',2.4);return;}}
-   if(e==='d'&&pl.n==='P3'&&P.x>=2035){P.s='rappel';P.rap={y:RAP.y1+20,v:0,out:0,vout:0,charge:0,heat:0,burn:0,stun:0};G.section='밧줄 하강';say('C 브레이크 · ↑ 꾹 눌렀다 떼면 벽 차기',2.4);}
-   if(e==='c'){P.s='climb';P.v={x:0,y:-460};P.fallY=P.B.y;P.B.y-=2;}
+   if((e==='z'||e==='x')){const side=e==='z'?'L':'R';const t=P.hands[side].tgt;if(t){P.s='climb';P.v={x:0,y:0};P.arm=ARM_MAX;setOff('L');setOff('R');grabNow(side,t);edges.length=0;edges.push(e);updClimb(dt);if(G.section==='출발'||G.section==='마지막 암벽 앞')say(P.pl===0?'양손으로 ↑ 당기고 → 한 손 떼고 방향키로 손을 홀드에 맞춰 다시 누르기':'오버행: 양손으로 ←→ 흔들고 C 점프!',3);return;}}
+   if(e==='d'&&pl.n==='P3'&&P.x>=2035){P.s='rappel';P.rap={y:RAP.y1+20,v:0,out:0,vout:0,charge:0,heat:0,burn:0,stun:0,kick:0};G.section='밧줄 하강';say('C 브레이크 · ↑ 누른 시간만큼 세게 벽 차기 (너무 세면 쾅!)',2.6);}
+   if(e==='c'){P.s='climb';P.v={x:0,y:-460};P.fallY=P.B.y;P.B.y-=2;setOff('L');setOff('R');}
   }
   if(pl.n==='P6'&&P.x>=3150&&!G.done){G.done=true;say('정상 도착!',99);}
  }
@@ -279,7 +307,7 @@ function drawPlayer(){
  if(P.s==='ground'){const w=Math.sin(P.walk*12)*9;fl=[b.x-6+w,b.y+44];fr=[b.x+6-w,b.y+44];hl[0]=b.x-14;hl[1]=b.y+6+w*.5;hr[0]=b.x+14;hr[1]=b.y+6-w*.5;}
  else if(P.s==='rappel'){const R=P.rap;tilt=-.45;fl=[RAP.x+4+R.out*.2,b.y+26-R.charge*12];fr=[RAP.x+4+R.out*.2,b.y+40-R.charge*12];hl[0]=b.x-8;hl[1]=b.y-34;hr[0]=b.x+8;hr[1]=b.y+6;}
  else if(P.feet.length){fl=[P.feet[0].x,P.feet[0].y];fr=P.feet[1]?[P.feet[1].x,P.feet[1].y]:[fl[0]+10,fl[1]+6];}
- else if(P.lock){fl=[ROPE1.x-4,P.lock.y-6];fr=[ROPE1.x+5,P.lock.y];}
+ else if(P.lock){const f1=ropePt(P.lock.ri,P.lock.r+34),f2=ropePt(P.lock.ri,P.lock.r+44);fl=[f1.x-5,f1.y];fr=[f2.x+5,f2.y];}
  else if(P.hook){fl=[b.x+(P.hands.L.x-b.x)*.5-10,P.hands.L.y+4];fr=[fl[0]+16,fl[1]];}
  else{const sw=Math.max(-14,Math.min(14,-P.v.x*.03));fl=[b.x-7+sw,b.y+64];fr=[b.x+7+sw,b.y+62];}
  if(P.s!=='ground'&&P.s!=='rappel')tilt=Math.max(-.5,Math.min(.5,P.v.x*.0006));
@@ -309,7 +337,7 @@ function draw(){
  cx.fillStyle='#8e8478';cx.fillRect(0,1300,400,200);cx.fillStyle='#7c9a4a';cx.fillRect(0,1294,400,10);
  for(const w of WALLS){cx.fillStyle='#a39789';rr(w.x1,w.y1,w.x2-w.x1,w.y2-w.y1+10,18);cx.fill();
   if(w.over){cx.fillStyle='#857a6d';cx.fillRect(w.x1,w.over[0],w.x2-w.x1,w.over[1]-w.over[0]);cx.fillStyle='rgba(255,255,255,.75)';cx.font='bold 15px system-ui';cx.textAlign='center';cx.fillText('오버행 · 발 디딜 곳 없음',(w.x1+w.x2)/2,w.over[1]-10);}}
- const tg=new Set([P.hands.L.tgt,P.hands.R.tgt].filter(Boolean).filter(t=>t.kind==='hold').map(t=>t.h));
+ const tg=new Set([P.hands.L,P.hands.R].filter(h=>!h.g&&h.tgt&&h.tgt.kind==='hold').map(h=>h.tgt.h));
  for(const h of HOLDS){if(h.broken)continue;
   if(h.t==='foot'){cx.fillStyle='#7d7064';cx.beginPath();cx.ellipse(h.x,h.y,7,3.5,0,0,7);cx.fill();continue;}
   const r=h.t==='crimp'?6:h.t==='rest'?11:h.t==='sloper'?12:9;
@@ -319,10 +347,9 @@ function draw(){
   if(h.t==='crumble'){cx.strokeStyle='#3a2a1a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(h.x-6+shake,h.y-5);cx.lineTo(h.x+shake,h.y+1);cx.lineTo(h.x+5+shake,h.y-3);cx.stroke();}
   if(tg.has(h)){cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=2.5;cx.beginPath();cx.arc(h.x,h.y,r+9,0,7);cx.stroke();}}
  // ropes
- cx.strokeStyle='#c9a06a';cx.lineWidth=5;cx.beginPath();cx.moveTo(ROPE1.x,ROPE1.y1-8);cx.lineTo(ROPE1.x,ROPE1.y2);cx.stroke();
+ cx.fillStyle='#555';cx.beginPath();cx.arc(ROPES[0].ax,ROPES[0].ay,6,0,7);cx.fill();cx.fillRect(ROPES[0].ax-4,ROPES[0].ay-6,60,6);
  cx.strokeStyle='#6b4a2e';cx.lineWidth=16;cx.beginPath();cx.moveTo(1300,180);cx.quadraticCurveTo(1420,30,1580,40);cx.stroke();
- cx.strokeStyle='#c9a06a';cx.lineWidth=5;const se=G.swingHeld?swingPoint(SW.L):P.s==='ground'&&P.pl===2||P.s==='climb'&&P.B.x<1330?SW.park:{x:SW.ax,y:SW.ay+SW.L};
- cx.beginPath();cx.moveTo(SW.ax,SW.ay);cx.lineTo(se.x,se.y);cx.stroke();
+ cx.strokeStyle='#c9a06a';cx.lineWidth=5;for(const Rp of ROPES){const t=rTip(Rp);cx.beginPath();cx.moveTo(Rp.ax,Rp.ay);cx.lineTo(t.x,t.y);cx.stroke();}
  cx.beginPath();cx.moveTo(RAP.x,RAP.y1);cx.lineTo(P.s==='rappel'?P.B.x-6:RAP.x+6,P.s==='rappel'?P.B.y-34:RAP.y2);cx.stroke();
  if(P.s==='rappel'){cx.beginPath();cx.moveTo(P.B.x+8,P.B.y+6);cx.lineTo(RAP.x+8,RAP.y2);cx.stroke();}
  for(const r of RAP.rocks){cx.fillStyle='#6f665c';cx.beginPath();cx.moveTo(RAP.x,r.y-r.h);cx.lineTo(RAP.x+r.p,r.y-r.h*.3);cx.lineTo(RAP.x+r.p-6,r.y+r.h*.4);cx.lineTo(RAP.x,r.y+r.h);cx.fill();}
@@ -330,7 +357,12 @@ function draw(){
  cx.fillStyle='#6b4a2e';cx.fillRect(2052,160,16,170);cx.fillStyle='#d9662e';cx.beginPath();cx.arc(2060,150,48,0,7);cx.fill();cx.fillStyle='#e8893a';cx.beginPath();cx.arc(2030,125,30,0,7);cx.arc(2088,122,32,0,7);cx.fill();
  cx.fillStyle='#6b4a2e';cx.fillRect(3196,560,6,90);cx.fillStyle='#e85b2a';cx.beginPath();cx.moveTo(3202,562);cx.lineTo(3250,578);cx.lineTo(3202,594);cx.fill();
  // reach markers
- if(P.s==='climb'||P.s==='ground'){for(const [side,col] of [['L','#4aa3ff'],['R','#ff9a3c']]){const h=P.hands[side];if(h.g||(P.s==='ground'&&!h.tgt))continue;cx.strokeStyle=col;cx.lineWidth=3;cx.setLineDash(side==='R'?[5,4]:[]);cx.beginPath();cx.arc(h.x,h.y,GRAB_R,0,7);cx.stroke();cx.setLineDash([]);}}
+ if(P.s==='ground'){for(const [side,col] of [['L','#4aa3ff'],['R','#ff9a3c']]){const h=P.hands[side];if(!h.tgt)continue;cx.strokeStyle=col;cx.lineWidth=3;cx.setLineDash(side==='R'?[5,4]:[]);cx.beginPath();cx.arc(h.x,h.y,GRAB_R,0,7);cx.stroke();cx.setLineDash([]);}}
+ if(P.s==='climb'){for(const [side,col] of [['L','#4aa3ff'],['R','#ff9a3c']]){const h=P.hands[side];if(h.g)continue;const s=shoulder(side);
+  cx.strokeStyle='rgba(255,255,255,.22)';cx.lineWidth=2;cx.setLineDash([4,6]);cx.beginPath();cx.arc(s.x,s.y,REACH,0,7);cx.stroke();cx.setLineDash([]);
+  const ok=!!h.tgt;cx.strokeStyle=ok?'#7dff6a':col;cx.lineWidth=ok?4:2.5;cx.beginPath();cx.arc(h.x,h.y,ok?13:10,0,7);cx.stroke();
+  cx.beginPath();cx.moveTo(h.x-15,h.y);cx.lineTo(h.x-6,h.y);cx.moveTo(h.x+6,h.y);cx.lineTo(h.x+15,h.y);cx.moveTo(h.x,h.y-15);cx.lineTo(h.x,h.y-6);cx.moveTo(h.x,h.y+6);cx.lineTo(h.x,h.y+15);cx.stroke();
+  if(h.cd>0){cx.fillStyle='rgba(255,120,80,.35)';cx.beginPath();cx.arc(h.x,h.y,10,0,7);cx.fill();}}}
  drawPlayer();
  // prompts
  let pr='';if(P.s==='ground'){const pl=PL[P.pl].n;if(P.hands.L.tgt||P.hands.R.tgt)pr='Z·X 눌러 잡기';if(pl==='P3'&&P.x>=2035)pr='↓ 하강';if(pl==='P2'&&P.x>1240&&!pr)pr='↗ 누르고 Z·X';}
@@ -345,7 +377,8 @@ function draw(){
  const bar=(x,y,v,lab,col)=>{cx.fillStyle='rgba(0,0,0,.3)';rr(x,y,140,14,7);cx.fill();cx.fillStyle=v<25?'#ff6a4a':col;rr(x,y,Math.max(0,140*Math.min(100,v)/100),14,7);cx.fill();cx.fillStyle='#2a1d14';cx.font='bold 13px system-ui';cx.fillText(lab,x,y-4);};
  if(P.s==='climb'){bar(16,90,P.hands.L.grip,'왼손 악력 Z','#4aa3ff');bar(170,90,P.hands.R.grip,'오른손 악력 X','#ff9a3c');bar(16,126,(ARM_MAX-P.arm)/(ARM_MAX-8)*100,P.feet.length?'몸 끌어올리기 (↑, 발로 밀기)':'팔 당김 (↑)','#c9a06a');
   const st=P.lock?'다리 감음':P.hook?'다리 걸침':P.feet.length?'발 디딤':nGrab()?'매달림':'공중';cx.fillStyle='#2a1d14';cx.font='bold 14px system-ui';cx.fillText('상태: '+st,170,138);}
- if(P.s==='rappel'){const R=P.rap;bar(16,90,R.v/5.6,'내려가는 속도 (270 넘으면 착지 위험)','#8fd16a');bar(16,126,R.heat,'손 열 (브레이크 오래 잡으면)','#ffb070');bar(16,162,R.charge/.8*100,'벽 차기 힘 (↑ 꾹)','#c9a06a');}
+ if(P.s==='rappel'){const R=P.rap;bar(16,90,R.v/5.6,'내려가는 속도 (270 넘으면 착지 위험)','#8fd16a');bar(16,126,R.heat,'손 열 (브레이크 오래 잡으면)','#ffb070');{const x=16,y=162,w=280;cx.fillStyle='rgba(0,0,0,.3)';rr(x,y,w,16,8);cx.fill();cx.fillStyle='rgba(143,209,106,.45)';cx.fillRect(x+w*.45,y,w*(KICK_SLAM-.45),16);cx.fillStyle='rgba(255,90,60,.5)';cx.fillRect(x+w*KICK_SLAM,y,w*(1-KICK_SLAM),16);
+  cx.fillStyle=R.charge>KICK_SLAM?'#ff4a2a':'#c9a06a';rr(x,y+3,w*R.charge,10,5);cx.fill();cx.fillStyle='#2a1d14';cx.font='bold 13px system-ui';cx.fillText('벽 차기 힘 (↑ 누른 시간) · 초록=바위 넘김 · 빨강=너무 세서 쾅',x,y-4);}}
  if(G.msgT>0||G.done){cx.font='bold 22px system-ui';cx.textAlign='center';const tw=cx.measureText(G.msg).width+40;cx.fillStyle='rgba(30,20,14,.8)';rr(W/2-tw/2,Hh*.16-30,tw,44,12);cx.fill();cx.fillStyle='#fff';cx.fillText(G.msg,W/2,Hh*.16);}
  if(G.done){cx.font='bold 20px system-ui';cx.fillStyle='#2a1d14';cx.textAlign='center';cx.fillText('기록 '+fmt(G.t)+' · 남은 하트 '+G.hearts+' · 새로고침하면 다시',W/2,Hh*.16+40);}
 }
@@ -353,7 +386,7 @@ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 let lt=performance.now();
 function loop(n){let dt=Math.min(.05,(n-lt)/1000);lt=n;while(dt>0){const s=Math.min(1/120,dt);update(s);dt-=s;}draw();requestAnimationFrame(loop);}
 function warp(i,x){reset();G.cp={pl:i,x};respawn();arrive(i);}
-window.__G={get P(){return P},get G(){return G},HOLDS,step(dt){update(dt)},draw,kdown,kup,reset,warp,held};
+window.__G={__rocks:RAP.rocks,__rp:r=>ropePt(0,r),__ty:ropeY,get P(){return P},get G(){return G},HOLDS,step(dt){update(dt)},draw,kdown,kup,reset,warp,held};
 say('↑ 누른 채 Z(왼손)·X(오른손)로 벽을 잡아요',3);
 if(!TEST)requestAnimationFrame(loop);else draw();
 }
