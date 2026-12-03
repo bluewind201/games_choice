@@ -7,6 +7,7 @@ namespace ClayClimb
     {
         public Climber climber;
         public WindGusts wind;
+        public bool showHearts = true; // off when the Canvas hearts are used
         GUIStyle big, small;
         Texture2D white;
 
@@ -24,7 +25,7 @@ namespace ClayClimb
             float W = Screen.width, H = Screen.height;
 
             // hearts
-            GUI.Label(new Rect(20, 16, 400, 36), new string('♥', Mathf.Max(0, climber.hearts)) + new string('♡', Mathf.Max(0, 5 - climber.hearts)), big);
+            if (showHearts) GUI.Label(new Rect(20, 16, 400, 36), new string('♥', Mathf.Max(0, climber.hearts)) + new string('♡', Mathf.Max(0, 5 - climber.hearts)), big);
 
             // balance bar
             float bw = 420, bx = (W - bw) / 2, by = H - 70;

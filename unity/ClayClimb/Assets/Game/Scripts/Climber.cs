@@ -26,6 +26,9 @@ namespace ClayClimb
         public Transform body, handL, handR;
         [Header("Clay model (Meshy hero). When set, the placeholder body is hidden.")]
         public Animator anim;
+        // for bridges that join two ground levels (diorama): ground is flat before/after the bridge
+        public bool flatEnds; public float startY, endY;
+        public float minX = -6f, maxX = 99999f;
         public Transform model;
         public Transform armL, foreArmL, handBoneL, armR, foreArmR, handBoneR;
         string animState = "";
@@ -155,7 +158,7 @@ namespace ClayClimb
             if (Mathf.Abs(inp.move) > 0.01f) face = inp.move > 0 ? 1 : -1;
             float dx = inp.move * speed * dt;
             x += dx;
-            x = Mathf.Max(x, -6f);
+            x = Mathf.Clamp(x, minX, maxX);
 
             // --- balance ---
             float shield = 1f;
@@ -330,26 +333,39 @@ namespace ClayClimb
         public float GroundY(float px)
         {
             if (bridge.OnBridge(px)) return bridge.DeckWorld(px).y;
+            if (flatEnds) return px < 0 ? startY : endY;
             return bridge.transform.position.y;
+        }
+
+        /// <summary>World point on the ground line before/after the bridge.</summary>
+        public Vector3 OffWorld(float px)
+        {
+            if (!flatEnds) return bridge.transform.TransformPoint(new Vector3(px, 0, 0));
+            Vector3 h = bridge.transform.right; h.y = 0; h.Normalize();
+            if (px < 0) { var p = bridge.transform.position + h * px; p.y = startY; return p; }
+            var e = bridge.transform.TransformPoint(new Vector3(bridge.length, 0, 0)) + h * (px - bridge.length);
+            e.y = endY; return e;
         }
 
         public Vector3 FeetWorld()
         {
             if (state == State.Air || state == State.Falling)
             {
-                Vector3 d = bridge.OnBridge(x) ? bridge.DeckWorld(x) : bridge.transform.TransformPoint(new Vector3(x, 0, 0));
+                Vector3 d = bridge.OnBridge(x) ? bridge.DeckWorld(x) : OffWorld(x);
                 d.y = y;
                 return d;
             }
             if (state == State.Hang) return bridge.DeckWorld(x) + Vector3.down * 1.1f;
-            return bridge.OnBridge(x) ? bridge.DeckWorld(x) : bridge.transform.TransformPoint(new Vector3(x, 0, 0));
+            return bridge.OnBridge(x) ? bridge.DeckWorld(x) : OffWorld(x);
         }
 
         public void ApplyVisual()
         {
             transform.position = FeetWorld();
             // lean sideways with balance (positive balance = toward +Z side)
-            transform.rotation = Quaternion.Euler(balance * 35f, face > 0 ? 0f : 180f, 0f);
+            Vector3 hd = bridge.transform.right; hd.y = 0;
+            float heading = -Mathf.Atan2(hd.z, hd.x) * Mathf.Rad2Deg; // bridge direction on the ground
+            transform.rotation = Quaternion.Euler(0, heading, 0) * Quaternion.Euler(balance * 35f, face > 0 ? 0f : 180f, 0f);
             if (body != null)
             {
                 float h = crouch ? 0.6f : 1f;

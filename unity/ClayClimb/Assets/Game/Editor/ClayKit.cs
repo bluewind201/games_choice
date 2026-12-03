@@ -345,6 +345,92 @@ namespace ClayClimb.EditorTools
             return Finish(key, v, t, uv);
         }
 
+        /// <summary>
+        /// Clay slab from a convex outline (XZ), y0..y1, with a soft bevelled top edge and slightly lumpy sides.
+        /// Used for the diorama ground pieces so they can follow the diagonal stream.
+        /// </summary>
+        public static Mesh Prism(string key, List<Vector2> poly, float y0, float y1, float bevel, float lump, int seed)
+        {
+            key = "prism_" + key;
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            Vector2 cen = Vector2.zero; foreach (var q in poly) cen += q; cen /= poly.Count;
+            var ring = new List<Vector2>();
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 a = poly[i], b = poly[(i + 1) % poly.Count];
+                int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 0.4f));
+                for (int k = 0; k < n; k++) ring.Add(Vector2.Lerp(a, b, k / (float)n));
+            }
+            int N = ring.Count; var rnd = new System.Random(seed); float ph = (float)rnd.NextDouble() * 6f;
+            float[] ys = { y0, Mathf.Lerp(y0, y1, 0.5f), y1 - bevel, y1 - bevel * 0.3f, y1 };
+            float[] inset = { 0f, 0f, 0f, bevel * 0.35f, bevel };
+            for (int r = 0; r < ys.Length; r++)
+                for (int i = 0; i < N; i++)
+                {
+                    Vector2 o = (ring[i] - cen).normalized;
+                    float nz = Mathf.Sin(i * 0.9f + ph + r * 1.3f) * 0.6f + Mathf.Sin(i * 0.37f + ph * 2 + r) * 0.4f;
+                    Vector2 q = ring[i] - o * inset[r] + o * lump * nz * (r == 0 || r == 4 ? 0.3f : 1f);
+                    v.Add(new Vector3(q.x, ys[r], q.y)); uv.Add(r >= 3 ? new Vector2(q.x, q.y) * 0.3f : new Vector2(i * 0.12f, ys[r] * 0.3f));
+                }
+            for (int r = 0; r < ys.Length - 1; r++)
+                for (int i = 0; i < N; i++)
+                {
+                    int i0 = r * N + i, i1 = r * N + (i + 1) % N, j0 = i0 + N, j1 = i1 + N;
+                    Vector2 o2 = (ring[i] - cen).normalized; var dir = new Vector3(o2.x, r >= 2 ? 0.6f : 0f, o2.y);
+                    Tri(v, t, i0, j0, i1, dir); Tri(v, t, i1, j0, j1, dir);
+                }
+            int c = v.Count; v.Add(new Vector3(cen.x, y1, cen.y)); uv.Add(cen * 0.3f);
+            int top = (ys.Length - 1) * N;
+            for (int i = 0; i < N; i++) Tri(v, t, c, top + i, top + (i + 1) % N, Vector3.up);
+            var m = new Mesh { name = key, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+            AssetDatabase.DeleteAsset($"{Dir}/Meshes/{key}.asset"); // outline can change between builds: always write a fresh asset
+            return Save(key, m);
+        }
+
+        /// <summary>Keep the part of a convex outline where dot(p, n) &lt;= c.</summary>
+        public static List<Vector2> Clip(List<Vector2> poly, Vector2 n, float c)
+        {
+            var res = new List<Vector2>();
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 a = poly[i], b = poly[(i + 1) % poly.Count];
+                float da = Vector2.Dot(a, n) - c, db = Vector2.Dot(b, n) - c;
+                if (da <= 0) res.Add(a);
+                if ((da < 0 && db > 0) || (da > 0 && db < 0)) res.Add(Vector2.Lerp(a, b, da / (da - db)));
+            }
+            return res;
+        }
+
+        /// <summary>Red clay heart icon for the HUD.</summary>
+        public static Sprite HeartSprite()
+        {
+            Directory.CreateDirectory("Assets/Game/UI");
+            string path = "Assets/Game/UI/heart.png";
+            const int N = 128; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false); var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float fx = (x - N / 2f) / (N * 0.40f), fy = (y - N * 0.46f) / (N * 0.40f);
+                    float f = Mathf.Pow(fx * fx + fy * fy - 1f, 3) - fx * fx * fy * fy * fy;
+                    Color col = new Color(0, 0, 0, 0);
+                    if (f < 0)
+                    {
+                        float edge = Mathf.Clamp01(-f * 6f);
+                        col = Color.Lerp(new Color(0.55f, 0.06f, 0.08f), new Color(0.90f, 0.14f, 0.16f), edge);
+                        float hl = Mathf.Exp(-((fx + 0.45f) * (fx + 0.45f) + (fy - 0.45f) * (fy - 0.45f)) * 9f);
+                        col = Color.Lerp(col, new Color(1f, 0.75f, 0.72f), hl * 0.8f); col.a = 1;
+                    }
+                    px[y * N + x] = col;
+                }
+            tex.SetPixels32(px); File.WriteAllBytes(path, tex.EncodeToPNG()); Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite; imp.spriteImportMode = SpriteImportMode.Single; imp.alphaIsTransparency = true; imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
         /// <summary>Gently rippled water sheet (size 1x1 in XZ, centred), lots of small bumps for sparkle.</summary>
         public static Mesh WaterSheet(int seed)
         {
@@ -475,9 +561,9 @@ namespace ClayClimb.EditorTools
         }
 
         // ---------------------------------------------------------------- post processing
-        public static VolumeProfile PostProfile()
+        public static VolumeProfile PostProfile(string file = "ClayPost", bool withDof = true)
         {
-            string path = Dir + "/ClayPost.asset";
+            string path = Dir + "/" + file + ".asset";
             var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
             if (p != null) AssetDatabase.DeleteAsset(path);
             p = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -491,6 +577,7 @@ namespace ClayClimb.EditorTools
             var bl = p.Add<Bloom>(true); bl.threshold.Override(0.95f); bl.intensity.Override(0.55f); bl.scatter.Override(0.65f); bl.tint.Override(new Color(1f, 0.85f, 0.6f));
             var vg = p.Add<Vignette>(true); vg.intensity.Override(0.28f); vg.smoothness.Override(0.5f); vg.color.Override(new Color(0.25f, 0.13f, 0.05f));
             var dof = p.Add<DepthOfField>(true);
+            dof.active = withDof;
             dof.mode.Override(DepthOfFieldMode.Bokeh);
             dof.focusDistance.Override(13f);
             dof.focalLength.Override(150f);

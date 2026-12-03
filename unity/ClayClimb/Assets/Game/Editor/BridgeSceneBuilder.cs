@@ -12,7 +12,7 @@ namespace ClayClimb.EditorTools
     /// Builds the gray-box rope bridge scene, takes screenshots and runs an auto test.
     /// Menu: ClayClimb/...   Batch: -executeMethod ClayClimb.EditorTools.BridgeSceneBuilder.BuildAll
     /// </summary>
-    public static class BridgeSceneBuilder
+    public static partial class BridgeSceneBuilder
     {
         const string ScenePath = "Assets/Scenes/RopeBridge_Greybox.unity";
         const string MatDir = "Assets/Game/Materials";
@@ -460,7 +460,15 @@ namespace ClayClimb.EditorTools
             // pitched roof: two slabs
             ClayKit.Obj("RoofF", ClayKit.RoundedBox(new Vector3(3.0f, 0.16f, 1.6f), 0.07f, 3, 0.02f, 100), dark, p + new Vector3(0, 1.95f, -0.62f), Vector3.one, Quaternion.Euler(-32f, 0, 0), root);
             ClayKit.Obj("RoofB", ClayKit.RoundedBox(new Vector3(3.0f, 0.16f, 1.6f), 0.07f, 3, 0.02f, 101), dark, p + new Vector3(0, 1.95f, 0.62f), Vector3.one, Quaternion.Euler(32f, 0, 0), root);
-            ClayKit.Obj("Chimney", ClayKit.RoundedBox(new Vector3(0.3f, 0.7f, 0.3f), 0.06f, 3, 0.02f, 102), dark, p + new Vector3(0.8f, 2.3f, 0.4f), Vector3.one, null, root);
+            ClayKit.Obj("Chimney", ClayKit.RoundedBox(new Vector3(0.22f, 0.95f, 0.22f), 0.05f, 3, 0.02f, 102), dark, p + new Vector3(0.95f, 2.3f, 0.3f), Vector3.one, null, root);
+            // lattice bars over the glowing windows
+            foreach (float wx in new[] { -0.65f, 0.65f })
+            {
+                ClayKit.Obj("BarV", ClayKit.RoundedBox(new Vector3(0.05f, 0.46f, 0.05f), 0.02f, 2, 0f, 0), dark, p + new Vector3(wx, 0.95f, -1.19f), Vector3.one, null, root);
+                ClayKit.Obj("BarH", ClayKit.RoundedBox(new Vector3(0.46f, 0.05f, 0.05f), 0.02f, 2, 0f, 0), dark, p + new Vector3(wx, 0.95f, -1.19f), Vector3.one, null, root);
+                ClayKit.Obj("Frame", ClayKit.RoundedBox(new Vector3(0.54f, 0.07f, 0.07f), 0.02f, 2, 0f, 0), dark, p + new Vector3(wx, 1.19f, -1.17f), Vector3.one, null, root);
+                ClayKit.Obj("Frame", ClayKit.RoundedBox(new Vector3(0.54f, 0.07f, 0.07f), 0.02f, 2, 0f, 0), dark, p + new Vector3(wx, 0.71f, -1.17f), Vector3.one, null, root);
+            }
             var l = new GameObject("CabinLight").AddComponent<Light>();
             l.transform.SetParent(root); l.transform.position = p + new Vector3(0, 0.95f, -1.5f);
             l.type = LightType.Point; l.color = new Color(1f, 0.72f, 0.4f); l.range = 3f; l.intensity = 1.0f; l.shadows = LightShadows.None;
@@ -586,7 +594,7 @@ namespace ClayClimb.EditorTools
             var b = c.bridge;
             if (c.state == Climber.State.Hang) { i.left = i.right = true; i.up = true; return i; }
             if (c.state != Climber.State.Walk) return i;
-            bool windy = w.Warning || Mathf.Abs(w.Force) > 0.5f;
+            bool windy = w != null && (w.Warning || Mathf.Abs(w.Force) > 0.5f);
             if (windy && b.OnBridge(c.x))
             {
                 i.left = i.right = true; i.down = true;
