@@ -39,7 +39,8 @@ namespace ClayClimb.EditorTools
             var mValley = ClayKit.Mat("Valley", new Color(0.46f, 0.58f, 0.26f));
             var mRiver = ClayKit.WaterMat("River", new Color(0.12f, 0.60f, 0.74f, 0.86f));
             var mStreamBed = ClayKit.Mat("StreamBed", new Color(0.10f, 0.36f, 0.50f), 0.5f, 0.5f);
-            var mGlint = ClayKit.Mat("Glint", Color.white, 0.9f, 0f, new Color(3.2f, 3.2f, 3.0f));
+            var mGlint = ClayKit.Mat("Glint", Color.white, 0.9f, 0f, new Color(6f, 6f, 5.6f));
+            var mFoam = ClayKit.Mat("Foam", new Color(0.80f, 0.95f, 0.96f), 0.8f, 0.3f, new Color(0.15f, 0.25f, 0.26f));
             var mPlank = ClayKit.Mat("Plank", new Color(0.62f, 0.40f, 0.24f));
             var mPlank2 = ClayKit.Mat("Plank2", new Color(0.70f, 0.47f, 0.28f));
             var mRotten = ClayKit.Mat("PlankRotten", new Color(0.56f, 0.40f, 0.26f));
@@ -139,10 +140,19 @@ namespace ClayClimb.EditorTools
                 ClayKit.Obj("StreamBed", ClayKit.RoundedBox(new Vector3(1.5f, 0.1f, 3.9f), 0.08f, 3, 0.03f, 32), mStreamBed, sp + Vector3.up * 0.02f, Vector3.one, srot, world);
                 var water = ClayKit.Obj("Stream", ClayKit.WaterSheet(1), mRiver, sp + Vector3.up * 0.09f, new Vector3(1.45f, 1f, 3.9f), srot, world);
                 water.AddComponent<ClayClimb.WaterFlow>();
-                for (int i = 0; i < 18; i++) // glints that catch the light
+                var glints = new GameObject("Glints").transform; glints.SetParent(world);
+                glints.gameObject.AddComponent<ClayClimb.Twinkle>();
+                for (int i = 0; i < 44; i++) // glints that catch the light
                 {
                     var q = sp + srot * new Vector3((R() - 0.5f) * 1.2f, 0.11f, (R() - 0.5f) * 3.6f);
-                    ClayKit.Obj("Glint", lump(400 + i % 4, 0.1f), mGlint, q, new Vector3(0.035f, 0.01f, 0.02f + R() * 0.04f), srot, world);
+                    float gs = 0.5f + R();
+                    ClayKit.Obj("Glint", lump(400 + i % 4, 0.1f), mGlint, q, new Vector3(0.035f, 0.01f, 0.03f) * gs, srot * Quaternion.Euler(0, R() * 90f, 0), glints);
+                }
+                for (int i = 0; i < 16; i++) // pale foam along both banks
+                {
+                    float side = i % 2 == 0 ? 0.66f : -0.66f;
+                    var q = sp + srot * new Vector3(side, 0.1f, -1.8f + (i / 2) * 0.5f + R() * 0.2f);
+                    ClayKit.Obj("Foam", lump(410 + i % 5, 0.3f), mFoam, q, new Vector3(0.14f, 0.03f, 0.35f), srot, world);
                 }
                 // stepping stones across the stream
                 for (int i = 0; i < 3; i++)
@@ -403,30 +413,30 @@ namespace ClayClimb.EditorTools
 
         static void Maple(Vector3 basePos, float h, Material[] leaf, Material trunk, Transform parent, int seed, System.Func<float> R)
         {
-            // round bushy crown built from puffy clusters, each one a drooping ring of petal lobes (reference look)
+            // round, full crown: petal clumps spread over a dome, each tipped outward so the leaves drip down the sides
             var root = new GameObject("Maple").transform; root.SetParent(parent); root.position = basePos;
             var m = leaf[seed % 3];
             ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(h * 0.1f, h * 0.55f, h * 0.1f), h * 0.04f, 3, 0.01f, 0), trunk, basePos + Vector3.up * h * 0.27f, Vector3.one, null, root);
-            float cr = h * 0.48f;
-            void Cluster(Vector3 p, float size, int k)
+            float cr = h * 0.42f;
+            var c = basePos + Vector3.up * h * 0.72f;
+            ClayKit.Obj("Core", ClayKit.Lump(0.12f, seed % 6), m, c + Vector3.down * cr * 0.1f, new Vector3(cr * 1.25f, cr * 1.05f, cr * 1.25f), null, root);
+            const int K = 9;
+            float spin = R() * 6.28f;
+            for (int i = 0; i < K; i++)
             {
-                // two shingled rows of leaves per clump
-                var tilt = Quaternion.Euler((R() - 0.5f) * 14f, R() * 360f, (R() - 0.5f) * 14f);
-                ClayKit.Obj("Tier", ClayKit.MapleTier(10 + k % 3, (seed * 7 + k) % 10), m, p, new Vector3(size, size * 0.5f, size), tilt, root);
-                ClayKit.Obj("Tier", ClayKit.MapleTier(8 + k % 2, (seed * 7 + k + 3) % 10), m, p + Vector3.up * size * 0.2f, new Vector3(size * 0.68f, size * 0.42f, size * 0.68f), tilt * Quaternion.Euler(0, 17f, 0), root);
+                // points on the upper 3/4 of a sphere (golden spiral)
+                float yN = 1f - (i + 0.5f) / K * 1.45f;
+                float rr = Mathf.Sqrt(Mathf.Max(0f, 1f - yN * yN));
+                float a = spin + i * 2.39996f;
+                var n = new Vector3(Mathf.Cos(a) * rr, yN, Mathf.Sin(a) * rr);
+                var up = Vector3.Slerp(Vector3.up, n, 0.8f).normalized;
+                var rot = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0, R() * 360f, 0);
+                float size = cr * (i == 0 ? 1.1f : 1.0f + R() * 0.15f);
+                ClayKit.Obj("Tier", ClayKit.MapleTier(10 + i % 3, (seed * 7 + i) % 10), m, c + n * cr * 0.7f - up * size * 0.1f,
+                    new Vector3(size * 0.95f, size * 0.55f, size * 0.95f), rot, root);
+                ClayKit.Obj("Tier", ClayKit.MapleTier(8 + i % 2, (seed * 7 + i + 5) % 10), m, c + n * cr * 0.7f + up * size * 0.08f,
+                    new Vector3(size * 0.6f, size * 0.4f, size * 0.6f), rot * Quaternion.Euler(0, 20f, 0), root);
             }
-            float a0 = R() * 6.28f;
-            for (int i = 0; i < 4; i++)
-            {
-                float a = a0 + i * Mathf.PI * 0.5f;
-                Cluster(basePos + new Vector3(Mathf.Cos(a) * cr * 0.6f, h * 0.52f, Mathf.Sin(a) * cr * 0.6f), cr * 1.1f, i);
-            }
-            for (int i = 0; i < 2; i++)
-            {
-                float a = a0 + 0.8f + i * Mathf.PI;
-                Cluster(basePos + new Vector3(Mathf.Cos(a) * cr * 0.35f, h * 0.72f, Mathf.Sin(a) * cr * 0.35f), cr * 1.0f, 4 + i);
-            }
-            Cluster(basePos + Vector3.up * h * 0.88f, cr * 0.8f, 6);
         }
 
         static void Cabin(Vector3 p, Material wood, Material dark, Material glow, Transform parent)
