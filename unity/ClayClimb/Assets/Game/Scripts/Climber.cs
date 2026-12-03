@@ -32,6 +32,10 @@ namespace ClayClimb
         public Transform model;
         public Transform armL, foreArmL, handBoneL, armR, foreArmR, handBoneR;
         string animState = "";
+        [Header("Parts: body + motions + equipment. The current game action picks the motion.")]
+        public CharacterParts parts;
+        public string action = "stand";
+        public float actionT;   // seconds into the current action's clip
         public WindGusts wind;
 
         [Header("Tuning")]
@@ -95,7 +99,7 @@ namespace ClayClimb
 
         public void Step(float dt, ClimbInput inp)
         {
-            if (finished) { bridge.Step(dt, 0); return; }
+            if (finished) { bridge.Step(dt, 0); TickAction(dt); return; }
             playTime += dt;
             if (messageT > 0) messageT -= dt;
             lastInput = inp;
@@ -128,6 +132,41 @@ namespace ClayClimb
                 checkpoint = x;
                 Say("중간 지점! 여기서부터 다시 시작해요", 1.6f);
             }
+            TickAction(dt);
+        }
+
+        /// <summary>Which motion fits what the climber is doing right now.</summary>
+        public string PickAction()
+        {
+            if (finished) return "cheer";
+            switch (state)
+            {
+                case State.Falling: return "fall";
+                case State.Air: return "jump";
+                case State.Hang: return climbUpT > 0.05f ? "climb_up" : "hang";
+            }
+            bool moving = Mathf.Abs(lastInput.move) > 0.01f;
+            bool freeHands = bridge.OnBridge(x) && !HoldL && !HoldR;
+            if (crouch) return moving ? "crouch_walk" : "crouch";
+            if (moving) return freeHands ? "balance_walk" : "walk";
+            return freeHands && Mathf.Abs(balance) > 0.35f ? "wobble" : "stand"; // otherwise stand still
+        }
+
+        /// <summary>How fast the current motion plays (walks follow the walking speed).</summary>
+        public float ActionRate()
+        {
+            if (action == "walk" || action == "balance_walk" || action == "crouch_walk")
+                return Mathf.Lerp(0.6f, 1.1f, Mathf.Abs(lastInput.move));
+            return 1f;
+        }
+
+        void TickAction(float dt)
+        {
+            string want = PickAction();
+            if (parts != null && !parts.Has(want)) want = want.Contains("walk") ? "walk" : "stand";
+            var m = parts != null ? parts.Get(want) : null;
+            if (want != action) { action = want; actionT = m != null ? m.start : 0f; }
+            else actionT += dt * ActionRate() * (m != null ? m.speed : 1f);
         }
 
         void StepWalk(float dt, ClimbInput inp, float windForce)
@@ -355,7 +394,8 @@ namespace ClayClimb
                 d.y = y;
                 return d;
             }
-            if (state == State.Hang) return bridge.DeckWorld(x) + Vector3.down * 1.1f;
+            // hanging from the rails: with a hang motion the hands sit about 1.3 m above the feet
+            if (state == State.Hang) return bridge.DeckWorld(x) + Vector3.down * (parts != null && parts.Has("hang") ? 0.55f : 1.1f);
             return bridge.OnBridge(x) ? bridge.DeckWorld(x) : OffWorld(x);
         }
 
@@ -374,14 +414,18 @@ namespace ClayClimb
             }
             if (model != null)
             {
-                // squash like clay when crouching
-                model.localScale = crouch ? new Vector3(1.08f, 0.78f, 1.08f) : Vector3.one;
+                // squash like clay when crouching (only when there is no crouch motion)
+                bool squash = crouch && (parts == null || !parts.Has("crouch"));
+                model.localScale = squash ? new Vector3(1.08f, 0.78f, 1.08f) : Vector3.one;
                 if (anim != null && Application.isPlaying)
                 {
-                    bool moving = state == State.Walk && Mathf.Abs(lastInput.move) > 0.01f;
-                    string want = moving ? "walk" : "stand"; // stand still when no key is pressed
-                    if (want != animState) { anim.CrossFade(want, 0.2f, 0, 0f); animState = want; }
-                    anim.speed = moving ? Mathf.Lerp(0.6f, 1.1f, Mathf.Abs(lastInput.move)) * (crouch ? 0.6f : 1f) : 1f;
+                    if (action != animState)
+                    {
+                        var m = parts != null ? parts.Get(action) : null;
+                        anim.CrossFadeInFixedTime(action, 0.15f, 0, m != null ? m.start : 0f);
+                        animState = action;
+                    }
+                    anim.speed = ActionRate();
                 }
             }
             PlaceHand(handL, HoldL, 1);

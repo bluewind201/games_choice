@@ -377,24 +377,7 @@ namespace ClayClimb.EditorTools
             climber.flatEnds = true; climber.startY = 0f; climber.endY = HIGH;
             climber.minX = -1.4f; climber.maxX = bridge.length + 2.4f;
             climber.x = -1.2f; climber.checkpoint = -1.2f;
-            var heroPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HeroDir + "/hero_walk.glb");
-            if (heroPrefab != null)
-            {
-                var model = (GameObject)PrefabUtility.InstantiatePrefab(heroPrefab);
-                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
-                model.name = "HeroModel";
-                model.transform.SetParent(climberGo.transform, false);
-                model.transform.localRotation = Quaternion.Euler(0, 90f, 0);
-                var anim = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
-                anim.runtimeAnimatorController = HeroController();
-                anim.applyRootMotion = false;
-                anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                climber.anim = anim; climber.model = model.transform;
-                Transform F(string nm) => FindDeep(model.transform, nm);
-                climber.armL = F("LeftArm"); climber.foreArmL = F("LeftForeArm"); climber.handBoneL = F("LeftHand");
-                climber.armR = F("RightArm"); climber.foreArmR = F("RightForeArm"); climber.handBoneR = F("RightHand");
-                foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
-            }
+            HeroKit.Spawn(climber);
             var mSkin = ClayKit.Mat("Skin", new Color(0.98f, 0.80f, 0.66f), 0.35f, 0.3f);
             climber.handL = ClayKit.Obj("HandL", lump(10, 0.05f), mSkin, Vector3.zero, Vector3.one * 0.16f).transform;
             climber.handR = ClayKit.Obj("HandR", lump(11, 0.05f), mSkin, Vector3.zero, Vector3.one * 0.16f).transform;

@@ -281,25 +281,7 @@ namespace ClayClimb.EditorTools
             var climberGo = new GameObject("Climber");
             var climber = climberGo.AddComponent<Climber>();
             climber.bridge = bridge;
-            var heroPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HeroDir + "/hero_walk.glb");
-            if (heroPrefab != null)
-            {
-                var model = (GameObject)PrefabUtility.InstantiatePrefab(heroPrefab);
-                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
-                model.name = "HeroModel";
-                model.transform.SetParent(climberGo.transform, false);
-                model.transform.localRotation = Quaternion.Euler(0, 90f, 0); // model faces +Z, climber faces +X
-                var anim = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
-                anim.runtimeAnimatorController = HeroController();
-                anim.applyRootMotion = false;
-                anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                climber.anim = anim;
-                climber.model = model.transform;
-                Transform F(string n) => FindDeep(model.transform, n);
-                climber.armL = F("LeftArm"); climber.foreArmL = F("LeftForeArm"); climber.handBoneL = F("LeftHand");
-                climber.armR = F("RightArm"); climber.foreArmR = F("RightForeArm"); climber.handBoneR = F("RightHand");
-                foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
-            }
+            if (HeroKit.Spawn(climber) != null) { }
             else
             {
                 var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
@@ -367,48 +349,14 @@ namespace ClayClimb.EditorTools
             return null;
         }
 
-        /// <summary>Copies each Meshy clip as a looping .anim and wires idle/walk/run states.</summary>
-        static UnityEditor.Animations.AnimatorController HeroController()
-        {
-            string cpath = HeroDir + "/HeroController.controller";
-            AssetDatabase.DeleteAsset(cpath);
-            var ctrl = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(cpath);
-            var sm = ctrl.layers[0].stateMachine;
-            foreach (var n in new[] { "idle", "walk", "run" })
-            {
-                AnimationClip src = null;
-                foreach (var o in AssetDatabase.LoadAllAssetsAtPath($"{HeroDir}/hero_{n}.glb")) if (o is AnimationClip c) src = c;
-                if (src == null) continue;
-                string apath = $"{HeroDir}/hero_{n}.anim";
-                AssetDatabase.DeleteAsset(apath);
-                var clip = Object.Instantiate(src);
-                clip.name = "hero_" + n;
-                var st = AnimationUtility.GetAnimationClipSettings(clip);
-                st.loopTime = true;
-                AnimationUtility.SetAnimationClipSettings(clip, st);
-                AssetDatabase.CreateAsset(clip, apath);
-                var state = sm.AddState(n);
-                state.motion = clip;
-                if (n == "idle")
-                {
-                    // "stand": the idle clip frozen on its first frame, so the hero stays still instead of fidgeting
-                    var stand = sm.AddState("stand");
-                    stand.motion = clip;
-                    stand.speed = 0f;
-                    sm.defaultState = stand;
-                }
-            }
-            AssetDatabase.SaveAssets();
-            return ctrl;
-        }
-
         public static string shotClip = "walk";
+        /// <summary>Poses the hero for a still: "idle" = standing, "walk" = whatever fits the climber's state, or an action name.</summary>
         public static void PoseForShot(Climber c, float animTime)
         {
             if (c.model == null) return;
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_{shotClip}.anim");
-            if (clip != null) clip.SampleAnimation(c.model.gameObject, animTime);
-            c.model.localPosition = Vector3.zero;
+            string a = shotClip == "idle" ? "stand" : shotClip == "walk" ? (c.state == Climber.State.Hang ? "hang" : c.crouch ? "crouch_walk" : "walk") : shotClip;
+            c.action = a; c.actionT = animTime;
+            HeroKit.Sample(c);
             c.ApplyVisual();
             c.PoseArms();
         }
@@ -531,6 +479,10 @@ namespace ClayClimb.EditorTools
             Shot("hero_10_stand", c => { c.x = -3f; }, new Vector3(-1.6f, 1.8f, -3.2f));
             shotClip = "walk";
             Shot("hero_09_hold_rails", c => { c.x = 6f; c.crouch = false; ForceHold(c); c.balance = 0.35f; }, new Vector3(-3f, 2.8f, -4.5f));
+            Shot("hero_11_hang", c => { c.x = 17f; ForceHold(c); c.state = Climber.State.Hang; }, new Vector3(-2.6f, 2.0f, -4.2f));
+            shotClip = "balance_walk";
+            Shot("hero_12_balance_walk", c => { c.x = 4f; c.balance = 0.2f; }, new Vector3(-2.6f, 2.0f, -4.2f));
+            shotClip = "walk";
             Debug.Log("[ClayClimb] Screenshots saved to " + OutDir);
         }
 
@@ -658,8 +610,6 @@ namespace ClayClimb.EditorTools
             var w = Object.FindFirstObjectByType<WindGusts>();
             var follow = Object.FindFirstObjectByType<FollowCamera>();
             var cam = follow.GetComponent<Camera>();
-            var walk = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_walk.anim");
-            var idle = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_idle.anim");
             var waters = Object.FindObjectsByType<WaterFlow>(FindObjectsSortMode.None);
             c.useKeyboard = false; c.x = -4.5f;
             Random.InitState(11);
@@ -668,23 +618,16 @@ namespace ClayClimb.EditorTools
             var rt = new RenderTexture(W, H, 24) { antiAliasing = 4 };
             var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
             cam.targetTexture = rt;
-            float walkT = 0f, t = 0f; int frame = 0, endHold = 0;
+            float t = 0f; int frame = 0, endHold = 0;
             follow.Snap(0f);
             for (int f = 0; f < 60 * 60 && endHold < 90; f++)
             {
                 var inp = f < 45 ? new ClimbInput() : Careful(c, w, m); // stand still for a moment first
                 w.Step(dt); c.Step(dt, inp); t += dt;
                 if (c.finished) endHold++;
-                bool moving = c.state == Climber.State.Walk && Mathf.Abs(inp.move) > 0.01f;
-                if (moving) walkT += dt * Mathf.Lerp(0.6f, 1.1f, Mathf.Abs(inp.move)) * (c.crouch ? 0.6f : 1f);
                 if (f % 2 != 0) continue;
                 c.bridge.Apply();
-                if (c.model != null)
-                {
-                    if (moving && walk != null) walk.SampleAnimation(c.model.gameObject, walkT % walk.length);
-                    else if (idle != null) idle.SampleAnimation(c.model.gameObject, 0f);
-                    c.model.localPosition = Vector3.zero;
-                }
+                HeroKit.Sample(c);
                 c.ApplyVisual(); c.PoseArms();
                 foreach (var wf in waters) { var mat = wf.GetComponent<Renderer>().sharedMaterial; mat.SetTextureOffset("_BaseMap", wf.speed * t); }
                 follow.Snap(dt * 2);
