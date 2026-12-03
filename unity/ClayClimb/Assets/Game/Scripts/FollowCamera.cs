@@ -7,8 +7,8 @@ namespace ClayClimb
     public class FollowCamera : MonoBehaviour
     {
         public Transform target;
-        public Vector3 offset = new Vector3(-3.5f, 7.5f, -10f);
-        public Vector3 lookAhead = new Vector3(2.5f, -0.5f, 0f);
+        public Vector3 offset = new Vector3(-2.8f, 5.6f, -7.6f);
+        public Vector3 lookAhead = new Vector3(2.2f, 0.2f, 0f);
         public float smooth = 4f;
         public Climber climber;
         public UnityEngine.Rendering.Volume volume; // tilt-shift style depth of field follows the player

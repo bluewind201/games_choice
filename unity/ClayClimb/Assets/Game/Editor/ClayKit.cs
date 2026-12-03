@@ -271,7 +271,7 @@ namespace ClayClimb.EditorTools
                 {
                     float a = s / (float)sides * Mathf.PI * 2, tt = r / (float)rings, L = lobe(a);
                     float rad = 0.5f * tt * (0.66f + 0.34f * L) * wob(a);
-                    float y = 0.5f * (1f - tt * tt) * 0.9f + 0.05f - 0.10f * tt * tt * tt * L - 0.07f * Mathf.SmoothStep(0f, 1f, (tt - 0.45f) / 0.55f) * (1 - L);
+                    float y = 0.5f * (1f - tt * tt) * 0.9f + 0.05f - 0.10f * tt * tt * tt * L - 0.08f * Mathf.SmoothStep(0f, 1f, (tt - 0.72f) / 0.28f) * (1 - L);
                     v.Add(new Vector3(Mathf.Cos(a) * rad, y, Mathf.Sin(a) * rad)); uv.Add(new Vector2(s / (float)sides * 3, tt));
                 }
             int bot = v.Count;
@@ -281,7 +281,7 @@ namespace ClayClimb.EditorTools
                 {
                     float a = s / (float)sides * Mathf.PI * 2, tt = r / (float)rings, L = lobe(a);
                     float rad = 0.5f * tt * (0.66f + 0.34f * L) * wob(a) * 0.97f;
-                    float yTop = 0.5f * (1f - tt * tt) * 0.9f + 0.05f - 0.10f * tt * tt * tt * L - 0.07f * Mathf.SmoothStep(0f, 1f, (tt - 0.45f) / 0.55f) * (1 - L);
+                    float yTop = 0.5f * (1f - tt * tt) * 0.9f + 0.05f - 0.10f * tt * tt * tt * L - 0.08f * Mathf.SmoothStep(0f, 1f, (tt - 0.72f) / 0.28f) * (1 - L);
                     float y = Mathf.Lerp(0.25f, yTop - 0.09f, tt);
                     v.Add(new Vector3(Mathf.Cos(a) * rad, y, Mathf.Sin(a) * rad)); uv.Add(new Vector2(s / (float)sides * 3, tt));
                 }
@@ -494,7 +494,7 @@ namespace ClayClimb.EditorTools
             dof.mode.Override(DepthOfFieldMode.Bokeh);
             dof.focusDistance.Override(13f);
             dof.focalLength.Override(150f);
-            dof.aperture.Override(2.8f);
+            dof.aperture.Override(5.6f);
             dof.bladeCount.Override(6);
             var lgg = p.Add<ShadowsMidtonesHighlights>(true);
             lgg.shadows.Override(new Vector4(1.0f, 0.93f, 0.95f, 0f));

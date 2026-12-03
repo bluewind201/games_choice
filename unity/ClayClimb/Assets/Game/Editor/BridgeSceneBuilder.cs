@@ -193,7 +193,7 @@ namespace ClayClimb.EditorTools
                 float h = 2.0f + R() * 1.6f, r = h * 0.36f;
                 if (!Free(x, z, r)) continue;
                 Take(x, z, r);
-                if (placed % 3 == 1) Pine(new Vector3(x, 0, z), h, mPine, mTrunk, world);
+                if (placed % 5 < 2) Pine(new Vector3(x, 0, z), h, mPine, mTrunk, world);
                 else Maple(new Vector3(x, 0, z), h, leafMats, mTrunk, world, placed, R);
                 placed++;
             }
@@ -342,7 +342,9 @@ namespace ClayClimb.EditorTools
             cam.backgroundColor = new Color(0.93f, 0.82f, 0.62f);
             var camData = cam.GetUniversalAdditionalCameraData();
             camData.renderPostProcessing = true;
-            camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            camData.antialiasing = AntialiasingMode.None; // MSAA 4x from the pipeline asset keeps the hero crisp
+            cam.allowMSAA = true;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
             camGo.AddComponent<AudioListener>();
             var follow = camGo.AddComponent<FollowCamera>();
             follow.target = climberGo.transform;
@@ -549,6 +551,7 @@ namespace ClayClimb.EditorTools
             const int w = 1600, h = 900;
             var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             cam.targetTexture = rt;
+            cam.Render(); // warm-up: the first frame after loading can miss lighting/grading
             cam.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
@@ -634,6 +637,60 @@ namespace ClayClimb.EditorTools
                 prevT = c.messageT;
             }
             return $"[{label}] finished={c.finished} time={c.playTime:0.0}s falls={c.falls} heartsLost={heartsLost} maxBalance={maxBal:0.00} minGrip={minGrip:0.00} x={c.x:0.0}\n{log}";
+        }
+
+        /// <summary>Plays the "careful" crossing and renders it frame by frame (30 fps) for a preview video.</summary>
+        public static void RecordVideo()
+        {
+            string dir = "D:/Unity/video_frames";
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(ScenePath);
+            var c = Object.FindFirstObjectByType<Climber>();
+            var w = Object.FindFirstObjectByType<WindGusts>();
+            var follow = Object.FindFirstObjectByType<FollowCamera>();
+            var cam = follow.GetComponent<Camera>();
+            var walk = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_walk.anim");
+            var idle = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_idle.anim");
+            var waters = Object.FindObjectsByType<WaterFlow>(FindObjectsSortMode.None);
+            c.useKeyboard = false; c.x = -4.5f;
+            Random.InitState(11);
+            var m = new Memo();
+            const float dt = 1f / 60f; const int W = 1280, H = 720;
+            var rt = new RenderTexture(W, H, 24) { antiAliasing = 4 };
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            cam.targetTexture = rt;
+            float walkT = 0f, t = 0f; int frame = 0, endHold = 0;
+            follow.Snap(0f);
+            for (int f = 0; f < 60 * 60 && endHold < 90; f++)
+            {
+                var inp = f < 45 ? new ClimbInput() : Careful(c, w, m); // stand still for a moment first
+                w.Step(dt); c.Step(dt, inp); t += dt;
+                if (c.finished) endHold++;
+                bool moving = c.state == Climber.State.Walk && Mathf.Abs(inp.move) > 0.01f;
+                if (moving) walkT += dt * Mathf.Lerp(0.6f, 1.1f, Mathf.Abs(inp.move)) * (c.crouch ? 0.6f : 1f);
+                if (f % 2 != 0) continue;
+                c.bridge.Apply();
+                if (c.model != null)
+                {
+                    if (moving && walk != null) walk.SampleAnimation(c.model.gameObject, walkT % walk.length);
+                    else if (idle != null) idle.SampleAnimation(c.model.gameObject, 0f);
+                    c.model.localPosition = Vector3.zero;
+                }
+                c.ApplyVisual(); c.PoseArms();
+                foreach (var wf in waters) { var mat = wf.GetComponent<Renderer>().sharedMaterial; mat.SetTextureOffset("_BaseMap", wf.speed * t); }
+                follow.Snap(dt * 2);
+                cam.Render();
+                if (frame == 0) cam.Render();
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+                File.WriteAllBytes($"{dir}/f_{frame:00000}.jpg", tex.EncodeToJPG(92));
+                frame++;
+            }
+            foreach (var wf in waters) wf.GetComponent<Renderer>().sharedMaterial.SetTextureOffset("_BaseMap", Vector2.zero);
+            cam.targetTexture = null; RenderTexture.active = null;
+            Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
+            Debug.Log($"[ClayClimb] VIDEO frames={frame} finished={c.finished} time={c.playTime:0.0}");
         }
 
         public static void CheckMeshes()
