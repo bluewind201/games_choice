@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="help"><b>출렁다리 건너기</b><br>←→ 걷기 · ↓ 웅크리기(느리지만 균형 잘 잡힘) · C 점프<br><b>Z·X 누르고 있으면 난간 밧줄을 잡고</b> 걸어요 (느려지지만 바람·출렁임에 강함)<br>빨리 걸으면 다리가 크게 출렁여 균형이 흔들려요<br><b>썩은 널빤지</b>는 겉으로 잘 안 보여요. <b>↑로 앞 널빤지를 발로 톡톡</b> 쳐 보면 썩은 것에 X 표시. 쿵쿵 뛰거나 멈춰 서면 부서져요<br><b>낙석 길</b>: 굴러오는 돌을 ↑↓로 옆으로 피하기, 작은 돌은 C로 점프<br><b>마주 오는 짐꾼·염소</b>: 가까이 오면 ↓ 웅크리고 난간 잡아 비켜 서기 (아니면 밀려서 휘청)<br>균형을 잃거나 발밑이 꺼질 때 난간을 잡고 있었다면 매달려요<br><b>매달렸을 때</b> 한 손 떼고 방향키로 손을 난간에 맞춰 다시 누르기 → 양손 ↑로 끌어올라 널빤지 위로<br><button id="hideHelp">접기</button></div>
+<div id="help"><b>출렁다리 건너기</b><br>←→ 걷기 · ↓ 웅크리기(느리지만 균형 잘 잡힘) · C 점프<br><b>Z·X 누르고 있으면 난간 밧줄을 잡고</b> 걸어요 (느려지지만 바람·출렁임에 강함)<br>빨리 걸으면 다리가 크게 출렁여 균형이 흔들려요<br><b>썩은 널빤지</b>는 겉으로 잘 안 보여요. <b>↑로 앞 널빤지를 발로 톡톡</b> 쳐 보면 썩은 것에 X 표시. 쿵쿵 뛰거나 멈춰 서면 부서져요<br><b>낙석 길</b>: 굴러오는 돌을 ↑↓로 옆으로 피하기, 작은 돌은 C로 점프<br><b>마주 오는 짐꾼·염소</b>: 가까이 오면 ↓ 웅크리고 난간 잡아 비켜 서기 (아니면 밀려서 휘청)<br><b>균형</b>: 기울수록 느려지고, 많이 기울면 점프 불가, 난간 잡은 손 악력이 빠져요. 끝까지 기울면 맨손은 추락(♥-1), 난간을 잡았어도 한 손으로 겨우 매달려요<br><b>매달렸을 때</b> 한 손 떼고 방향키로 손을 난간에 맞춰 다시 누르기 → 양손 ↑로 끌어올라 널빤지 위로<br><button id="hideHelp">접기</button></div>
 <div id="pad">
  <div class="grp dir">
   <div></div><div class="k" data-k="ArrowUp">↑</div><div></div>
@@ -116,9 +116,12 @@ function updWalk(dt){
  const onBr=brAt(P.x);const onTrail=P.x>TRAIL0-60;P.crouch=held.has('d')&&!onTrail;
  if(onTrail){const dz=(held.has('u')?1:0)-(held.has('d')?1:0);P.z=Math.max(-62,Math.min(62,P.z+dz*190*dt));}else P.z*=Math.max(0,1-6*dt);
  const rail=!!onBr&&(held.has('z')||held.has('x'));
- for(const s of['L','R']){const h=P.hands[s];h.g=rail&&held.has(h.k)&&onBr?{b:onBr,x:P.x+(s==='L'?-12:12)}:null;h.grip=Math.min(100,h.grip+25*dt);}
+ for(const s of['L','R']){const h=P.hands[s];h.g=rail&&held.has(h.k)&&onBr?{b:onBr,x:P.x+(s==='L'?-12:12)}:null;const lean=Math.abs(P.bal);
+  if(h.g&&lean>.35){h.grip-=lean*22*dt;if(h.grip<=0){h.grip=0;h.g=null;h.cd=1;pop(P.x,P.B.y-70,'손이 미끄러졌어요!','#f99');}}else h.grip=Math.min(100,h.grip+(h.g?6:25)*dt);}
+ const rail2=nGrab()>0;
  if(P.tapT>0){P.tapT-=dt;mx=0;}
- const sp=P.crouch?70:rail?110:175;P.x+=mx*sp*dt;P.walk=mx?P.walk+dt*sp/175:0;
+ const wob=Math.max(0,Math.abs(P.bal)-.4);const sp=(P.crouch?70:rail?110:175)*(1-wob*1.1);P.x+=mx*sp*dt;
+ if(wob>0&&mx&&Math.sin(G.t*13)>.6)P.bal+=Math.sign(P.bal)*wob*.9*dt; // stumbling forward makes it worseP.walk=mx?P.walk+dt*sp/175:0;
  const s=surfaceAt(P.x);
  if(!s){ // stepped into a hole
   if(rail){const b=brAt(P.x);for(const q of['L','R']){const h=P.hands[q];if(held.has(h.k))h.g={b,x:P.x+(q==='L'?-12:12)};}P.B.y+=4;P.v={x:0,y:0};toHang('발밑이 비었어요! 난간에 매달림');return;}
@@ -134,12 +137,13 @@ function updWalk(dt){
   const wind=G.gust>0?G.gustDir*G.gustPow:0;const bv=deckV(s.b,P.x),bz=deckVZ(s.b,P.x);
   addLoad(s.b,s.b.zload,P.x,P.bal*700);
   let drift=wind+Math.abs(bv)*.0045*(P.bal>=0?1:-1)-bz*.006+mx*Math.sin(G.t*9)*.12;
-  const k=(rail?.22:1)*(P.crouch?.4:1);
-  P.bal+=drift*k*dt;P.bal-=P.bal*(rail?2.2:P.crouch?1.6:.5)*dt;
-  if(Math.abs(P.bal)>=1){P.bal=0;if(rail){P.B.y+=6;P.v={x:P.face*40,y:60};toHang('균형을 잃었어요! 난간에 매달림');return;}
+  const k=(rail2?.42:1)*(P.crouch?.45:1);
+  P.bal+=drift*k*dt;P.bal-=P.bal*(rail2?1.5:P.crouch?1.3:.5)*dt;
+  if(Math.abs(P.bal)>=1){P.bal=0;if(rail2){const keep=P.hands.L.g?'L':'R',drop=keep==='L'?'R':'L';P.hands[drop].g=null;P.hands[drop].cd=.6;P.hands[keep].grip=Math.max(5,P.hands[keep].grip-35);
+   P.B.y+=6;P.v={x:P.face*40,y:60};pop(P.x,P.B.y-70,'한 손으로 겨우 버팀!','#f99');toHang('균형을 잃고 미끄러졌어요! 한 손으로 매달림');return;}
    P.v={x:(P.bal>=0?1:-1)*60,y:-80};toAir();P.lost=true;say('으악! 균형을 잃었어요',1.4);return;}
  }else{P.bal*=Math.max(0,1-4*dt);}
- for(const e of edges){if(e==='c'){P.v={x:mx*sp*1.25,y:-470};toAir();return;}
+ for(const e of edges){if(e==='c'&&Math.abs(P.bal)>.65){pop(P.x,P.B.y-70,'휘청여서 못 뛰어요','#fc8');continue;}if(e==='c'){P.v={x:mx*sp*1.25,y:-470};toAir();return;}
   if(e==='u'&&s.b&&!onTrail&&P.tapT<=0){P.tapT=.4;const tx=P.x+P.face*34,b=brAt(tx);if(b){const i=segAt(b,tx),p=b.pl[i];const sy=deckY(b,tx)-40;
    if(p==='rot'){b.known[i]=1;pop(tx,sy,'푸석… 썩었다!','#ff6a4a');}else if(p==='ok')pop(tx,sy,'탁탁, 단단해요','#9f9');}}}
  updNpcs(dt,s,rail);
@@ -243,7 +247,7 @@ function drawNpc(n){const b=brAt(n.x);if(!b||!n.on||n.gone)return;const y=deckY(
   cx.strokeStyle='#777';cx.lineWidth=3;cx.beginPath();cx.moveTo(x0-24,y0-46-bob);cx.lineTo(x0-18,y0-56-bob);cx.stroke();cx.fillStyle='#222';cx.fillRect(x0-31,y0-40-bob,3,3);}}
 function playerZ(){const b=brAt(P.B.x);if(P.s==='walk')return b?deckZ(b,P.B.x)+P.bal*18:P.z;if(P.s==='hang'){return (b?deckZ(b,P.B.x):0)-HW-6;}return P.B.x>TRAIL0-60?P.z:(P.zAir||0);}
 function drawPlayer(){const b=P.B;const hl=[P.hands.L.x,P.hands.L.y],hr=[P.hands.R.x,P.hands.R.y];let fl,fr,tilt=0;
- if(P.s==='walk'){const w=Math.sin(P.walk*12)*9;const cr=P.crouch?12:0;fl=[b.x-6+w,b.y+44];fr=[b.x+6-w,b.y+44];tilt=P.bal*.55;b.y+=cr;
+ if(P.s==='walk'){const w=Math.sin(P.walk*12)*9;const cr=P.crouch?12:0;fl=[b.x-6+w,b.y+44];fr=[b.x+6-w,b.y+44];tilt=P.bal*.55+(Math.abs(P.bal)>.4?Math.sin(G.t*18)*.12*Math.abs(P.bal):0);b.y+=cr;
   if(!P.hands.L.g){hl[0]=b.x-14;hl[1]=b.y+6+w*.4;}else{const g=P.hands.L.g,dz=deckZ(g.b,g.x)-HW-playerZ();hl[0]=g.x+dz*ZX;hl[1]=railY(g.b,g.x)+dz*ZY;}
   if(!P.hands.R.g){hr[0]=b.x+14;hr[1]=b.y+6-w*.4;}else{const g=P.hands.R.g,dz=deckZ(g.b,g.x)-HW-playerZ();hr[0]=g.x+dz*ZX;hr[1]=railY(g.b,g.x)+dz*ZY;}}
  else{const sw=Math.max(-14,Math.min(14,-P.v.x*.03));fl=[b.x-7+sw,b.y+62];fr=[b.x+7+sw,b.y+60];tilt=Math.max(-.4,Math.min(.4,P.v.x*.0006));}
@@ -284,7 +288,9 @@ function draw(){
  cx.fillStyle='#2a1d14';cx.fillText((G.section||'출발')+'  '+fmt(G.t),16,60);
  if(P.s==='walk'&&brAt(P.x)){const x=16,y=92,w=240;cx.font='bold 13px system-ui';cx.fillText('균형 (가운데를 지키기)',x,y-6);cx.fillStyle='rgba(0,0,0,.25)';rr(x,y,w,16,8);cx.fill();
   cx.fillStyle='rgba(255,90,60,.45)';cx.fillRect(x,y,w*.12,16);cx.fillRect(x+w*.88,y,w*.12,16);const m=x+w/2+P.bal*w/2;cx.fillStyle=Math.abs(P.bal)>.7?'#ff4a2a':'#2a1d14';cx.fillRect(m-3,y-3,6,22);
-  cx.fillStyle='#2a1d14';cx.fillText((P.hands.L.g||P.hands.R.g)?'난간 잡음':P.crouch?'웅크림':'맨손',x+w+10,y+13);}
+  cx.fillStyle='#2a1d14';cx.fillText((P.hands.L.g||P.hands.R.g)?'난간 잡음':P.crouch?'웅크림':'맨손',x+w+10,y+13);
+  if(Math.abs(P.bal)>.4){cx.fillStyle='#ff4a2a';cx.fillText(Math.abs(P.bal)>.65?'휘청! 느려지고 점프 불가':'흔들림: 느려짐',x,y+38);}
+  if(P.hands.L.g||P.hands.R.g){cx.fillStyle='rgba(0,0,0,.25)';rr(x,y+48,240,8,4);cx.fill();const gm=Math.min(P.hands.L.g?P.hands.L.grip:100,P.hands.R.g?P.hands.R.grip:100);cx.fillStyle=gm<30?'#ff4a2a':'#4aa3ff';rr(x,y+48,240*gm/100,8,4);cx.fill();cx.fillStyle='#2a1d14';cx.font='bold 12px system-ui';cx.fillText('난간 잡은 손 악력 (기울면 빠짐)',x,y+70);}}
  if(P.s==='hang'){const bar=(x,y,v,lab,col)=>{cx.fillStyle='rgba(0,0,0,.3)';rr(x,y,140,14,7);cx.fill();cx.fillStyle=v<25?'#ff6a4a':col;rr(x,y,Math.max(0,140*v/100),14,7);cx.fill();cx.fillStyle='#2a1d14';cx.font='bold 13px system-ui';cx.fillText(lab,x,y-4);};
   bar(16,92,P.hands.L.grip,'왼손 악력 Z','#4aa3ff');bar(170,92,P.hands.R.grip,'오른손 악력 X','#ff9a3c');bar(16,128,(ARM_MAX-P.arm)/(ARM_MAX-ARM_MIN)*100,'끌어올리기 (양손 ↑)','#c9a06a');}
  if(G.msgT>0||G.done){cx.font='bold 22px system-ui';cx.textAlign='center';const tw=cx.measureText(G.msg).width+40;cx.fillStyle='rgba(30,20,14,.8)';rr(W/2-tw/2,Hh*.26-30,tw,44,12);cx.fill();cx.fillStyle='#fff';cx.fillText(G.msg,W/2,Hh*.26);}
