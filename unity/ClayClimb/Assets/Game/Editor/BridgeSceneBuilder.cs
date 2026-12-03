@@ -196,18 +196,40 @@ namespace ClayClimb.EditorTools
             var climberGo = new GameObject("Climber");
             var climber = climberGo.AddComponent<Climber>();
             climber.bridge = bridge;
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.DestroyImmediate(body.GetComponent<Collider>());
-            body.name = "Body";
-            body.transform.SetParent(climberGo.transform, false);
-            body.GetComponent<Renderer>().sharedMaterial = mHero;
-            climber.body = body.transform;
-            var head = ClayKit.Obj("Head", lump(8, 0.05f), mSkin, Vector3.zero, Vector3.one * 0.5f, null, climberGo.transform);
-            head.transform.localPosition = new Vector3(0, 1.85f, 0);
-            var hair = ClayKit.Obj("Hair", lump(9, 0.35f), mHair, Vector3.zero, new Vector3(0.56f, 0.3f, 0.56f), null, climberGo.transform);
-            hair.transform.localPosition = new Vector3(-0.03f, 2.02f, 0);
-            var pack = ClayKit.Obj("Backpack", ClayKit.RoundedBox(new Vector3(0.28f, 0.55f, 0.45f), 0.1f, 3, 0f, 0), mPack, Vector3.zero, Vector3.one, null, climberGo.transform);
-            pack.transform.localPosition = new Vector3(-0.32f, 1.1f, 0);
+            var heroPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HeroDir + "/hero_walk.glb");
+            if (heroPrefab != null)
+            {
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(heroPrefab);
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+                model.name = "HeroModel";
+                model.transform.SetParent(climberGo.transform, false);
+                model.transform.localRotation = Quaternion.Euler(0, 90f, 0); // model faces +Z, climber faces +X
+                var anim = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
+                anim.runtimeAnimatorController = HeroController();
+                anim.applyRootMotion = false;
+                anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                climber.anim = anim;
+                climber.model = model.transform;
+                Transform F(string n) => FindDeep(model.transform, n);
+                climber.armL = F("LeftArm"); climber.foreArmL = F("LeftForeArm"); climber.handBoneL = F("LeftHand");
+                climber.armR = F("RightArm"); climber.foreArmR = F("RightForeArm"); climber.handBoneR = F("RightHand");
+                foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            }
+            else
+            {
+                var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                Object.DestroyImmediate(body.GetComponent<Collider>());
+                body.name = "Body";
+                body.transform.SetParent(climberGo.transform, false);
+                body.GetComponent<Renderer>().sharedMaterial = mHero;
+                climber.body = body.transform;
+                var head = ClayKit.Obj("Head", lump(8, 0.05f), mSkin, Vector3.zero, Vector3.one * 0.5f, null, climberGo.transform);
+                head.transform.localPosition = new Vector3(0, 1.85f, 0);
+                var hair = ClayKit.Obj("Hair", lump(9, 0.35f), mHair, Vector3.zero, new Vector3(0.56f, 0.3f, 0.56f), null, climberGo.transform);
+                hair.transform.localPosition = new Vector3(-0.03f, 2.02f, 0);
+                var pack = ClayKit.Obj("Backpack", ClayKit.RoundedBox(new Vector3(0.28f, 0.55f, 0.45f), 0.1f, 3, 0f, 0), mPack, Vector3.zero, Vector3.one, null, climberGo.transform);
+                pack.transform.localPosition = new Vector3(-0.32f, 1.1f, 0);
+            }
             climber.handL = ClayKit.Obj("HandL", lump(10, 0.05f), mSkin, Vector3.zero, Vector3.one * 0.16f).transform;
             climber.handR = ClayKit.Obj("HandR", lump(11, 0.05f), mSkin, Vector3.zero, Vector3.one * 0.16f).transform;
 
@@ -247,6 +269,53 @@ namespace ClayClimb.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[ClayClimb] Scene built: " + ScenePath);
+        }
+
+        const string HeroDir = "Assets/Game/Characters/Hero";
+
+        static Transform FindDeep(Transform t, string n)
+        {
+            if (t.name == n) return t;
+            foreach (Transform c in t) { var r = FindDeep(c, n); if (r != null) return r; }
+            return null;
+        }
+
+        /// <summary>Copies each Meshy clip as a looping .anim and wires idle/walk/run states.</summary>
+        static UnityEditor.Animations.AnimatorController HeroController()
+        {
+            string cpath = HeroDir + "/HeroController.controller";
+            AssetDatabase.DeleteAsset(cpath);
+            var ctrl = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(cpath);
+            var sm = ctrl.layers[0].stateMachine;
+            foreach (var n in new[] { "idle", "walk", "run" })
+            {
+                AnimationClip src = null;
+                foreach (var o in AssetDatabase.LoadAllAssetsAtPath($"{HeroDir}/hero_{n}.glb")) if (o is AnimationClip c) src = c;
+                if (src == null) continue;
+                string apath = $"{HeroDir}/hero_{n}.anim";
+                AssetDatabase.DeleteAsset(apath);
+                var clip = Object.Instantiate(src);
+                clip.name = "hero_" + n;
+                var st = AnimationUtility.GetAnimationClipSettings(clip);
+                st.loopTime = true;
+                AnimationUtility.SetAnimationClipSettings(clip, st);
+                AssetDatabase.CreateAsset(clip, apath);
+                var state = sm.AddState(n);
+                state.motion = clip;
+                if (n == "idle") sm.defaultState = state;
+            }
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
+        public static void PoseForShot(Climber c, float animTime)
+        {
+            if (c.model == null) return;
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_walk.anim");
+            if (clip != null) clip.SampleAnimation(c.model.gameObject, animTime);
+            c.model.localPosition = Vector3.zero;
+            c.ApplyVisual();
+            c.PoseArms();
         }
 
         static void Maple(Vector3 basePos, float h, Material[] leaf, Material trunk, Transform parent, int seed, System.Func<float> R)
@@ -317,6 +386,8 @@ namespace ClayClimb.EditorTools
             Shot("bridge_05_overview", c => { c.x = 15f; }, new Vector3(-14f, 14f, -26f));
             Shot("clay_06_bridgehead_iso", c => { c.x = -2.5f; }, new Vector3(-7f, 7.5f, -9f));
             Shot("clay_07_follow_low", c => { c.x = 3f; }, new Vector3(-5f, 3.2f, -6.5f));
+            Shot("hero_08_close", c => { c.x = 1.5f; }, new Vector3(-2.2f, 2.4f, -3.6f));
+            Shot("hero_09_hold_rails", c => { c.x = 6f; c.crouch = false; ForceHold(c); c.balance = 0.35f; }, new Vector3(-3f, 2.8f, -4.5f));
             Debug.Log("[ClayClimb] Screenshots saved to " + OutDir);
         }
 
@@ -337,6 +408,7 @@ namespace ClayClimb.EditorTools
             c.bridge.loadX = c.x; c.bridge.loadAmount = 1f;
             c.bridge.Apply();
             c.ApplyVisual();
+            PoseForShot(c, 0.3f);
             var follow = Object.FindFirstObjectByType<FollowCamera>();
             if (camOffset.HasValue) follow.offset = camOffset.Value;
             follow.Snap(0f);

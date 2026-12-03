@@ -24,6 +24,11 @@ namespace ClayClimb
 
         public RopeBridge bridge;
         public Transform body, handL, handR;
+        [Header("Clay model (Meshy hero). When set, the placeholder body is hidden.")]
+        public Animator anim;
+        public Transform model;
+        public Transform armL, foreArmL, handBoneL, armR, foreArmR, handBoneR;
+        string animState = "";
         public WindGusts wind;
 
         [Header("Tuning")]
@@ -343,21 +348,61 @@ namespace ClayClimb
         public void ApplyVisual()
         {
             transform.position = FeetWorld();
+            // lean sideways with balance (positive balance = toward +Z side)
+            transform.rotation = Quaternion.Euler(balance * 35f, face > 0 ? 0f : 180f, 0f);
             if (body != null)
             {
                 float h = crouch ? 0.6f : 1f;
                 body.localScale = new Vector3(0.55f, 0.85f * h, 0.55f);
                 body.localPosition = new Vector3(0, 0.85f * h, 0);
-                // lean sideways with balance (positive balance = toward +Z side)
-                transform.rotation = Quaternion.Euler(balance * 35f, face > 0 ? 0f : 180f, 0f);
+            }
+            if (model != null)
+            {
+                // squash like clay when crouching
+                model.localScale = crouch ? new Vector3(1.08f, 0.78f, 1.08f) : Vector3.one;
+                if (anim != null && Application.isPlaying)
+                {
+                    bool moving = state == State.Walk && Mathf.Abs(lastInput.move) > 0.01f;
+                    string want = moving ? "walk" : "idle";
+                    if (want != animState) { anim.CrossFade(want, 0.15f); animState = want; }
+                    anim.speed = moving ? Mathf.Lerp(0.6f, 1.1f, Mathf.Abs(lastInput.move)) * (crouch ? 0.6f : 1f) : 1f;
+                }
             }
             PlaceHand(handL, HoldL, 1);
             PlaceHand(handR, HoldR, -1);
         }
 
+        void LateUpdate()
+        {
+            if (model != null) PoseArms();
+        }
+
+        /// <summary>After the animation: reach an arm to the rail while that hand holds it.</summary>
+        public void PoseArms()
+        {
+            if (!bridge.OnBridge(x)) return;
+            if (HoldL || state == State.Hang) Reach(armL, foreArmL, handBoneL, bridge.RailWorld(x, 1));
+            if (HoldR || state == State.Hang) Reach(armR, foreArmR, handBoneR, bridge.RailWorld(x, -1));
+        }
+
+        static void Reach(Transform arm, Transform fore, Transform hand, Vector3 target)
+        {
+            if (arm == null || fore == null || hand == null) return;
+            Aim(arm, fore.position, target);
+            Aim(fore, hand.position, target);
+        }
+
+        static void Aim(Transform bone, Vector3 childPos, Vector3 target)
+        {
+            Vector3 cur = childPos - bone.position, want = target - bone.position;
+            if (cur.sqrMagnitude < 1e-6f || want.sqrMagnitude < 1e-6f) return;
+            bone.rotation = Quaternion.FromToRotation(cur, want) * bone.rotation;
+        }
+
         void PlaceHand(Transform hand, bool holding, int side)
         {
             if (hand == null) return;
+            hand.gameObject.SetActive(model == null);
             if (holding && bridge.OnBridge(x)) hand.position = bridge.RailWorld(x, side);
             else hand.position = transform.position + transform.rotation * new Vector3(0.15f, crouch ? 0.7f : 1.05f, side * 0.35f * face);
         }
