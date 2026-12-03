@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="help"><b>출렁다리 건너기</b><br>←→ 걷기 · ↓ 웅크리기(느리지만 균형 잘 잡힘) · C 점프<br><b>Z·X 누르고 있으면 난간 밧줄을 잡고</b> 걸어요 (느려지지만 바람·출렁임에 강함)<br>빨리 걸으면 다리가 크게 출렁여 균형이 흔들려요<br><b>썩은 널빤지</b>는 겉으로 잘 안 보여요. <b>↑로 앞 널빤지를 발로 톡톡</b> 쳐 보면 썩은 것에 X 표시. 쿵쿵 뛰거나 멈춰 서면 부서져요<br><b>마주 오는 짐꾼·염소</b>: 가까이 오면 ↓ 웅크리고 난간 잡아 비켜 서기 (아니면 밀려서 휘청)<br>균형을 잃거나 발밑이 꺼질 때 난간을 잡고 있었다면 매달려요<br><b>매달렸을 때</b> 한 손 떼고 방향키로 손을 난간에 맞춰 다시 누르기 → 양손 ↑로 끌어올라 널빤지 위로<br><button id="hideHelp">접기</button></div>
+<div id="help"><b>출렁다리 건너기</b><br>←→ 걷기 · ↓ 웅크리기(느리지만 균형 잘 잡힘) · C 점프<br><b>Z·X 누르고 있으면 난간 밧줄을 잡고</b> 걸어요 (느려지지만 바람·출렁임에 강함)<br>빨리 걸으면 다리가 크게 출렁여 균형이 흔들려요<br><b>썩은 널빤지</b>는 겉으로 잘 안 보여요. <b>↑로 앞 널빤지를 발로 톡톡</b> 쳐 보면 썩은 것에 X 표시. 쿵쿵 뛰거나 멈춰 서면 부서져요<br><b>낙석 길</b>: 굴러오는 돌을 ↑↓로 옆으로 피하기, 작은 돌은 C로 점프<br><b>마주 오는 짐꾼·염소</b>: 가까이 오면 ↓ 웅크리고 난간 잡아 비켜 서기 (아니면 밀려서 휘청)<br>균형을 잃거나 발밑이 꺼질 때 난간을 잡고 있었다면 매달려요<br><b>매달렸을 때</b> 한 손 떼고 방향키로 손을 난간에 맞춰 다시 누르기 → 양손 ↑로 끌어올라 널빤지 위로<br><button id="hideHelp">접기</button></div>
 <div id="pad">
  <div class="grp dir">
   <div></div><div class="k" data-k="ArrowUp">↑</div><div></div>
@@ -38,7 +38,8 @@ const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const TEST=location.hash.includes('test');
 const GRAV=1500,REACH=85,ARM_MAX=62,ARM_MIN=26,GROUND=600;let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 // ---------- world ----------
-const CLIFFS=[{a:0,b:300},{a:1200,b:1350},{a:2300,b:2760}];
+const CLIFFS=[{a:0,b:300},{a:1200,b:1350},{a:2300,b:4500}];
+const TRAIL0=2500,GOALX=4400,trailY=x=>GROUND-Math.max(0,x-TRAIL0)*.22;
 function mkBridge(x0,x1,T,plan){const sp=30,N=Math.round((x1-x0)/sp)+1;const b={x0,x1,sp,N,T,y:[],v:[],ry:[],rv:[],load:[],rload:[],z:[],vz:[],zload:[],pl:[],rt:[],known:[]};
  for(let i=0;i<N;i++){b.y.push(GROUND);b.v.push(0);b.ry.push(GROUND-80);b.rv.push(0);b.load.push(0);b.rload.push(0);b.z.push(0);b.vz.push(0);b.zload.push(0);}
  for(let i=0;i<N-1;i++){b.pl.push(plan[i]||'ok');b.rt.push(0);b.known.push(0);}b.plan=plan;return b;}
@@ -63,7 +64,7 @@ function interp(b,arr,x){const t=(x-b.x0)/b.sp;let i=Math.floor(t);i=Math.max(0,
 const deckZ=(b,x)=>interp(b,b.z,x),deckVZ=(b,x)=>interp(b,b.vz,x),deckY=(b,x)=>interp(b,b.y,x),railY=(b,x)=>interp(b,b.ry,x),deckV=(b,x)=>interp(b,b.v,x);
 function addLoad(b,arr,x,a){const t=(x-b.x0)/b.sp;let i=Math.floor(t);i=Math.max(0,Math.min(b.N-2,i));const f=t-i;arr[i]+=a*(1-f);arr[i+1]+=a*f;}
 const segAt=(b,x)=>Math.max(0,Math.min(b.N-2,Math.floor((x-b.x0)/b.sp)));
-function surfaceAt(x){for(const c of CLIFFS)if(x>=c.a&&x<=c.b)return{y:GROUND};const b=brAt(x);if(!b)return null;const s=segAt(b,x);const p=b.pl[s];
+function surfaceAt(x){for(const c of CLIFFS)if(x>=c.a&&x<=c.b)return{y:trailY(x),trail:x>TRAIL0};const b=brAt(x);if(!b)return null;const s=segAt(b,x);const p=b.pl[s];
  if(p==='gap'||p==='broken')return null;return{y:deckY(b,x),b,s};}
 // ---------- input ----------
 const held=new Set(),edges=[];
@@ -79,10 +80,10 @@ document.querySelectorAll('.k[data-k]').forEach(el=>{const k=KEYMAP[el.dataset.k
 document.getElementById('hideHelp').onclick=()=>{document.getElementById('help').hidden=true;};
 // ---------- state ----------
 let P,G;
-const CPS=[{x:160,name:'출발'},{x:1275,name:'가운데 바위'}];
+const CPS=[{x:160,name:'출발'},{x:1275,name:'가운데 바위'},{x:2420,name:'낙석 길 앞'}];
 const hand=k=>({k,g:null,x:0,y:0,grip:100,cd:0,win:0});
 function reset(){seed=7;settle();G={hearts:5,t:0,msg:'',msgT:0,done:false,cp:0,pops:[],gust:0,gustT:4,warn:0,gustDir:1,gustPow:.6,section:'',seen:{},npcs:[]};spawn();}
-function spawn(){const c=CPS[G.cp];P={s:'walk',x:c.x,B:{x:c.x,y:GROUND-44},v:{x:0,y:0},face:1,walk:0,bal:0,crouch:false,arm:ARM_MAX,hands:{L:hand('z'),R:hand('x')},stepT:0,tapT:0};
+function spawn(){const c=CPS[G.cp];P={s:'walk',x:c.x,B:{x:c.x,y:GROUND-44},v:{x:0,y:0},face:1,walk:0,bal:0,crouch:false,arm:ARM_MAX,hands:{L:hand('z'),R:hand('x')},stepT:0,tapT:0,z:0,inv:0};G.rocks=[];G.rockT=1;
  G.npcs=[{kind:'porter',name:'짐꾼',trig:430,start:660,spd:55,w:2.4},{kind:'goat',name:'염소',trig:1365,start:1515,spd:95,w:1}].map(n=>({...n,x:n.start,on:false,passed:false,gone:false}));
  for(const b of BR){b.pl=b.pl.map((p,i)=>p==='broken'?(b.plan[i]||'ok'):p);b.rt.fill(0);}}
 const say=(m,t=1.8)=>{G.msg=m;G.msgT=t;};
@@ -94,9 +95,9 @@ const handPos=g=>({x:g.x,y:railY(g.b,g.x)});
 function railNear(x,y){const b=brAt(x);if(!b)return null;const ry=railY(b,x);return Math.abs(ry-y)<=14?{b,x}:null;}
 function toHang(why){P.s='hang';P.zAir=0;P.arm=ARM_MAX;if(why)say(why,1.6);for(const s of['L','R']){const h=P.hands[s];if(!h.g){const sp=shoulder(s);h.x=sp.x;h.y=sp.y-40;}}}
 function toAir(){P.zAir=playerZ();P.s='air';for(const s of['L','R']){const h=P.hands[s];h.g=null;const sp=shoulder(s);h.x=sp.x+(s==='L'?-10:10);h.y=sp.y-55;}}
-function sectionCheck(){const x=P.B.x;const T=[[300,'1단계 · 흔들리는 다리','천천히 걸어 보세요. 바람이 오면 Z/X로 난간 잡기 · ↓ 웅크리기'],[650,'2단계 · 썩은 널빤지','썩은 널빤지가 섞여 있어요. ↑로 앞 널빤지를 톡톡 쳐 확인하기'],[1200,'가운데 바위','잘했어요! 여기서부터 다시 시작해요'],[1350,'3단계 · 빠진 널빤지','빈칸은 C로 점프. 바람이 더 세져요'],[1880,'4단계 · 난간만 남은 구간','난간을 잡고 매달려 손을 번갈아 옮기며 건너기'],[2300,'건너편 절벽','깃발까지 걸어가요']];
+function sectionCheck(){const x=P.B.x;const T=[[300,'1단계 · 흔들리는 다리','천천히 걸어 보세요. 바람이 오면 Z/X로 난간 잡기 · ↓ 웅크리기'],[650,'2단계 · 썩은 널빤지','썩은 널빤지가 섞여 있어요. ↑로 앞 널빤지를 톡톡 쳐 확인하기'],[1200,'가운데 바위','잘했어요! 여기서부터 다시 시작해요'],[1350,'3단계 · 빠진 널빤지','빈칸은 C로 점프. 바람이 더 세져요'],[1880,'4단계 · 난간만 남은 구간','난간을 잡고 매달려 손을 번갈아 옮기며 건너기'],[2300,'건너편 절벽','잘했어요! 이제 산길로'],[2520,'5단계 · 낙석 길','돌이 굴러와요! ↑↓로 옆으로 피하기 · 작은 돌은 C로 점프']];
  for(const t of T){if(x>=t[0]&&!G.seen[t[0]]){G.seen[t[0]]=1;G.section=t[1];say(t[2],3);}}
- if(x>=1210&&x<=1340&&G.cp<1)G.cp=1;
+ if(x>=1210&&x<=1340&&G.cp<1)G.cp=1;if(x>=2400&&G.cp<2)G.cp=2;
  G.gustPow=x<650?.9:x<1200?1.15:1.5;}
 // ---------- update ----------
 function update(dt){
@@ -108,10 +109,12 @@ function update(dt){
  for(const s of['L','R'])P.hands[s].cd=Math.max(0,P.hands[s].cd-dt);
  if(P.s==='walk')updWalk(dt);else if(P.s==='air')updAir(dt);else if(P.s==='hang')updHang(dt);
  for(const b of BR)stepBridge(b,dt);
+ updRocks(dt);
  edges.length=0;}
 function updWalk(dt){
  let mx=(held.has('r')?1:0)-(held.has('l')?1:0);if(mx)P.face=mx;
- const onBr=brAt(P.x);P.crouch=held.has('d');
+ const onBr=brAt(P.x);const onTrail=P.x>TRAIL0-60;P.crouch=held.has('d')&&!onTrail;
+ if(onTrail){const dz=(held.has('u')?1:0)-(held.has('d')?1:0);P.z=Math.max(-62,Math.min(62,P.z+dz*190*dt));}else P.z*=Math.max(0,1-6*dt);
  const rail=!!onBr&&(held.has('z')||held.has('x'));
  for(const s of['L','R']){const h=P.hands[s];h.g=rail&&held.has(h.k)&&onBr?{b:onBr,x:P.x+(s==='L'?-12:12)}:null;h.grip=Math.min(100,h.grip+25*dt);}
  if(P.tapT>0){P.tapT-=dt;mx=0;}
@@ -137,11 +140,26 @@ function updWalk(dt){
    P.v={x:(P.bal>=0?1:-1)*60,y:-80};toAir();P.lost=true;say('으악! 균형을 잃었어요',1.4);return;}
  }else{P.bal*=Math.max(0,1-4*dt);}
  for(const e of edges){if(e==='c'){P.v={x:mx*sp*1.25,y:-470};toAir();return;}
-  if(e==='u'&&s.b&&P.tapT<=0){P.tapT=.4;const tx=P.x+P.face*34,b=brAt(tx);if(b){const i=segAt(b,tx),p=b.pl[i];const sy=deckY(b,tx)-40;
+  if(e==='u'&&s.b&&!onTrail&&P.tapT<=0){P.tapT=.4;const tx=P.x+P.face*34,b=brAt(tx);if(b){const i=segAt(b,tx),p=b.pl[i];const sy=deckY(b,tx)-40;
    if(p==='rot'){b.known[i]=1;pop(tx,sy,'푸석… 썩었다!','#ff6a4a');}else if(p==='ok')pop(tx,sy,'탁탁, 단단해요','#9f9');}}}
  updNpcs(dt,s,rail);
- if(P.x>=2560&&!G.done){G.done=true;say('건넜다! 정상 깃발 도착',99);}
- P.x=Math.max(20,Math.min(2740,P.x));sectionCheck();}
+ if(P.x>=GOALX&&!G.done){G.done=true;say('도착! 낙석 길까지 통과',99);}
+ P.x=Math.max(20,Math.min(4480,P.x));sectionCheck();}
+// ---------- rolling rocks (trail after the bridge) ----------
+function updRocks(dt){if(P.inv>0)P.inv-=dt;
+ if(P.B.x>2540&&P.B.x<GOALX-40&&!G.done){G.rockT-=dt;if(G.rockT<=0){G.rockT=1.3+rnd()*1.1;const x0=Math.min(4480,P.B.x+560);
+   const lanes=[-48,0,48];const aim=lanes.reduce((a,l)=>Math.abs(l-P.z)<Math.abs(a-P.z)?l:a,0);
+   const pat=rnd();const mk=(z,big)=>G.rocks.push({x:x0+rnd()*40,z,r:big?36:17,big,vx:-(200+rnd()*70),a:0,hit:false,warned:false});
+   if(pat<.45)mk(aim,rnd()<.5);else if(pat<.8){const free=lanes[Math.floor(rnd()*3)];lanes.filter(l=>l!==free).forEach(l=>mk(l,true));}else{mk(aim,false);}}}
+ for(const r of G.rocks){r.x+=r.vx*dt;r.a+=r.vx*dt/r.r;r.hop=Math.abs(Math.sin(r.x*.02))*(r.big?4:10);
+  if(!r.hit&&P.inv<=0&&(P.s==='walk'||P.s==='air')&&Math.abs(r.x-P.B.x)<r.r+8&&Math.abs(r.z-P.z)<r.r*.7+10){
+   const top=trailY(r.x)-2*r.r-r.hop;if(P.s==='air'&&P.B.y+44<top+8)continue;
+   r.hit=true;P.inv=1.2;P.x-=40;P.B.x=P.x;G.hearts--;pop(P.x,P.B.y-70,'쾅! 돌에 맞았어요','#f99');say(r.big?'큰 돌은 옆으로 피해야 해요 ♥-1':'작은 돌은 C로 뛰어넘거나 옆으로 ♥-1',1.8);
+   if(G.hearts<=0){G.hearts=5;say('기운이 다 빠졌어요. 낙석 길 앞에서 다시!',2.4);spawn();}}}
+ G.rocks=G.rocks.filter(r=>r.x>2380);}
+function drawRock(r){const y=trailY(r.x);const [sx,sy]=pj(r.x,y,r.z);cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(sx,sy,r.r*1.1,r.r*.35,0,0,7);cx.fill();
+ const [x,yy]=pj(r.x,y-r.r-r.hop,r.z);cx.fillStyle=r.big?'#6f665c':'#857a6d';cx.beginPath();cx.arc(x,yy,r.r,0,7);cx.fill();
+ cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=3;cx.beginPath();cx.moveTo(x+Math.cos(r.a)*r.r*.8,yy+Math.sin(r.a)*r.r*.8);cx.lineTo(x-Math.cos(r.a)*r.r*.5,yy-Math.sin(r.a)*r.r*.5);cx.stroke();}
 function updNpcs(dt,s,rail){for(const n of G.npcs){if(n.gone)continue;
   if(!n.on){if(P.x>=n.trig){n.on=true;n.x=n.start;say(n.name+'이(가) 건너와요! 가까이 오면 ↓ 웅크리고 난간 잡아 비켜 서기',3);}continue;}
   n.x-=n.spd*dt;const b=brAt(n.x);if(!b){n.gone=true;continue;}
@@ -198,8 +216,10 @@ const ZX=.38,ZY=-.62,HW=30;
 const pj=(x,y,z)=>[x+z*ZX,y+z*ZY];
 function line3(pts){cx.beginPath();pts.forEach((p,i)=>{const q=pj(p[0],p[1],p[2]);i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]);});cx.stroke();}
 function quad(a,b,c,d){const P=[a,b,c,d].map(p=>pj(...p));cx.beginPath();cx.moveTo(...P[0]);for(let i=1;i<4;i++)cx.lineTo(...P[i]);cx.closePath();cx.fill();}
-function drawCliff(c){const zN=-90,zF=110;cx.fillStyle='#7c9a4a';quad([c.a,GROUND,zN],[c.b,GROUND,zN],[c.b,GROUND,zF],[c.a,GROUND,zF]);
- cx.fillStyle='#8e8478';quad([c.a,GROUND,zN],[c.b,GROUND,zN],[c.b,1500,zN],[c.a,1500,zN]);
+function drawCliff(c){const zN=-90,zF=110;const pts=c.b>TRAIL0?[c.a,TRAIL0,c.b]:[c.a,c.b];
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];cx.fillStyle='#7c9a4a';quad([a,trailY(a),zN],[b,trailY(b),zN],[b,trailY(b),zF],[a,trailY(a),zF]);
+  cx.fillStyle='#b9a27a';if(b>TRAIL0)quad([a,trailY(a)+1,-70],[b,trailY(b)+1,-70],[b,trailY(b)+1,70],[a,trailY(a)+1,70]);
+  cx.fillStyle='#8e8478';quad([a,trailY(a),zN],[b,trailY(b),zN],[b,1500,zN],[a,1500,zN]);}
  cx.fillStyle='#6f665c';if(c.b<2700)quad([c.b,GROUND,zN],[c.b,GROUND,zF],[c.b,1500,zF],[c.b,1500,zN]);
  cx.strokeStyle='rgba(0,0,0,.12)';cx.lineWidth=3;for(let y=GROUND+60;y<1400;y+=80)line3([[c.a+8,y,zN],[c.b-8,y+12,zN]]);}
 function drawBridgeFar(b){const X=i=>b.x0+i*b.sp;
@@ -221,7 +241,7 @@ function drawNpc(n){const b=brAt(n.x);if(!b||!n.on||n.gone)return;const y=deckY(
   cx.fillStyle='#8a5a34';rr(x0+4,y0-104-bob,30,52,6);cx.fill();cx.fillStyle='#c9a06a';rr(x0+6,y0-124-bob,26,22,5);cx.fill();cx.fillStyle='#f2c9a0';cx.beginPath();cx.arc(x0-2,y0-88-bob,15,0,7);cx.fill();cx.fillStyle='#333';cx.fillRect(x0-9,y0-90-bob,3,4);}
  else{cx.fillStyle='#eee';cx.beginPath();cx.ellipse(x0,y0-26-bob,24,14,0,0,7);cx.fill();cx.fillRect(x0-18,y0-16,4,16);cx.fillRect(x0+14,y0-16,4,16);cx.beginPath();cx.ellipse(x0-26,y0-38-bob,10,8,0,0,7);cx.fill();
   cx.strokeStyle='#777';cx.lineWidth=3;cx.beginPath();cx.moveTo(x0-24,y0-46-bob);cx.lineTo(x0-18,y0-56-bob);cx.stroke();cx.fillStyle='#222';cx.fillRect(x0-31,y0-40-bob,3,3);}}
-function playerZ(){const b=brAt(P.B.x);if(P.s==='walk')return b?deckZ(b,P.B.x)+P.bal*18:0;if(P.s==='hang'){return (b?deckZ(b,P.B.x):0)-HW-6;}return P.zAir||0;}
+function playerZ(){const b=brAt(P.B.x);if(P.s==='walk')return b?deckZ(b,P.B.x)+P.bal*18:P.z;if(P.s==='hang'){return (b?deckZ(b,P.B.x):0)-HW-6;}return P.B.x>TRAIL0-60?P.z:(P.zAir||0);}
 function drawPlayer(){const b=P.B;const hl=[P.hands.L.x,P.hands.L.y],hr=[P.hands.R.x,P.hands.R.y];let fl,fr,tilt=0;
  if(P.s==='walk'){const w=Math.sin(P.walk*12)*9;const cr=P.crouch?12:0;fl=[b.x-6+w,b.y+44];fr=[b.x+6-w,b.y+44];tilt=P.bal*.55;b.y+=cr;
   if(!P.hands.L.g){hl[0]=b.x-14;hl[1]=b.y+6+w*.4;}else{const g=P.hands.L.g,dz=deckZ(g.b,g.x)-HW-playerZ();hl[0]=g.x+dz*ZX;hl[1]=railY(g.b,g.x)+dz*ZY;}
@@ -246,13 +266,14 @@ function draw(){
  cx.fillStyle='#4f8fb0';cx.fillRect(-200,1300,3200,300);cx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<20;i++)cx.fillRect(((i*173+G.t*40)%3200)-200,1310+(i%3)*14,40,3);
  CLIFFS.forEach(drawCliff);
  BR.forEach(drawBridgeFar);G.npcs.forEach(drawNpc);
- cx.fillStyle='#6b4a2e';{const q=pj(2560,GROUND,0);cx.fillRect(q[0],q[1]-100,6,100);cx.fillStyle='#e85b2a';cx.beginPath();cx.moveTo(q[0]+6,q[1]-98);cx.lineTo(q[0]+54,q[1]-82);cx.lineTo(q[0]+6,q[1]-66);cx.fill();}
- const zp=playerZ(),q0=pj(0,0,zp);cx.save();cx.translate(q0[0],q0[1]);
+ cx.fillStyle='#6b4a2e';{const q=pj(GOALX,trailY(GOALX),0);cx.fillRect(q[0],q[1]-100,6,100);cx.fillStyle='#e85b2a';cx.beginPath();cx.moveTo(q[0]+6,q[1]-98);cx.lineTo(q[0]+54,q[1]-82);cx.lineTo(q[0]+6,q[1]-66);cx.fill();}
+ const zp=playerZ(),q0=pj(0,0,zp);G.rocks.filter(r=>r.z>=zp).forEach(drawRock);cx.save();cx.translate(q0[0],q0[1]);
  // free-hand cursors
  if(P.s==='air'||P.s==='hang'){for(const [s,col] of [['L','#4aa3ff'],['R','#ff9a3c']]){const h=P.hands[s];if(h.g)continue;const ok=!!railNear(h.x,h.y);
   cx.strokeStyle=ok?'#2fbf2a':col;cx.lineWidth=ok?4:2.5;cx.beginPath();cx.arc(h.x,h.y,ok?13:10,0,7);cx.stroke();cx.beginPath();cx.moveTo(h.x-15,h.y);cx.lineTo(h.x-6,h.y);cx.moveTo(h.x+6,h.y);cx.lineTo(h.x+15,h.y);cx.moveTo(h.x,h.y-15);cx.lineTo(h.x,h.y-6);cx.moveTo(h.x,h.y+6);cx.lineTo(h.x,h.y+15);cx.stroke();}}
  drawPlayer();cx.restore();
- BR.forEach(drawBridgeNear);
+ BR.forEach(drawBridgeNear);G.rocks.filter(r=>r.z<zp).forEach(drawRock);
+ if(G.rocks.some(r=>r.x-P.B.x<420&&r.x>P.B.x)){cx.font='bold 24px system-ui';cx.textAlign='center';cx.fillStyle='#ff6a4a';cx.fillText('돌이 굴러와요! ↑↓ 옆으로',P.B.x,P.B.y-130);}
  // wind
  if(G.warn>0||G.gust>0){cx.font='bold 26px system-ui';cx.textAlign='center';cx.fillStyle=G.gust>0?'#ff6a4a':'#2a1d14';cx.fillText(G.gust>0?'바람! 난간 잡기 · 웅크리기':'바람이 온다…',P.B.x,P.B.y-120);
   if(G.gust>0){cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=3;for(let i=0;i<7;i++){const y=P.B.y-100+i*28,x=P.B.x-260+((G.t*700*G.gustDir+i*97)%520+520)%520;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+70,y);cx.stroke();}}}
