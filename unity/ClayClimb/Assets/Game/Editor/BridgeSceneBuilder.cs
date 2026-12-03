@@ -34,10 +34,12 @@ namespace ClayClimb.EditorTools
             var mCliff = ClayKit.Mat("CliffRock", new Color(0.58f, 0.48f, 0.40f));
             var mGrass = ClayKit.Mat("Grass", new Color(0.42f, 0.60f, 0.22f));
             var mStone = ClayKit.Mat("Stone", new Color(0.66f, 0.66f, 0.68f), 0.22f);
-            var mRock = ClayKit.Mat("Rock", new Color(0.60f, 0.60f, 0.60f), 0.2f);
-            var mMoss = ClayKit.Mat("Moss", new Color(0.52f, 0.68f, 0.20f), 0.3f);
+            var mRock = ClayKit.Mat("Rock", new Color(0.62f, 0.61f, 0.60f), 0.3f, 0.35f);
+            var mMoss = ClayKit.Mat("Moss", new Color(0.44f, 0.56f, 0.18f), 0.45f, 0.4f);
             var mValley = ClayKit.Mat("Valley", new Color(0.46f, 0.58f, 0.26f));
-            var mRiver = ClayKit.Mat("River", new Color(0.18f, 0.62f, 0.78f), 0.95f, 0.25f, new Color(0.02f, 0.10f, 0.14f));
+            var mRiver = ClayKit.WaterMat("River", new Color(0.12f, 0.60f, 0.74f, 0.86f));
+            var mStreamBed = ClayKit.Mat("StreamBed", new Color(0.10f, 0.36f, 0.50f), 0.5f, 0.5f);
+            var mGlint = ClayKit.Mat("Glint", Color.white, 0.9f, 0f, new Color(3.2f, 3.2f, 3.0f));
             var mPlank = ClayKit.Mat("Plank", new Color(0.62f, 0.40f, 0.24f));
             var mPlank2 = ClayKit.Mat("Plank2", new Color(0.70f, 0.47f, 0.28f));
             var mRotten = ClayKit.Mat("PlankRotten", new Color(0.56f, 0.40f, 0.26f));
@@ -48,10 +50,10 @@ namespace ClayClimb.EditorTools
             var mSkin = ClayKit.Mat("Skin", new Color(0.98f, 0.80f, 0.66f), 0.35f, 0.3f);
             var mHair = ClayKit.Mat("Hair", new Color(0.10f, 0.09f, 0.10f), 0.3f);
             var mPack = ClayKit.Mat("Backpack", new Color(0.55f, 0.36f, 0.22f));
-            var mRed = ClayKit.Mat("MapleRed", new Color(0.86f, 0.24f, 0.14f));
-            var mOrange = ClayKit.Mat("MapleOrange", new Color(0.96f, 0.48f, 0.14f));
-            var mYellow = ClayKit.Mat("MapleYellow", new Color(0.98f, 0.70f, 0.20f));
-            var mPine = ClayKit.Mat("Pine", new Color(0.22f, 0.52f, 0.28f));
+            var mRed = ClayKit.Mat("MapleRed", new Color(0.80f, 0.22f, 0.13f), 0.38f, 0.45f);
+            var mOrange = ClayKit.Mat("MapleOrange", new Color(0.94f, 0.45f, 0.13f), 0.38f, 0.45f);
+            var mYellow = ClayKit.Mat("MapleYellow", new Color(0.96f, 0.62f, 0.18f), 0.38f, 0.45f);
+            var mPine = ClayKit.Mat("Pine", new Color(0.26f, 0.55f, 0.27f), 0.38f, 0.4f);
             var mTrunk = ClayKit.Mat("Trunk", new Color(0.42f, 0.28f, 0.18f));
             var mLamp = ClayKit.Mat("LanternGlow", new Color(1f, 0.85f, 0.55f), 0.4f, 0f, new Color(2.6f, 1.6f, 0.6f));
             var mFar = ClayKit.Mat("FarIsland", new Color(0.86f, 0.70f, 0.50f));
@@ -132,12 +134,27 @@ namespace ClayClimb.EditorTools
             Cabin(new Vector3(-5.6f, 0, 3.0f), mWood, mTrunk, mLamp, world); Take(-5.6f, 3.0f, 2.0f);
             {
                 var sp = new Vector3(-5.4f, 0.0f, -3.5f);
-                ClayKit.Obj("StreamBed", ClayKit.RoundedBox(new Vector3(1.5f, 0.2f, 3.8f), 0.15f, 3, 0.05f, 30), mDirt2, sp + Vector3.down * 0.05f, Vector3.one, Quaternion.Euler(0, 12f, 0), world);
-                ClayKit.Obj("Stream", ClayKit.RoundedBox(new Vector3(1.2f, 0.1f, 3.9f), 0.08f, 3, 0.02f, 31), mRiver, sp + Vector3.up * 0.04f, Vector3.one, Quaternion.Euler(0, 12f, 0), world);
+                var srot = Quaternion.Euler(0, 12f, 0);
+                ClayKit.Obj("StreamBank", ClayKit.RoundedBox(new Vector3(1.9f, 0.16f, 4.0f), 0.12f, 3, 0.05f, 30), mDirt2, sp + Vector3.down * 0.02f, Vector3.one, srot, world);
+                ClayKit.Obj("StreamBed", ClayKit.RoundedBox(new Vector3(1.5f, 0.1f, 3.9f), 0.08f, 3, 0.03f, 32), mStreamBed, sp + Vector3.up * 0.02f, Vector3.one, srot, world);
+                var water = ClayKit.Obj("Stream", ClayKit.WaterSheet(1), mRiver, sp + Vector3.up * 0.09f, new Vector3(1.45f, 1f, 3.9f), srot, world);
+                water.AddComponent<ClayClimb.WaterFlow>();
+                for (int i = 0; i < 18; i++) // glints that catch the light
+                {
+                    var q = sp + srot * new Vector3((R() - 0.5f) * 1.2f, 0.11f, (R() - 0.5f) * 3.6f);
+                    ClayKit.Obj("Glint", lump(400 + i % 4, 0.1f), mGlint, q, new Vector3(0.035f, 0.01f, 0.02f + R() * 0.04f), srot, world);
+                }
+                // stepping stones across the stream
+                for (int i = 0; i < 3; i++)
+                {
+                    var q = sp + srot * new Vector3(-0.45f + i * 0.45f, 0.06f, 0.4f);
+                    ClayKit.Obj("StepStone", ClayKit.RoundedBox(new Vector3(0.34f, 0.18f, 0.3f), 0.09f, 3, 0.03f, 33 + i), mRock, q, Vector3.one, srot, world);
+                    ClayKit.Obj("StepMoss", ClayKit.RoundedBox(new Vector3(0.32f, 0.06f, 0.28f), 0.03f, 3, 0.03f, 36 + i), mMoss, q + Vector3.up * 0.1f, Vector3.one, srot, world);
+                }
                 for (int i = 0; i < 7; i++)
                 {
                     float t = i / 6f - 0.5f;
-                    var q = sp + Quaternion.Euler(0, 12f, 0) * new Vector3((i % 2 == 0 ? 0.85f : -0.85f), 0, t * 3.6f);
+                    var q = sp + Quaternion.Euler(0, 12f, 0) * new Vector3((i % 2 == 0 ? 1.0f : -1.0f), 0, t * 3.6f);
                     MossRock(q, 0.35f + R() * 0.3f, mRock, mMoss, world, 60 + i);
                 }
                 Take(sp.x, sp.z, 1.4f); Take(sp.x - 0.4f, sp.z - 1.8f, 1.0f); Take(sp.x + 0.4f, sp.z + 1.6f, 1.0f);
@@ -196,7 +213,8 @@ namespace ClayClimb.EditorTools
 
             // ---- valley far below: river, trees ----
             ClayKit.Obj("ValleyFloor", ClayKit.RoundedBox(new Vector3(150f, 2f, 130f), 0.8f, 2, 0f, 0), mValley, new Vector3(L / 2, -29f, 0), Vector3.one, null, world);
-            ClayKit.Obj("River", ClayKit.RoundedBox(new Vector3(7f, 0.4f, 130f), 0.2f, 2, 0f, 0), mRiver, new Vector3(L / 2, -27.9f, 0), Vector3.one, Quaternion.Euler(0, 8f, 0), world);
+            ClayKit.Obj("RiverBed", ClayKit.RoundedBox(new Vector3(7.4f, 0.3f, 130f), 0.2f, 2, 0f, 0), mStreamBed, new Vector3(L / 2, -28.0f, 0), Vector3.one, Quaternion.Euler(0, 8f, 0), world);
+            ClayKit.Obj("River", ClayKit.WaterSheet(2), mRiver, new Vector3(L / 2, -27.75f, 0), new Vector3(7f, 3f, 130f), Quaternion.Euler(0, 8f, 0), world).AddComponent<ClayClimb.WaterFlow>();
             for (int i = 0; i < 26; i++)
             {
                 float x = -24f + R() * (L + 48f), z = -45f + R() * 90f;
@@ -359,16 +377,24 @@ namespace ClayClimb.EditorTools
                 AssetDatabase.CreateAsset(clip, apath);
                 var state = sm.AddState(n);
                 state.motion = clip;
-                if (n == "idle") sm.defaultState = state;
+                if (n == "idle")
+                {
+                    // "stand": the idle clip frozen on its first frame, so the hero stays still instead of fidgeting
+                    var stand = sm.AddState("stand");
+                    stand.motion = clip;
+                    stand.speed = 0f;
+                    sm.defaultState = stand;
+                }
             }
             AssetDatabase.SaveAssets();
             return ctrl;
         }
 
+        public static string shotClip = "walk";
         public static void PoseForShot(Climber c, float animTime)
         {
             if (c.model == null) return;
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_walk.anim");
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{HeroDir}/hero_{shotClip}.anim");
             if (clip != null) clip.SampleAnimation(c.model.gameObject, animTime);
             c.model.localPosition = Vector3.zero;
             c.ApplyVisual();
@@ -377,22 +403,30 @@ namespace ClayClimb.EditorTools
 
         static void Maple(Vector3 basePos, float h, Material[] leaf, Material trunk, Transform parent, int seed, System.Func<float> R)
         {
+            // round bushy crown built from puffy clusters, each one a drooping ring of petal lobes (reference look)
             var root = new GameObject("Maple").transform; root.SetParent(parent); root.position = basePos;
-            ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(h * 0.11f, h * 0.55f, h * 0.11f), h * 0.04f, 3, 0f, 0), trunk, basePos + Vector3.up * h * 0.27f, Vector3.one, null, root);
-            // three tiers of puffy leaf clumps, darker red outside, lighter on top
-            for (int t = 0; t < 3; t++)
+            var m = leaf[seed % 3];
+            ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(h * 0.1f, h * 0.55f, h * 0.1f), h * 0.04f, 3, 0.01f, 0), trunk, basePos + Vector3.up * h * 0.27f, Vector3.one, null, root);
+            float cr = h * 0.48f;
+            void Cluster(Vector3 p, float size, int k)
             {
-                float y = h * (0.55f + t * 0.17f), r = h * (0.42f - t * 0.1f);
-                int clumps = 6 - t;
-                for (int k = 0; k < clumps; k++)
-                {
-                    float a = k / (float)clumps * Mathf.PI * 2 + t * 0.6f;
-                    var p = basePos + new Vector3(Mathf.Cos(a) * r * 0.55f, y, Mathf.Sin(a) * r * 0.55f);
-                    var m = leaf[(seed + t + k) % 3 == 0 && t == 2 ? 2 : (seed + k) % 2];
-                    ClayKit.Obj("Leaves", ClayKit.Lump(0.22f, (seed * 7 + t * 3 + k) % 12), m, p, new Vector3(r * 0.95f, r * 0.62f, r * 0.95f), Quaternion.Euler(0, R() * 360, 0), root);
-                }
+                // two shingled rows of leaves per clump
+                var tilt = Quaternion.Euler((R() - 0.5f) * 14f, R() * 360f, (R() - 0.5f) * 14f);
+                ClayKit.Obj("Tier", ClayKit.MapleTier(10 + k % 3, (seed * 7 + k) % 10), m, p, new Vector3(size, size * 0.5f, size), tilt, root);
+                ClayKit.Obj("Tier", ClayKit.MapleTier(8 + k % 2, (seed * 7 + k + 3) % 10), m, p + Vector3.up * size * 0.2f, new Vector3(size * 0.68f, size * 0.42f, size * 0.68f), tilt * Quaternion.Euler(0, 17f, 0), root);
             }
-            ClayKit.Obj("Leaves", ClayKit.Lump(0.2f, seed % 12), leaf[seed % 3], basePos + Vector3.up * h * 1.02f, new Vector3(h * 0.35f, h * 0.25f, h * 0.35f), null, root);
+            float a0 = R() * 6.28f;
+            for (int i = 0; i < 4; i++)
+            {
+                float a = a0 + i * Mathf.PI * 0.5f;
+                Cluster(basePos + new Vector3(Mathf.Cos(a) * cr * 0.6f, h * 0.52f, Mathf.Sin(a) * cr * 0.6f), cr * 1.1f, i);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                float a = a0 + 0.8f + i * Mathf.PI;
+                Cluster(basePos + new Vector3(Mathf.Cos(a) * cr * 0.35f, h * 0.72f, Mathf.Sin(a) * cr * 0.35f), cr * 1.0f, 4 + i);
+            }
+            Cluster(basePos + Vector3.up * h * 0.88f, cr * 0.8f, 6);
         }
 
         static void Cabin(Vector3 p, Material wood, Material dark, Material glow, Transform parent)
@@ -424,18 +458,22 @@ namespace ClayClimb.EditorTools
         {
             var root = new GameObject("Pine").transform; root.SetParent(parent); root.position = basePos;
             ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(h * 0.1f, h * 0.3f, h * 0.1f), h * 0.03f, 3, 0f, 0), trunk, basePos + Vector3.up * h * 0.15f, Vector3.one, null, root);
-            for (int t = 0; t < 3; t++)
+            for (int t = 0; t < 4; t++)
             {
-                float w = h * (0.62f - t * 0.15f);
-                ClayKit.Obj("Tier", ClayKit.Cone(), leaf, basePos + Vector3.up * h * (0.22f + t * 0.24f), new Vector3(w, h * 0.42f, w), null, root);
+                float w = h * (0.62f - t * 0.12f);
+                ClayKit.Obj("Tier", ClayKit.Cone(), leaf, basePos + Vector3.up * h * (0.2f + t * 0.19f), new Vector3(w, h * 0.36f, w), null, root);
             }
         }
 
         static void MossRock(Vector3 basePos, float s, Material rock, Material moss, Transform parent, int seed)
         {
+            // smooth rounded boulder with a thick moss cap draped over the top like icing
             var root = new GameObject("MossRock").transform; root.SetParent(parent); root.position = basePos;
-            ClayKit.Obj("Rock", ClayKit.Lump(0.15f, 200 + seed), rock, basePos + Vector3.up * s * 0.35f, new Vector3(s * 1.25f, s * 0.95f, s * 1.1f), Quaternion.Euler(0, seed * 37f, 0), root);
-            ClayKit.Obj("Moss", ClayKit.Lump(0.25f, 300 + seed), moss, basePos + Vector3.up * s * 0.72f, new Vector3(s * 1.08f, s * 0.38f, s * 0.95f), Quaternion.Euler(0, seed * 37f, 0), root);
+            var rot = Quaternion.Euler(0, seed * 37f, 0);
+            var scale = new Vector3(s * 1.2f, s * 0.9f, s * 1.05f);
+            var c = basePos + Vector3.up * s * 0.36f;
+            ClayKit.Obj("Rock", ClayKit.Lump(0.05f, 200 + seed % 6), rock, c, scale, rot, root);
+            ClayKit.Obj("Moss", ClayKit.MossCap(seed % 8), moss, c, scale, rot * Quaternion.Euler(0, seed * 13f, 0), root);
         }
 
         static void Lantern(Vector3 p, Material stone, Material glow, Transform parent)
@@ -469,6 +507,9 @@ namespace ClayClimb.EditorTools
             Shot("clay_06_bridgehead_iso", c => { c.x = -2.5f; }, new Vector3(-7f, 7.5f, -9f));
             Shot("clay_07_follow_low", c => { c.x = 3f; }, new Vector3(-5f, 3.2f, -6.5f));
             Shot("hero_08_close", c => { c.x = 1.5f; }, new Vector3(-2.2f, 2.4f, -3.6f));
+            shotClip = "idle";
+            Shot("hero_10_stand", c => { c.x = -3f; }, new Vector3(-1.6f, 1.8f, -3.2f));
+            shotClip = "walk";
             Shot("hero_09_hold_rails", c => { c.x = 6f; c.crouch = false; ForceHold(c); c.balance = 0.35f; }, new Vector3(-3f, 2.8f, -4.5f));
             Debug.Log("[ClayClimb] Screenshots saved to " + OutDir);
         }
@@ -490,7 +531,7 @@ namespace ClayClimb.EditorTools
             c.bridge.loadX = c.x; c.bridge.loadAmount = 1f;
             c.bridge.Apply();
             c.ApplyVisual();
-            PoseForShot(c, 0.3f);
+            PoseForShot(c, shotClip == "idle" ? 0f : 0.3f);
             var follow = Object.FindFirstObjectByType<FollowCamera>();
             if (camOffset.HasValue) follow.offset = camOffset.Value;
             follow.Snap(0f);

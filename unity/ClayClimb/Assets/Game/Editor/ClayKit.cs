@@ -236,6 +236,198 @@ namespace ClayClimb.EditorTools
             return Save(key, m);
         }
 
+        // helper: add a triangle so its front faces "dir"
+        static void Tri(List<Vector3> v, List<int> t, int a, int b, int c, Vector3 dir)
+        {
+            var n = Vector3.Cross(v[b] - v[a], v[c] - v[a]);
+            if (Vector3.Dot(n, dir) >= 0) { t.Add(a); t.Add(b); t.Add(c); } else { t.Add(a); t.Add(c); t.Add(b); }
+        }
+
+        static Mesh Finish(string key, List<Vector3> v, List<int> t, List<Vector2> uv)
+        {
+            var m = new Mesh { name = key, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); RecalcSeamNormals(m); m.RecalculateTangents(); m.RecalculateBounds();
+            return Save(key, m);
+        }
+
+        /// <summary>
+        /// One tier of a clay maple: an umbrella whose rim is a ring of rounded, drooping petal lobes
+        /// with pressed grooves between them (like the reference trees). Radius 0.5, top at y=0.5, rim near y=0.
+        /// </summary>
+        public static Mesh MapleTier(int lobes, int seed)
+        {
+            string key = $"mapletier_{lobes}_{seed}";
+            if (meshCache.TryGetValue(key, out var cached)) return cached;
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            int sides = lobes * 6, rings = 7;
+            var rnd = new System.Random(seed);
+            float ph = (float)rnd.NextDouble() * 6.28f;
+            System.Func<float, float> lobe = a => Mathf.Pow(Mathf.Abs(Mathf.Cos(a * lobes * 0.5f + ph)), 0.45f); // 1 at petal centre, 0 at groove
+            System.Func<float, float> wob = a => 1f + 0.05f * Mathf.Sin(a * 3 + ph) + 0.03f * Mathf.Sin(a * 7 + ph * 2);
+            // top surface
+            for (int r = 0; r <= rings; r++)
+                for (int s = 0; s <= sides; s++)
+                {
+                    float a = s / (float)sides * Mathf.PI * 2, tt = r / (float)rings, L = lobe(a);
+                    float rad = 0.5f * tt * (0.66f + 0.34f * L) * wob(a);
+                    float y = 0.5f * (1f - tt * tt) * 0.9f + 0.05f - 0.10f * tt * tt * tt * L - 0.07f * Mathf.SmoothStep(0f, 1f, (tt - 0.45f) / 0.55f) * (1 - L);
+                    v.Add(new Vector3(Mathf.Cos(a) * rad, y, Mathf.Sin(a) * rad)); uv.Add(new Vector2(s / (float)sides * 3, tt));
+                }
+            int bot = v.Count;
+            // under side: shallow hollow, meets the rim
+            for (int r = 0; r <= rings; r++)
+                for (int s = 0; s <= sides; s++)
+                {
+                    float a = s / (float)sides * Mathf.PI * 2, tt = r / (float)rings, L = lobe(a);
+                    float rad = 0.5f * tt * (0.66f + 0.34f * L) * wob(a) * 0.97f;
+                    float yTop = 0.5f * (1f - tt * tt) * 0.9f + 0.05f - 0.10f * tt * tt * tt * L - 0.07f * Mathf.SmoothStep(0f, 1f, (tt - 0.45f) / 0.55f) * (1 - L);
+                    float y = Mathf.Lerp(0.25f, yTop - 0.09f, tt);
+                    v.Add(new Vector3(Mathf.Cos(a) * rad, y, Mathf.Sin(a) * rad)); uv.Add(new Vector2(s / (float)sides * 3, tt));
+                }
+            int W = sides + 1;
+            for (int r = 0; r < rings; r++)
+                for (int s = 0; s < sides; s++)
+                {
+                    int i0 = r * W + s, i1 = i0 + W;
+                    Tri(v, t, i0, i1, i0 + 1, Vector3.up); Tri(v, t, i0 + 1, i1, i1 + 1, Vector3.up);
+                    Tri(v, t, bot + i0, bot + i1, bot + i0 + 1, Vector3.down); Tri(v, t, bot + i0 + 1, bot + i1, bot + i1 + 1, Vector3.down);
+                }
+            // rounded rim joining top and bottom
+            for (int s = 0; s < sides; s++)
+            {
+                int a0 = rings * W + s, b0 = bot + rings * W + s;
+                var outDir = new Vector3(v[a0].x, 0, v[a0].z);
+                Tri(v, t, a0, b0, a0 + 1, outDir); Tri(v, t, a0 + 1, b0, b0 + 1, outDir);
+            }
+            return Finish(key, v, t, uv);
+        }
+
+        /// <summary>
+        /// Thick moss cap that drapes over a rock like icing, with a wavy rounded edge.
+        /// Same unit size as Lump (radius 0.5), so it fits a rock built with the same transform.
+        /// </summary>
+        public static Mesh MossCap(int seed)
+        {
+            string key = $"mosscap_{seed}";
+            if (meshCache.TryGetValue(key, out var cached)) return cached;
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            var rnd = new System.Random(seed);
+            float p1 = (float)rnd.NextDouble() * 6.28f, p2 = (float)rnd.NextDouble() * 6.28f;
+            int sides = 48, rings = 14;
+            System.Func<float, float> edge = a => 0.95f + 0.16f * Mathf.Sin(a * 3 + p1) + 0.08f * Mathf.Sin(a * 5 + p2) + 0.05f * Mathf.Sin(a * 9 + p1);
+            System.Func<Vector3, float> bump = d => 1f + 0.03f * Mathf.Sin(d.x * 6 + p1) * Mathf.Sin(d.z * 5 + p2);
+            foreach (float R in new[] { 0.55f, 0.47f })
+                for (int r = 0; r <= rings; r++)
+                    for (int s = 0; s <= sides; s++)
+                    {
+                        float a = s / (float)sides * Mathf.PI * 2, th = edge(a) * r / rings;
+                        var d = new Vector3(Mathf.Sin(th) * Mathf.Cos(a), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(a));
+                        float rr = R * (R > 0.5f ? bump(d) : 1f);
+                        // a little sag at the edge, like soft clay hanging down
+                        if (R > 0.5f) rr -= 0.02f * Mathf.Pow(r / (float)rings, 4);
+                        v.Add(d * rr); uv.Add(new Vector2(s / (float)sides * 2, r / (float)rings));
+                    }
+            int W = sides + 1, inner = (rings + 1) * W;
+            for (int r = 0; r < rings; r++)
+                for (int s = 0; s < sides; s++)
+                {
+                    int i0 = r * W + s, i1 = i0 + W;
+                    Tri(v, t, i0, i1, i0 + 1, v[i1]); Tri(v, t, i0 + 1, i1, i1 + 1, v[i1]);
+                    Tri(v, t, inner + i0, inner + i1, inner + i0 + 1, -v[inner + i1]); Tri(v, t, inner + i0 + 1, inner + i1, inner + i1 + 1, -v[inner + i1]);
+                }
+            for (int s = 0; s < sides; s++)
+            {
+                int a0 = rings * W + s, b0 = inner + rings * W + s;
+                var dir = (v[a0] - v[b0]) * 0.2f + new Vector3(v[a0].x, Mathf.Min(0, v[a0].y), v[a0].z) - Vector3.up * 0.3f;
+                Tri(v, t, a0, b0, a0 + 1, dir); Tri(v, t, a0 + 1, b0, b0 + 1, dir);
+            }
+            return Finish(key, v, t, uv);
+        }
+
+        /// <summary>Gently rippled water sheet (size 1x1 in XZ, centred), lots of small bumps for sparkle.</summary>
+        public static Mesh WaterSheet(int seed)
+        {
+            string key = $"water_{seed}";
+            if (meshCache.TryGetValue(key, out var cached)) return cached;
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            int N = 48; var rnd = new System.Random(seed); float p = (float)rnd.NextDouble() * 6f;
+            for (int j = 0; j <= N; j++)
+                for (int i = 0; i <= N; i++)
+                {
+                    float x = i / (float)N - 0.5f, z = j / (float)N - 0.5f;
+                    float y = 0f;
+                    for (int w = 0; w < 6; w++)
+                    {
+                        float ang = w * 1.05f + p, fq = 30f + w * 9f;
+                        y += Mathf.Sin((x * Mathf.Cos(ang) + z * Mathf.Sin(ang) * 0.4f) * fq + w * 1.7f) / (1 + w * 0.3f);
+                    }
+                    y *= 0.12f;
+                    v.Add(new Vector3(x, y * 0.06f, z)); uv.Add(new Vector2(i / (float)N, j / (float)N * 4));
+                }
+            for (int j = 0; j < N; j++)
+                for (int i = 0; i < N; i++)
+                {
+                    int a = j * (N + 1) + i;
+                    Tri(v, t, a, a + N + 1, a + 1, Vector3.up); Tri(v, t, a + 1, a + N + 1, a + N + 2, Vector3.up);
+                }
+            return Finish(key, v, t, uv);
+        }
+
+        /// <summary>Sparkly water material: clear turquoise, glossy, ripple normal map (scrolled at runtime by WaterFlow).</summary>
+        public static Material WaterMat(string name, Color c)
+        {
+            string path = $"{Dir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", 0.97f);
+            m.SetFloat("_Metallic", 0f);
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetTexture("_BumpMap", RippleNormalMap());
+            m.SetFloat("_BumpScale", 0.6f);
+            m.SetTextureScale("_BaseMap", new Vector2(3f, 9f));
+            m.EnableKeyword("_NORMALMAP");
+            m.SetColor("_EmissionColor", new Color(0.02f, 0.10f, 0.12f));
+            m.EnableKeyword("_EMISSION");
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Texture2D RippleNormalMap()
+        {
+            string path = Dir + "/RippleNormal.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null) return existing;
+            const int N = 256; var h = new float[N * N]; var rnd = new System.Random(11);
+            for (int w = 0; w < 9; w++)
+            {
+                int fx = rnd.Next(1, 7) * (rnd.Next(2) * 2 - 1), fy = rnd.Next(2, 9);
+                float ph = (float)rnd.NextDouble() * 6.28f, amp = 1f / (1 + w * 0.5f);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                        h[y * N + x] += amp * Mathf.Sin((fx * x + fy * y) * Mathf.PI * 2 / N + ph);
+            }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true, true); var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float l = h[y * N + (x + N - 1) % N], r = h[y * N + (x + 1) % N], d = h[((y + N - 1) % N) * N + x], u = h[((y + 1) % N) * N + x];
+                    var n = new Vector3((l - r) * 0.9f, (d - u) * 0.9f, 1f).normalized;
+                    px[y * N + x] = new Color32((byte)((n.x * 0.5f + 0.5f) * 255), (byte)((n.y * 0.5f + 0.5f) * 255), (byte)((n.z * 0.5f + 0.5f) * 255), 255);
+                }
+            tex.SetPixels32(px); File.WriteAllBytes(path, tex.EncodeToPNG()); Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.NormalMap; imp.wrapMode = TextureWrapMode.Repeat; imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         /// <summary>Make every triangle face away from the mesh centre (meshes here are all convex-ish).</summary>
         static void FixWinding(Mesh m)
         {

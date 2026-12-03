@@ -363,8 +363,8 @@ namespace ClayClimb
                 if (anim != null && Application.isPlaying)
                 {
                     bool moving = state == State.Walk && Mathf.Abs(lastInput.move) > 0.01f;
-                    string want = moving ? "walk" : "idle";
-                    if (want != animState) { anim.CrossFade(want, 0.15f); animState = want; }
+                    string want = moving ? "walk" : "stand"; // stand still when no key is pressed
+                    if (want != animState) { anim.CrossFade(want, 0.2f, 0, 0f); animState = want; }
                     anim.speed = moving ? Mathf.Lerp(0.6f, 1.1f, Mathf.Abs(lastInput.move)) * (crouch ? 0.6f : 1f) : 1f;
                 }
             }
