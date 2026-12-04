@@ -42,6 +42,18 @@ namespace ClayClimb
                     default: return new WallSpec { level = 3, seed = 31, height = 1400, rowGap = 58, colGap = 78, crimp = .30f, sloper = .12f, crumble = .10f, footDensity = .55f, restEvery = 9 };
                 }
             }
+            /// <summary>
+            /// The nine wall stages of a mountain: three kinds of rock (easy, normal, hard holds), each met three times
+            /// on a higher wall. Stage 1-3 easy, 4-6 normal, 7-9 hard; within a kind the wall grows low, middle, high.
+            /// </summary>
+            public int stage;
+            public static readonly float[] StageHeights = { 590, 950, 1400 };
+            public static readonly int[] StageSeeds = { 1, 1, 1, 3, 3, 3, 3, 8, 12 };
+            public static WallSpec Stage(int n)
+            {
+                n = n < 1 ? 1 : n > 9 ? 9 : n; var w = Level((n - 1) / 3 + 1);
+                w.stage = n; w.height = StageHeights[(n - 1) % 3]; w.seed = StageSeeds[n - 1]; return w;
+            }
         }
         /// <summary>true = the first hand-built course with all six sections; false = one generated quest.</summary>
         public bool classic = true; public WallSpec wallSpec;
@@ -52,6 +64,8 @@ namespace ClayClimb
         public bool Holding(Hold h) => (HL != null && HL.g != null && HL.g.h == h) || (HR != null && HR.g != null && HR.g.h == h);
         public bool Taken(Hold h) => rival != null && rival.Holding(h);
         /// <summary>Both climbers use the very same holds, so a hold that crumbles for one is gone for the other too.</summary>
+        /// <summary>Losing the race up the wall costs a heart (the climb itself goes on).</summary>
+        public void LoseRace(string who) { if (hearts > 1) { hearts--; hurts++; } Say(who + "가 먼저 올랐어요 ♥-1", 2.4f); }
         public void ShareWall(ClimbSim other) { HOLDS.Clear(); HOLDS.AddRange(other.HOLDS); rival = other; other.rival = this; }
         public enum GK { Hold, Rope, Trav, Edge }
         public class Grab { public GK kind; public Hold h; public int ri; public float r; public Plat pl; public float x, y, q, d; }
@@ -387,7 +401,11 @@ namespace ClayClimb
             feet.Clear(); var hip = new Vector2(B.x, B.y + 22);
             Wall wall = null; foreach (var w in WALLS) if (B.x > w.x1 - 20 && B.x < w.x2 + 20 && B.y > w.y1 - 40 && B.y < w.y2 + 20) { wall = w; break; }
             if (wall != null && NGrab() > 0 && !(wall.hasOver && B.y > wall.over0 && B.y < wall.over1 + 30))
-                foreach (var h in HOLDS.Where(h => !h.broken && h.y > hip.y + 8 && Hyp(h.x - hip.x, h.y - hip.y) < 54).OrderBy(h => Mathf.Abs(h.x - hip.x)).Take(2)) feet.Add(new Vector2(h.x, h.y));
+            {
+                    foreach (var h in HOLDS.Where(h => !h.broken && h.y > hip.y + 8 && Hyp(h.x - hip.x, h.y - hip.y) < 54).OrderBy(h => Mathf.Abs(h.x - hip.x)).Take(2)) feet.Add(new Vector2(h.x, h.y));
+                // the ground under the wall is a foothold too: the first moves push off it
+                if (feet.Count < 2) foreach (var p in PL) if (hip.x >= p.a && hip.x <= p.b && p.y > hip.y + 8 && p.y - hip.y < 54) { feet.Add(new Vector2(hip.x, p.y)); break; }
+            }
             // arm: only two hands can pull. One hand = the body slowly sags.
             if (NGrab() == 2)
             {

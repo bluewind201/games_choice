@@ -42,10 +42,36 @@ namespace ClayClimb.EditorTools
         [MenuItem("ClayClimb/8. Build wall quests (3 levels)")]
         public static void BuildWalls() { for (int i = 1; i <= 3; i++) BuildQuestScene(ClimbSim.WallSpec.Level(i), WallScene(i)); }
 
+        public static string StageScene(int n) => $"Assets/Scenes/Wall_S{n}.unity";
+        /// <summary>The nine wall stages of a mountain (easy, normal, hard rock x low, middle, high wall).</summary>
+        [MenuItem("ClayClimb/10. Build nine wall stages")]
+        public static void BuildStages() { for (int i = 1; i <= 9; i++) BuildQuestScene(ClimbSim.WallSpec.Stage(i), StageScene(i)); StageLook(); }
+        /// <summary>One still of the whole wall for each of the nine stages (to compare them side by side).</summary>
+        public static void StageLook()
+        {
+            for (int i = 1; i <= 9; i++)
+            {
+                EditorSceneManager.OpenScene(StageScene(i));
+                var cc = Object.FindFirstObjectByType<ClimbCourse>(); var spec = ClimbSim.WallSpec.Stage(i);
+                cc.sim = new ClimbSim(spec); cc.Pose(0f);
+                var cam = cc.cam.GetComponent<Camera>(); float hM = ClimbSim.WallSpec.StageHeights[2] * ClimbCourse.S;   // same scale for all nine: the frame fits the highest wall
+                Vector3 mid = ClimbCourse.W(585, 1300 - ClimbSim.WallSpec.StageHeights[2] * 0.5f, 0);
+                cam.transform.position = mid + new Vector3(-3f, 2f, -(hM * 1.12f * 0.5f) / Mathf.Tan(15f * Mathf.Deg2Rad));
+                cam.transform.rotation = Quaternion.LookRotation(mid - cam.transform.position, Vector3.up);
+                const int w = 560, h = 1000;
+                var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 };
+                cam.targetTexture = rt; cam.Render(); cam.Render(); RenderTexture.active = rt;
+                var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+                Directory.CreateDirectory(ClimbOut); File.WriteAllBytes(Path.Combine(ClimbOut, $"stage_{i}.png"), tex.EncodeToPNG());
+                cam.targetTexture = null; RenderTexture.active = null; Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
+            }
+            Debug.Log("[ClayClimb] STAGELOOK done");
+        }
+
         public static string RaceScene(int level) => $"Assets/Scenes/Race_L{level}.unity";
         /// <summary>The easy wall with a second climber (the merchant grandmother) racing the hero up it.</summary>
-        [MenuItem("ClayClimb/9. Build wall race (grandmother, easy wall)")]
-        public static void BuildRace() => BuildQuestScene(ClimbSim.WallSpec.Level(1), RaceScene(1), true);
+        [MenuItem("ClayClimb/9. Build wall races (grandmother, easy and normal wall)")]
+        public static void BuildRace() { for (int i = 1; i <= 2; i++) BuildQuestScene(ClimbSim.WallSpec.Level(i), RaceScene(i), true); }
 
         /// <summary>A computer climber: another body driven by the same pose code, with the hero's motions.</summary>
         static void SpawnRival(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name)
@@ -412,7 +438,7 @@ namespace ClayClimb.EditorTools
             // CLIMB_FROM=1..5 records from that section only (quick looks while tuning)
             int from; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_FROM"), out from);
             if (from > 0) m.Warp(from, new float[] { 0, 500, 1100, 1900, 2100, 2800 }[from]);
-            var bot = new ClimbBot(m); if (race) bot.laneX = 600;
+            var bot = new ClimbBot(m); if (race) bot.laneX = 620;
             var cam = cc.cam.GetComponent<Camera>();
             var waters = Object.FindObjectsByType<WaterFlow>(FindObjectsSortMode.None);
             const float dt = 1f / 120f; const int W = 1280, H = 720;
@@ -424,7 +450,7 @@ namespace ClayClimb.EditorTools
             for (int f = 0; f < 120 * 240 && endHold < 60; f++)
             {
                 m.Step(dt, bot.Keys(dt));
-                if (rm != null) { if (!rm.done) rm.Step(dt, rv.BrainKeys(dt)); if (cc.raceWinner == 0) cc.raceWinner = m.done ? 1 : rm.done ? 2 : 0; }
+                if (rm != null) { if (!rm.done) rm.Step(dt, rv.BrainKeys(dt)); if (cc.raceWinner == 0) { cc.raceWinner = m.done ? 1 : rm.done ? 2 : 0; if (cc.raceWinner == 2) m.LoseRace(rv.climberName); } }
                 if (rm != null ? m.done && rm.done : m.done) endHold++;
                 if (from > 0 && m.s == ClimbSim.S.Ground && m.pl > from) endHold++;
                 if (f % 4 != 3) continue;

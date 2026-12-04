@@ -38,7 +38,7 @@ namespace ClayClimb
         {
             var k = new ClimbKeys(); phaseT += dt;
             if (m.done) return k;
-            if (pause > 0 && m.s == ClimbSim.S.Climb && m.NGrab() == 2 && Mathf.Min(m.HL.grip, m.HR.grip) > 35) { pause -= dt; k.z = holdL; k.x = holdR; if (m.feet.Count == 0 && m.arm > ClimbSim.ARM_MIN + 1.5f) k.u = true; return k; }
+            if (pause > 0 && m.s == ClimbSim.S.Climb && m.NGrab() == 2 && Mathf.Min(m.HL.grip, m.HR.grip) > 35) { pause -= dt; phaseT = 0; k.z = holdL; k.x = holdR; k.u = !(IsTop(m.HL.g) || IsTop(m.HR.g)); return k; }   // pulls in close while looking for the next hold
             if (m.s == ClimbSim.S.Ground) Ground(ref k);
             else if (m.s == ClimbSim.S.Rappel) Rap(ref k);
             else Climb(ref k, dt);
@@ -74,9 +74,78 @@ namespace ClayClimb
         }
 
         float? standX; ClimbSim.Hold startA, startB; float groundT, stuckT;
+
+        // ------------------------------------------------------------------ route over the whole wall
+        /// <summary>Plan a route of hand moves from the two holds in hand to the top before each move (off = only look at the holds in reach).</summary>
+        public bool usePlan = true;
+        bool planned;
+        class Move { public bool left; public ClimbSim.Hold to; }
+        /// <summary>Can this hand go to hold c while the other hand hangs on o? Out: how sure the move is (no foothold = a long sagging arm).</summary>
+        bool CanMove(bool left, ClimbSim.Hold from, ClimbSim.Hold o, ClimbSim.Hold c, bool noFeetNow, out bool feet)
+        {
+            feet = false;
+            if (c == o) return false;
+            if (Mathf.Abs(c.x - o.x) > 105 || c.y > o.y + 60) return false;
+            if (left ? c.x > o.x + 36 : c.x < o.x - 36) return false;
+            if (c.t == ClimbSim.HT.Sloper && Mathf.Abs(c.x - o.x) > 44) return false;   // a round hold only holds with the body close under it
+            if (o.t == ClimbSim.HT.Sloper && Mathf.Abs(from.x - o.x) > 30) return false;  // ...so one hand cannot stay on it while the body hangs off to the side
+            if (edgeBan.TryGetValue((o, c, left), out float until) && m.t < until) return false;
+            // hanging by the other hand, the body comes to rest straight under it. With a foothold there the arm stays bent;
+            // without one it hangs long, and it cannot be pulled short again
+            float ox = o.x + (left ? -8 : 8);
+            feet = !noFeetNow && FootAt(ox, o.y + 13 + 42) && FootAt(ox, o.y + 32 + 42);
+            float arm = feet ? 13 : 39, sx = ox + (left ? -8 : 8), sy = o.y + arm;
+            return Hyp(c.x - sx, c.y - sy) <= ClimbSim.REACH - 7;
+        }
+        bool FootAt(float hx, float hy)
+        {
+            foreach (var f in m.HOLDS) if (!f.broken && f.y > hy + 10 && Hyp(f.x - hx, f.y - hy) < 50) return true;
+            foreach (var p in m.PL) if (hx >= p.a && hx <= p.b && p.y > hy + 10 && p.y - hy < 50) return true;
+            return false;
+        }
+        readonly System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold, bool), float> edgeBan = new System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold, bool), float>();
+        readonly System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold, bool), int> edgeFails = new System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold, bool), int>();
+        ClimbSim.Hold planOther, lastFromL, lastFromR; float outT, moveT;
+        bool planTop; float planCost, planHigh;
+        Move NextStep(ClimbSim.Hold a, ClimbSim.Hold b, bool fromGround = false)
+        {
+            planTop = false; planCost = 0;
+            var hs = new System.Collections.Generic.List<ClimbSim.Hold>();
+            foreach (var hd in m.HOLDS) if (hd == a || hd == b || !(hd.t == ClimbSim.HT.Foot || hd.broken || hd.t == ClimbSim.HT.Crumble || m.Taken(hd) || Banned(hd))) hs.Add(hd);
+            int n = hs.Count, ia = hs.IndexOf(a), ib = hs.IndexOf(b); if (ia < 0 || ib < 0) return null;
+            var dist = new System.Collections.Generic.Dictionary<int, float>(); var first = new System.Collections.Generic.Dictionary<int, Move>();
+            var open = new System.Collections.Generic.List<int>(); int s0 = ia * n + ib; dist[s0] = 0; open.Add(s0);
+            var done = new System.Collections.Generic.HashSet<int>(); int high = -1; float highY = Mathf.Min(a.y, b.y) + 0.3f * Mathf.Max(a.y, b.y) - 25;
+            while (open.Count > 0)
+            {
+                int bi = 0; for (int i = 1; i < open.Count; i++) if (dist[open[i]] < dist[open[bi]]) bi = i;
+                int cur = open[bi]; open.RemoveAt(bi); if (!done.Add(cur)) continue;
+                var L = hs[cur / n]; var Rr = hs[cur % n]; float dc = dist[cur];
+                if (cur != s0 && (L.t == ClimbSim.HT.Top || Rr.t == ClimbSim.HT.Top)) { planTop = true; planCost = dc; return first[cur]; }
+                if (cur != s0) { float hy2 = Mathf.Min(L.y, Rr.y) + 0.3f * Mathf.Max(L.y, Rr.y); if (hy2 < highY) { highY = hy2; high = cur; } }
+                for (int side = 0; side < 2; side++)
+                {
+                    bool left = side == 0; var from = left ? L : Rr; var o = left ? Rr : L;
+                    for (int ci = 0; ci < n; ci++)
+                    {
+                        var c = hs[ci]; if (c == from || Mathf.Abs(c.y - o.y) > 130) continue;
+                        if (!CanMove(left, from, o, c, cur == s0 && !fromGround && m.feet.Count == 0, out bool feet)) continue;
+                        float cost = 1f + Hyp(c.x - from.x, c.y - from.y) / 70f + (feet ? 0 : 2.5f)
+                            + (c.t == ClimbSim.HT.Crimp ? 0.8f : c.t == ClimbSim.HT.Sloper ? 2f : c.t == ClimbSim.HT.Rest ? -0.3f : 0)
+                            + (c.y > from.y ? 1.5f : 0) + (cur == s0 && c == (left ? lastFromL : lastFromR) ? 4f : 0) + (o.t == ClimbSim.HT.Sloper ? 6f : o.t == ClimbSim.HT.Crimp ? 0.6f : 0);
+                        int nx = left ? ci * n + cur % n : (cur / n) * n + ci; if (done.Contains(nx)) continue;
+                        float nd = dc + cost;
+                        if (!dist.TryGetValue(nx, out float od) || nd < od) { dist[nx] = nd; first[nx] = cur == s0 ? new Move { left = left, to = c } : first[cur]; open.Add(nx); }
+                    }
+                }
+            }
+            planHigh = highY;
+            return high >= 0 ? first[high] : null;   // no way to the top from here: go as high as the route goes (a jump may do the rest)
+        }
         /// <summary>A place to stand under the wall from which each hand has its own hold in reach, as near the wanted spot as there is one.</summary>
         float StartSpot(float want)
         {
+            var startOk = new System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold), float>();
             var w = m.WALLS[0]; float best = want, bd = 1e9f, sy = m.PL[0].y - 64; startA = startB = null; groundT = 0;
             for (float x = w.x1 + 14; x <= w.x2 - 14; x += 3)
             {
@@ -88,7 +157,14 @@ namespace ClayClimb
                     if (hd.x > x + 6 && Hyp(hd.x - (x + 8), hd.y - sy) < ClimbSim.REACH - 12 && (b == null || hd.y < b.y)) b = hd;
                 }
                 if (a == null || b == null) continue;
-                float d = Mathf.Abs(x - want) + 0.8f * Mathf.Abs((x - a.x) - (b.x - x)); if (d < bd) { bd = d; best = x; startA = a; startB = b; }
+                float d = Mathf.Abs(x - want) + 0.8f * Mathf.Abs((x - a.x) - (b.x - x));
+                if (usePlan && d < bd)
+                {   // a start is only good if a route goes on from it to the top
+                    var key = (a, b);
+                    if (!startOk.TryGetValue(key, out float pen)) { NextStep(a, b, true); pen = planTop ? planCost * 2f : 600f + (planHigh - m.WALLS[0].y1 * 1.3f); startOk[key] = pen; }
+                    d += pen;
+                }
+                if (d < bd) { bd = d; best = x; startA = a; startB = b; }
             }
             return best;
         }
@@ -161,7 +237,7 @@ namespace ClayClimb
 
         void Wall(ref ClimbKeys k, int n)
         {
-            if (n == 0) { wallCurY = 99999; Air(ref k); return; }
+            if (n == 0) { wallCurY = 99999; planned = false; Air(ref k); return; }
             if (n == 2)
             {
                 wallTgt = null; wallMover = -1;
@@ -171,6 +247,19 @@ namespace ClayClimb
                 if (rest && Mathf.Min(m.HL.grip, m.HR.grip) < 90) { k.d = true; return; }
                 float amin = m.feet.Count > 0 ? 8 : ClimbSim.ARM_MIN;
                 if (m.arm > amin + 1.5f && phaseT < 1.3f) { k.u = true; return; }
+                if (usePlan && IsHold(m.HL.g) && IsHold(m.HR.g))
+                {   // follow a route worked out over the whole wall; a move that failed is left out of the next route
+                    var st = NextStep(m.HL.g.h, m.HR.g.h);
+                    if (st != null)
+                    {
+                        wallTgt = new Vector2(st.to.x, st.to.y); tgtHold = st.to; wallMover = st.left ? 0 : 1; planned = true; planOther = (st.left ? m.HR : m.HL).g.h; outT = 0; moveT = 0;
+                        wallTol = st.to.t == ClimbSim.HT.Crimp ? 5.5f : st.to.t == ClimbSim.HT.Jug ? 8f : 10f;
+                        if (st.left) lastFromL = m.HL.g.h; else lastFromR = m.HR.g.h;
+                        Log?.Invoke($"plan t={m.t:0.0} L=({m.HL.g.h.x:0},{m.HL.g.h.y:0}) R=({m.HR.g.h.x:0},{m.HR.g.h.y:0}) move {(st.left ? "L" : "R")} to ({st.to.x:0},{st.to.y:0},{st.to.t}) arm={m.arm:0} feet={m.feet.Count} grip={m.HL.grip:0}/{m.HR.grip:0}");
+                        if (st.left) holdL = false; else holdR = false; phaseT = 0; return;
+                    }
+                }
+                planned = false;
                 bool lowerLeft = m.GPos(m.HL.g).y >= m.GPos(m.HR.g).y;
                 foreach (bool left in new[] { lowerLeft, !lowerLeft })
                 {
@@ -186,9 +275,21 @@ namespace ClayClimb
             }
             // one hand on: bring the free hand to its hold
             bool freeLeft = m.HL.g == null;
-            if (wallTgt == null || wallMover != (freeLeft ? 0 : 1) || (tgtHold != null && (m.Taken(tgtHold) || tgtHold.broken)) || Hyp(wallTgt.Value.x - m.Shoulder(freeLeft).x, wallTgt.Value.y - m.Shoulder(freeLeft).y) > ClimbSim.REACH - 2)
+            bool far = wallTgt != null && Hyp(wallTgt.Value.x - m.Shoulder(freeLeft).x, wallTgt.Value.y - m.Shoulder(freeLeft).y) > ClimbSim.REACH - 2;
+            if (planned && wallTgt != null && wallMover == (freeLeft ? 0 : 1))
+            {   // a planned move gets a moment: the body is still swinging in under the hand that holds
+                moveT += 1f / 120f; outT = far ? outT + 1f / 120f : 0;
+                if (far && outT < 0.8f && moveT < 3f) far = false; else if (moveT >= 3f) far = true;
+                if (far && tgtHold != null && planOther != null)
+                {
+                    var key = (planOther, tgtHold, freeLeft); edgeFails.TryGetValue(key, out int nf); edgeFails[key] = nf + 1;
+                    edgeBan[key] = m.t + 20f * (nf == 0 ? 1 : nf == 1 ? 3 : 9);
+                }
+            }
+            if (wallTgt == null || wallMover != (freeLeft ? 0 : 1) || (tgtHold != null && (m.Taken(tgtHold) || tgtHold.broken)) || far)
             {
-                if (wallTgt != null && tgtHold != null && wallMover == (freeLeft ? 0 : 1)) ban[tgtHold] = m.t + 8f;
+                planned = false;
+                if (wallTgt != null && tgtHold != null && wallMover == (freeLeft ? 0 : 1)) { ban[tgtHold] = m.t + 8f; Log?.Invoke($"  FAIL t={m.t:0.0} target ({tgtHold.x:0},{tgtHold.y:0}) sh=({m.Shoulder(freeLeft).x:0},{m.Shoulder(freeLeft).y:0}) B=({m.B.x:0},{m.B.y:0}) arm={m.arm:0} feet={m.feet.Count} taken={m.Taken(tgtHold)}"); }
                 var t = Pick(freeLeft, false, out float tol) ?? Pick(freeLeft, true, out tol);
                 wallTgt = t; tgtHold = pickHold; wallTol = tol; wallMover = freeLeft ? 0 : 1;
             }
