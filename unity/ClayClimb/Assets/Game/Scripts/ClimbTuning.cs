@@ -15,18 +15,19 @@ namespace ClayClimb
         [Tooltip("발 하나를 옮기는 데 걸리는 시간(초)")] public float footStepTime = 0.16f;
         [Tooltip("정상에서 턱을 넘어 올라서는 시간(초)")] public float ledgeClimbTime = 0.65f;
 
-        [Header("그네·수직 밧줄 (hanging ropes)")]
+        [Header("밧줄 공통 (물리엔진: 마디 강체 + 관절)")]
         [Tooltip("좌우로 흔드는 힘 (스윙 가속도)")] public float swingPump = 520f;
-        [Tooltip("밧줄이 제자리로 돌아가려는 힘. 낮을수록 낭창거림")] public float ropeStiffness = 70f;
-        [Tooltip("밧줄 흔들림이 잦아드는 정도")] public float ropeDamping = 2.5f;
-        [Tooltip("잡은 손 아래로 늘어진 밧줄의 무게감")] public float ropeTailGravity = 14f;
+        [Tooltip("밧줄 마디 하나의 무게(kg). 무거울수록 묵직하게 늘어짐")] public float ropeSegMass = 0.12f;
+        [Tooltip("밧줄 흔들림이 잦아드는 정도 (공기 저항)")] public float ropeDamping = 0.5f;
+        [Tooltip("밧줄이 꺾이지 않고 버티는 뻣뻣함. 0이면 실처럼 낭창거림")] public float ropeBend = 0.3f;
+        [Tooltip("아무도 잡지 않은 밧줄을 규칙상 위치로 끌어오는 힘")] public float ropeGuide = 60f;
 
         [Header("수평 외줄 (traverse rope)")]
-        [Tooltip("가운데에서 몸무게로 더 처지는 깊이(미터)")] public float travSag = 0.3f;
-        [Tooltip("줄의 탄성. 높을수록 팽팽하게 튕김")] public float travSpring = 42f;
-        [Tooltip("출렁임이 잦아드는 정도")] public float travDamping = 4.5f;
-        [Tooltip("손을 옮길 때 줄이 출렁이는 세기")] public float travStepKick = 1.1f;
-        [Tooltip("손을 옮길 때 하체가 흔들리는 각도")] public float travLegSwing = 16f;
+        [Tooltip("줄 끝 고정부의 탄성(N/m). 낮을수록 몸무게에 더 처지고 크게 출렁임")] public float travElasticity = 900f;
+        [Tooltip("출렁임이 잦아드는 정도")] public float travDamping = 14f;
+        [Tooltip("줄에 실리는 몸무게(N). 클수록 깊게 처짐")] public float heroWeight = 26f;
+        [Tooltip("손을 옮길 때 줄을 아래로 치는 세기")] public float travStepKick = 1.2f;
+        [Tooltip("손을 옮길 때 하체가 흔들리는 각도")] public float travLegSwing = 12f;
         [Tooltip("외줄에서 손 힘이 빠지는 속도 배율 (1 = 시험판 그대로)")] public float travGripScale = 0.8f;
 
         [Header("카메라 거리 배율")]

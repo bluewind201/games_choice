@@ -34,14 +34,14 @@ namespace ClayClimb
 
         // look
         public const float WallGap = 0.34f;   // body stands this far in front of a wall face
-        const float MaxArmStretch = 1.45f, MaxLegStretch = 1.2f;
+        const float MaxArmStretch = 1.45f, FreeArmStretch = 1.18f, MaxLegStretch = 1.2f;
         string action = "stand"; float actionT; Transform[] bones; Quaternion[] snap, pre; float blendT;
         Vector3 visOff; float yaw = 90f, zNow; bool zInit;
         Vector3[] holdBase;
         // rope chains (positions of the knots between the pieces)
-        Vector3[][] chainP = new Vector3[2][], chainPrev = new Vector3[2][];
+        RopeChain[] hang = new RopeChain[2]; RopeChain chRap, chTrav; Transform physRoot; ClimbSim ropeSim;
         // traverse rope: extra sag under the climber's weight, with a spring
-        float sagY, sagV, legSw, legSwV; int lastGrabs; float sagAt;
+        float legSw, legSwV, stepKick; int lastGrabs;
         // feet on the wall
         Vector3[] footCur = new Vector3[2], footFrom = new Vector3[2], footTo = new Vector3[2]; float[] footT = { 1, 1 }; bool footInit; bool lastHandLeft;
         // ledge climb
@@ -49,7 +49,8 @@ namespace ClayClimb
         ClimbTuning T { get { if (tuning == null) tuning = ScriptableObject.CreateInstance<ClimbTuning>(); return tuning; } }
         GUIStyle big, small, popStyle; Texture2D white;
 
-        void Awake() { sim = new ClimbSim(); }
+        void Awake() { sim = new ClimbSim(); if (Application.isPlaying) Physics.simulationMode = SimulationMode.Script; }   // ropes are stepped from Pose()
+        void OnDestroy() { if (Application.isPlaying) Physics.simulationMode = SimulationMode.FixedUpdate; }
 
         void Update()
         {
@@ -133,9 +134,10 @@ namespace ClayClimb
                 for (int i = 0; i < bones.Length; i++) pre[i] = bones[i].localRotation;
             }
 
-            ClimbSim.Rope heldRope = null;
+            ClimbSim.Rope heldRope = null; int heldRi = 0;
             if (m.s == ClimbSim.S.Climb && m.OnRopeKind() == ClimbSim.GK.Rope)
-                heldRope = m.ROPES[(m.HL.g != null && m.HL.g.kind == ClimbSim.GK.Rope ? m.HL.g : m.HR.g).ri];
+            { heldRi = (m.HL.g != null && m.HL.g.kind == ClimbSim.GK.Rope ? m.HL.g : m.HR.g).ri; heldRope = m.ROPES[heldRi]; }
+            bool onTrav = m.s == ClimbSim.S.Climb && m.OnRopeKind() == ClimbSim.GK.Trav, hookPose = onTrav && m.hook;
             // ---- depth and facing
             float wz = WantZ(); zNow = snapNow ? wz : Mathf.Lerp(zNow, wz, 1f - Mathf.Exp(-9f * dt)); zInit = true;
             float wantYaw = yaw;
@@ -152,26 +154,17 @@ namespace ClayClimb
                 tilt = Mathf.Atan2(m.B.x - heldRope.ax, m.B.y - 20 - heldRope.ay) * Mathf.Rad2Deg * 0.92f;
                 tilt = Mathf.Clamp(tilt, -75f, 75f);
             }
+            else if (hookPose) tilt = 66f;      // legs over the rope: the body lies back under it, head toward the hands
             else if (m.s == ClimbSim.S.Climb) tilt = Mathf.Clamp(m.v.x * 0.0006f, -0.5f, 0.5f) * -Mathf.Rad2Deg * (wall ? 0.5f : 1f);
             tiltNow = snapNow ? tilt : Mathf.LerpAngle(tiltNow, tilt, 1f - Mathf.Exp(-12f * dt)); tilt = tiltNow;
             model.rotation = Quaternion.Euler(0, 0, tilt) * Quaternion.Euler(0, yaw, 0);
             model.localScale = Vector3.one;
 
-            // ---- traverse rope: the climber's weight pulls the rope down (most in the middle), and every hand move makes it bounce
-            bool onTrav = m.s == ClimbSim.S.Climb && m.OnRopeKind() == ClimbSim.GK.Trav;
-            {
-                float tgtSag = onTrav ? T.travSag / S : 0f;
-                if (onTrav) { float hx = 0; int hn = 0; if (m.HL.g != null) { hx += m.HL.x; hn++; } if (m.HR.g != null) { hx += m.HR.x; hn++; } sagAt = hx / Mathf.Max(1, hn); }
-                if (onTrav && m.grabs != lastGrabs) { sagV += T.travStepKick / S * 0.6f; legSwV += T.travLegSwing * 9f; }
-                lastGrabs = m.grabs;
-                if (snapNow) { sagY = tgtSag; sagV = 0; legSw = 0; legSwV = 0; }
-                else
-                {
-                    float h = Mathf.Min(dt, 0.033f);
-                    sagV += (T.travSpring * (tgtSag - sagY) - T.travDamping * sagV) * h; sagY += sagV * h;
-                    legSwV += (-60f * legSw - 5f * legSwV) * h; legSw += legSwV * h;
-                }
-            }
+            // ---- traverse rope: the lower body sways after every hand move
+            if (onTrav && m.grabs != lastGrabs) { legSwV += T.travLegSwing * 9f; stepKick = T.travStepKick; }
+            lastGrabs = m.grabs;
+            if (snapNow) { legSw = 0; legSwV = 0; }
+            else { float h = Mathf.Min(dt, 0.033f); legSwV += (-60f * legSw - 5f * legSwV) * h; legSw += legSwV * h; }
             if (onTrav && !m.hook) model.rotation = Quaternion.Euler(0, 0, legSw) * model.rotation;
 
             // ---- hands in the world
@@ -179,6 +172,7 @@ namespace ClayClimb
             Vector3 hwL = W(m.HL.x, m.HL.y, zNow + (OnWallKind(m.HL.g) || (m.HL.g == null && wall) ? reachZ : 0));
             Vector3 hwR = W(m.HR.x, m.HR.y, zNow + (OnWallKind(m.HR.g) || (m.HR.g == null && wall) ? reachZ : 0));
             if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
+            StepRopes(m, dt, hwL, hwR);         // the physics engine moves the ropes; the hands hold them through pins
             Vector3 bodySag = Vector3.zero;
             if (onTrav) { hwL += Vector3.down * TravExtra(m.HL.x) * S; hwR += Vector3.down * TravExtra(m.HR.x) * S; bodySag = Vector3.down * TravExtra(m.B.x) * S; }
 
@@ -203,6 +197,11 @@ namespace ClayClimb
             {
                 Vector3 shMid = (armL.position + armR.position) * 0.5f;       // relative to the model root (root is at zero)
                 Vector3 cSim = W(m.B.x + (m.s == ClimbSim.S.Rappel ? 8 : 0), m.B.y - 20, zNow) + bodySag, c = cSim;
+                if (hookPose)
+                {   // shoulders hang a forearm below the rope, under the hands
+                    float hx = ((m.HL.g != null ? m.HL.x : m.HR.x) + (m.HR.g != null ? m.HR.x : m.HL.x)) * 0.5f * S;
+                    cSim = c = new Vector3(hx, chTrav.YAtX(hx) - 0.27f, zNow);
+                }
                 float armLen = Len(armL, foreL, handL), maxA = armLen * MaxArmStretch * 0.97f;
                 bool rap = m.s == ClimbSim.S.Rappel;
                 for (int it = 0; it < 4; it++)
@@ -236,8 +235,16 @@ namespace ClayClimb
             if (m.s != ClimbSim.S.Ground && !m.done)
             {
                 Vector3 right = model.right, fwd = model.forward;
-                Reach(armL, foreL, handL, hwL, -right * 0.7f + Vector3.down * 0.8f - fwd * 0.3f, MaxArmStretch);
-                Reach(armR, foreR, handR, hwR, right * 0.7f + Vector3.down * 0.8f - fwd * 0.3f, MaxArmStretch);
+                bool rapNow = m.s == ClimbSim.S.Rappel, ropeGrip = rope || rapNow;
+                Vector3 poleL = -right * 0.7f + Vector3.down * 0.8f - fwd * 0.3f, poleR = right * 0.7f + Vector3.down * 0.8f - fwd * 0.3f;
+                if (heldRope != null) { poleL = -right * 0.8f + fwd * 0.5f + Vector3.down * 0.3f; poleR = right * 0.8f + fwd * 0.5f + Vector3.down * 0.3f; }   // elbows forward and out around the rope
+                else if (onTrav) { poleL = -right + Vector3.down * 0.35f; poleR = right + Vector3.down * 0.35f; }                                              // elbows out to the sides under the rope
+                Vector3 tL = hwL, tR = hwR;
+                // the wrist stops a palm short of the rope, so the mitten closes around it instead of the wrist sitting on it
+                if (ropeGrip) { tL -= (tL - armL.position).normalized * 0.05f; tR -= (tR - armR.position).normalized * 0.05f; }
+                // a free hand only stretches a little: long rubber arms were the oddest part of the old look
+                Reach(armL, foreL, handL, tL, poleL, m.HL.g != null || rapNow ? MaxArmStretch : FreeArmStretch);
+                Reach(armR, foreR, handR, tR, poleR, m.HR.g != null || rapNow ? MaxArmStretch : FreeArmStretch);
                 // ---- legs
                 Vector3? fl = null, fr = null;
                 if (m.s == ClimbSim.S.Rappel)
@@ -250,11 +257,15 @@ namespace ClayClimb
                 }
                 else if (heldRope != null)
                 {   // legs wrap the rope a little below the hips, one foot above the other
-                    Vector3 A = W(heldRope.ax, heldRope.ay, zNow), tipW = W(m.RTip(heldRope), zNow), d = (tipW - A).normalized;
-                    float f = Mathf.Min(Vector3.Dot(hips.position - A, d) + 0.38f, (tipW - A).magnitude - 0.03f);
-                    fl = A + d * f; fr = A + d * (f - 0.12f);
+                    var ch = hang[heldRi];
+                    float f = Mathf.Min(Vector3.Distance(hips.position, ch.start) + 0.38f, ch.Length - 0.03f);
+                    fl = ch.PointAt(f); fr = ch.PointAt(f - 0.12f);
                 }
-                else if (m.hook) { var p = W(m.B.x + 26, ClimbSim.RopeY(m.B.x + 26) + TravExtra(m.B.x + 26), zNow); fl = p; fr = p + new Vector3(0.14f, 0, 0); }
+                else if (m.hook)
+                {   // ankles crossed over the rope, most of a leg's length beyond the hips
+                    float fx = hips.position.x + Len(upLegL, legL, footL) * 0.74f;
+                    fl = new Vector3(fx, chTrav.YAtX(fx) + 0.02f, zNow); fr = new Vector3(fx + 0.13f, chTrav.YAtX(fx + 0.13f) + 0.02f, zNow);
+                }
                 else if (wall && m.feet.Count > 0)
                 {
                     // feet stand on real footholds. A foot only moves while both hands hold, one foot at a time,
@@ -298,10 +309,8 @@ namespace ClayClimb
 
             // ---- ropes, holds, markers
             if (m.HL.g != null && m.HR.g == null) lastHandLeft = true; else if (m.HR.g != null && m.HL.g == null) lastHandLeft = false;
-            Chain(0, rope0Segs, rope0, m, dt, snapNow);
-            Chain(1, rope1Segs, rope1, m, dt, snapNow);
-            RappelRope(m);
-            TravRope();
+            hang[0].Draw(rope0Segs, 0.07f); hang[1].Draw(rope1Segs, 0.07f); chRap.Draw(rapSegs, 0.06f); chTrav.Draw(travSegs, 0.07f);
+            Seg(rope0, Vector3.zero, Vector3.zero, 0); Seg(rope1, Vector3.zero, Vector3.zero, 0); Seg(rapTop, Vector3.zero, Vector3.zero, 0); Seg(rapBottom, Vector3.zero, Vector3.zero, 0);
             if (holds != null && holdBase != null)
                 for (int i = 0; i < holds.Length && i < m.HOLDS.Count; i++)
                 {
@@ -333,66 +342,111 @@ namespace ClayClimb
         }
 
         // ------------------------------------------------------------------ ropes
-        /// <summary>Extra sag (sim pixels, downward) of the traverse rope at px: a tent under the climber, deepest mid-span.</summary>
+        /// <summary>How far (sim pixels, downward) the real traverse rope hangs below the rule's rope line at px.</summary>
         float TravExtra(float px)
         {
-            float x1 = ClimbSim.TR_X1, x2 = ClimbSim.TR_X2; if (px <= x1 || px >= x2 || Mathf.Abs(sagY) < 0.01f) return 0;
-            float at = Mathf.Clamp(sagAt, x1 + 20, x2 - 20), t = (at - x1) / (x2 - x1);
-            float depth = sagY * (0.3f + 0.7f * 4f * t * (1f - t));
-            return px < at ? depth * (px - x1) / (at - x1) : depth * (x2 - px) / (x2 - at);
+            if (chTrav == null || px <= ClimbSim.TR_X1 || px >= ClimbSim.TR_X2) return 0;
+            return (W(px, ClimbSim.RopeY(px)).y - chTrav.YAtX(px * S)) / S;
         }
-        void TravRope()
+        const float RZ = 0.9f;
+        static readonly Vector2 RapA = new Vector2(ClimbSim.RAP_X - 6, ClimbSim.RAP_Y1 - 6), RapE = new Vector2(ClimbSim.RAP_X + 8, ClimbSim.RAP_Y2);
+        /// <summary>Removes the physics bodies (the builder calls this before saving the scene; they are made again on demand).</summary>
+        public void ClearRopes() { if (physRoot != null) DestroyImmediate(physRoot.gameObject); physRoot = null; hang[0] = hang[1] = chRap = chTrav = null; ropeSim = null; }
+        Vector3[] RestPath(int which, ClimbSim m)
         {
-            if (travSegs == null || travSegs.Length == 0) return; int k = travSegs.Length;
-            Vector3 prev = W(ClimbSim.TR_X1, ClimbSim.RopeY(ClimbSim.TR_X1), 0.9f);
-            for (int i = 1; i <= k; i++)
+            if (which < 2)
             {
-                float x = Mathf.Lerp(ClimbSim.TR_X1, ClimbSim.TR_X2, i / (float)k);
-                Vector3 q = W(x, ClimbSim.RopeY(x) + TravExtra(x), 0.9f);
-                Seg(travSegs[i - 1], prev, q, 0.07f); prev = q;
+                var R = m.ROPES[which]; Vector3 A = W(R.ax, R.ay, RZ), tip = W(m.RTip(R), RZ); float L = R.L * S, d = Vector3.Distance(A, tip);
+                if (d < L - 0.02f) return new[] { A, (A + tip) * 0.5f + Vector3.down * Mathf.Sqrt(L * L / 4 - d * d / 4), tip };   // tied back: it hangs slack between its ends
+                return new[] { A, A + (tip - A) / d * L };
+            }
+            if (which == 2)
+            {   // over the lip of the cliff, then down the face
+                rapPath.Clear(); rapPath.Add(W(RapA, RZ)); TautOver(m, new Vector2(ClimbSim.RAP_X + 5, ClimbSim.RAP_Y1 + 12), RapE); return rapPath.ToArray();
+            }
+            var pts = new Vector3[41];
+            for (int i = 0; i <= 40; i++) { float x = Mathf.Lerp(ClimbSim.TR_X1, ClimbSim.TR_X2, i / 40f); pts[i] = W(x, ClimbSim.RopeY(x), RZ); }
+            return pts;
+        }
+        void BuildRopes(ClimbSim m)
+        {
+            physRoot = new GameObject("RopePhysics").transform; physRoot.SetParent(transform, false);
+            float mass = T.ropeSegMass, damp = T.ropeDamping;
+            hang[0] = new RopeChain(physRoot, "Rope0", RestPath(0, m), Mathf.Max(8, rope0Segs != null ? rope0Segs.Length : 0), 0.035f, mass, damp, false, T.ropeBend);
+            hang[1] = new RopeChain(physRoot, "SwingRope", RestPath(1, m), Mathf.Max(8, rope1Segs != null ? rope1Segs.Length : 0), 0.035f, mass, damp, false, T.ropeBend);
+            chRap = new RopeChain(physRoot, "RappelRope", RestPath(2, m), Mathf.Max(20, rapSegs != null ? rapSegs.Length : 0), 0.035f, mass, damp, true, T.ropeBend);
+            chTrav = new RopeChain(physRoot, "TraverseRope", RestPath(3, m), Mathf.Max(12, travSegs != null ? travSegs.Length : 0), 0.035f, mass, damp, false, T.ropeBend);
+            // what the rappel rope can lie against: the cliff face, the rocks sticking out of it, the ground below
+            Vector3 top = W(ClimbSim.RAP_X, ClimbSim.RAP_Y1 + 30, RZ), bot = W(ClimbSim.RAP_X, ClimbSim.RAP_Y2, RZ);
+            var face = new GameObject("RappelFace"); face.transform.SetParent(physRoot, false); face.transform.position = new Vector3(top.x - 1.5f - 0.02f, (top.y + bot.y) * 0.5f, RZ);
+            face.AddComponent<BoxCollider>().size = new Vector3(3f, top.y - bot.y, 1f);
+            var ground = new GameObject("RappelGround"); ground.transform.SetParent(physRoot, false); ground.transform.position = new Vector3(bot.x + 1.5f, bot.y - 0.5f, RZ);
+            ground.AddComponent<BoxCollider>().size = new Vector3(3f, 1f, 1f);
+            foreach (var r in m.ROCKS)
+            {
+                var go = new GameObject("RappelRockSolid"); go.transform.SetParent(physRoot, false); go.transform.position = W(ClimbSim.RAP_X + r.p * 0.42f, r.y, RZ);
+                var c = go.AddComponent<CapsuleCollider>(); c.direction = 0; c.radius = r.h * S * 0.9f; c.height = Mathf.Max(r.p * 1.2f * S, c.radius * 2);
             }
         }
+        static void PinHand(RopeChain ch, int slot, ClimbSim.Hand h, int ri, Vector3 at, bool held, bool teleport)
+        {
+            if (held && h.g != null && h.g.kind == ClimbSim.GK.Rope && h.g.ri == ri)
+                ch.Pin(slot, Mathf.Max(h.g.r * S, Vector3.Distance(ch.start, at)), at, teleport);
+            else ch.Unpin(slot);
+        }
+        /// <summary>Hands grip the ropes through pins, the climber's weight loads the traverse rope, then the physics engine steps.</summary>
+        void StepRopes(ClimbSim m, float dt, Vector3 hwL, Vector3 hwR)
+        {
+            if (physRoot == null) BuildRopes(m);
+            bool reset = ropeSim != m; ropeSim = m;
+            if (reset)
+            {
+                for (int i = 0; i < 2; i++) { hang[i].Unpin(0); hang[i].Unpin(1); hang[i].FreeEnd(); hang[i].Lay(RestPath(i, m)); }
+                chRap.Unpin(0); chRap.Unpin(1); chRap.Lay(RestPath(2, m)); chTrav.Lay(RestPath(3, m));
+            }
+            Vector3 pL = new Vector3(hwL.x, hwL.y, RZ), pR = new Vector3(hwR.x, hwR.y, RZ);
+            for (int ri = 0; ri < 2; ri++)
+            {
+                var R = m.ROPES[ri]; bool held = m.s == ClimbSim.S.Climb && m.HeldRope(ri);
+                PinHand(hang[ri], 0, m.HL, ri, pL, held, reset); PinHand(hang[ri], 1, m.HR, ri, pR, held, reset);
+                if (R.parked) hang[ri].FixEnd(W(R.parkX, R.parkY, RZ), 0, 0); else hang[ri].FreeEnd();
+            }
+            if (m.s == ClimbSim.S.Rappel)
+            {   // the rope runs through both hands: how much of it is above them is the tight path over the rocks
+                rapPath.Clear(); TautOver(m, RapA, new Vector2(m.B.x - 14, m.B.y - 34)); rapPath[rapPath.Count - 1] = pL;
+                float s1 = 0; for (int i = 0; i + 1 < rapPath.Count; i++) s1 += Vector3.Distance(rapPath[i], rapPath[i + 1]);
+                s1 = s1 * 1.01f + 0.02f;
+                chRap.Pin(0, s1, pL, reset); chRap.Pin(1, s1 + Vector3.Distance(pL, pR), pR, reset);
+            }
+            else { chRap.Unpin(0); chRap.Unpin(1); }
+            chTrav.FixEnd(W(ClimbSim.TR_X2, ClimbSim.RopeY(ClimbSim.TR_X2), RZ), Mathf.Max(1f, T.travElasticity), T.travDamping);
+            if (dt <= 0f) return;
 
-        /// <summary>
-        /// A hanging rope as a chain of knots. Above the lowest gripping hand it is pulled straight by the climber's
-        /// weight; below it (or all of it, when nobody holds it) the knots swing with their own inertia and are drawn
-        /// back toward where the rules say the rope is, so it bends and lags like rope instead of turning like a rod.
-        /// </summary>
-        void Chain(int ri, Transform[] segs, Transform single, ClimbSim m, float dt, bool snapNow)
-        {
-            var R = m.ROPES[ri]; Vector3 A = W(R.ax, R.ay, 0.9f), tip = W(m.RTip(R), 0.9f);
-            if (segs == null || segs.Length == 0) { Seg(single, A, tip, 0.07f); return; }
-            Seg(single, A, A, 0.07f);
-            int k = segs.Length; float len = (tip - A).magnitude, l = len / k; Vector3 dir = (tip - A) / Mathf.Max(1e-4f, len);
-            var p = chainP[ri]; var pv = chainPrev[ri];
-            bool fresh = p == null || p.Length != k + 1;
-            if (fresh) { p = chainP[ri] = new Vector3[k + 1]; pv = chainPrev[ri] = new Vector3[k + 1]; }
-            int pin = 0;
-            if (m.s == ClimbSim.S.Climb && m.HeldRope(ri))
+            bool onTrav = m.s == ClimbSim.S.Climb && m.OnRopeKind() == ClimbSim.GK.Trav;
+            int steps = Mathf.Clamp(Mathf.RoundToInt(dt * 120f), 1, 8); float h = dt / steps;
+            var old = Physics.simulationMode; if (old != SimulationMode.Script) Physics.simulationMode = SimulationMode.Script;
+            for (int st = 0; st < steps; st++)
             {
-                float r = 0; if (m.HL.g != null && m.HL.g.kind == ClimbSim.GK.Rope && m.HL.g.ri == ri) r = Mathf.Max(r, m.HL.g.r); if (m.HR.g != null && m.HR.g.kind == ClimbSim.GK.Rope && m.HR.g.ri == ri) r = Mathf.Max(r, m.HR.g.r);
-                pin = Mathf.Clamp(Mathf.RoundToInt(r * S / l), 1, k);
-            }
-            if (fresh || snapNow) { for (int i = 0; i <= k; i++) p[i] = pv[i] = A + dir * (l * i); }
-            else
-            {
-                float h = Mathf.Min(dt, 0.033f);
-                for (int i = 0; i <= k; i++)
+                for (int ri = 0; ri < 2; ri++)
                 {
-                    Vector3 home = A + dir * (l * i);
-                    if (i <= pin) { pv[i] = p[i]; p[i] = home; continue; }
-                    Vector3 v = (p[i] - pv[i]) * Mathf.Max(0f, 1f - T.ropeDamping * h); pv[i] = p[i];
-                    Vector3 acc = Vector3.down * T.ropeTailGravity + (pin == 0 ? (home - p[i]) * T.ropeStiffness : (home - p[i]) * T.ropeStiffness * 0.15f);
-                    p[i] += v + acc * h * h; p[i].z = 0.9f;
+                    var R = m.ROPES[ri]; if (R.parked || (m.s == ClimbSim.S.Climb && m.HeldRope(ri))) continue;
+                    Vector3 A = hang[ri].start, d = (W(m.RTip(R), RZ) - A).normalized;
+                    hang[ri].Guide(A, d, T.ropeGuide, 1.5f);
                 }
-                for (int it = 0; it < 6; it++)
-                    for (int i = Mathf.Max(1, pin + 1); i <= k; i++)
+                if (onTrav)
+                {
+                    int nh = (m.HL.g != null ? 1 : 0) + (m.HR.g != null ? 1 : 0);
+                    foreach (var hd in new[] { m.HL, m.HR })
                     {
-                        Vector3 d = p[i] - p[i - 1]; float dl = d.magnitude; if (dl < 1e-5f) continue;
-                        p[i] = p[i - 1] + d / dl * l;
+                        if (hd.g == null) continue; float arc = chTrav.ArcAtX(hd.x * S);
+                        chTrav.Push(arc, Vector3.down * T.heroWeight / nh, ForceMode.Force);
+                        if (st == 0 && stepKick > 0) chTrav.Push(arc, Vector3.down * stepKick / nh, ForceMode.Impulse);
                     }
+                }
+                Physics.Simulate(h);
             }
-            for (int i = 0; i < k; i++) Seg(segs[i], p[i], p[i + 1], 0.07f);
+            stepKick = 0;
+            if (!Application.isPlaying) Physics.simulationMode = old;
         }
 
         /// <summary>
@@ -418,30 +472,6 @@ namespace ClayClimb
                 if (best == to) break;
             }
         }
-        void RappelRope(ClimbSim m)
-        {
-            Vector2 a = new Vector2(ClimbSim.RAP_X - 6, ClimbSim.RAP_Y1 - 6), e = new Vector2(ClimbSim.RAP_X + 8, ClimbSim.RAP_Y2);
-            if (rapSegs == null || rapSegs.Length == 0)
-            {
-                Vector3 rapA = W(a, 0.9f), rapEnd = W(e, 0.9f);
-                if (m.s == ClimbSim.S.Rappel) { Seg(rapTop, rapA, handL.position, 0.06f); Seg(rapBottom, handR.position, rapEnd, 0.06f); }
-                else { Seg(rapTop, rapA, rapEnd, 0.06f); Seg(rapBottom, rapEnd, rapEnd + Vector3.down * 0.01f, 0.06f); }
-                return;
-            }
-            Seg(rapTop, Vector3.zero, Vector3.zero, 0); Seg(rapBottom, Vector3.zero, Vector3.zero, 0);
-            rapPath.Clear(); int gap = -1;
-            if (m.s == ClimbSim.S.Rappel)
-            {
-                TautOver(m, a, new Vector2(m.B.x - 14, m.B.y - 34)); rapPath[rapPath.Count - 1] = handL.position;
-                gap = rapPath.Count - 1;                                   // no rope drawn between the two hands
-                int st = rapPath.Count; TautOver(m, new Vector2(m.B.x + 2, m.B.y + 8), e); rapPath[st] = handR.position;
-            }
-            else TautOver(m, a, e);
-            int s = 0;
-            for (int i = 0; i + 1 < rapPath.Count && s < rapSegs.Length; i++) { if (i == gap) continue; Seg(rapSegs[s++], rapPath[i], rapPath[i + 1], 0.06f); }
-            for (; s < rapSegs.Length; s++) Seg(rapSegs[s], Vector3.zero, Vector3.zero, 0);
-        }
-
         static Vector3 Pull(Vector3 c, Vector3 hand, float max)
         {
             Vector3 d = c - hand; float l = d.magnitude;

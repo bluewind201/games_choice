@@ -17,14 +17,15 @@ MonoBehaviour:
   footStepTime: 0.16
   ledgeClimbTime: 0.65
   swingPump: 520
-  ropeStiffness: 70
-  ropeDamping: 2.5
-  ropeTailGravity: 14
-  travSag: 0.3
-  travSpring: 42
-  travDamping: 4.5
-  travStepKick: 1.1
-  travLegSwing: 16
+  ropeSegMass: 0.12
+  ropeDamping: 0.5
+  ropeBend: 0.3
+  ropeGuide: 60
+  travElasticity: 900
+  travDamping: 14
+  heroWeight: 26
+  travStepKick: 1.2
+  travLegSwing: 12
   travGripScale: 0.8
   camNear: 0.6
   camSwing: 0.86

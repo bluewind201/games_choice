@@ -179,7 +179,7 @@ namespace ClayClimb.EditorTools
             // ---- ropes and what they hang from
             cc.rope0 = CRope("Rope0", mRope, world); cc.rope1 = CRope("SwingRope", mRope, world);
             Transform[] Pieces(string name, int count) { var arr = new Transform[count]; for (int i = 0; i < count; i++) arr[i] = CRope(name, mRope, world); return arr; }
-            cc.rope0Segs = Pieces("Rope0Piece", 16); cc.rope1Segs = Pieces("SwingRopePiece", 14); cc.rapSegs = Pieces("RappelRopePiece", 12);
+            cc.rope0Segs = Pieces("Rope0Piece", 16); cc.rope1Segs = Pieces("SwingRopePiece", 18); cc.rapSegs = Pieces("RappelRopePiece", 40);
             const string tunePath = "Assets/Game/ClimbTuning.asset";
             var tune = AssetDatabase.LoadAssetAtPath<ClimbTuning>(tunePath);
             if (tune == null) { tune = ScriptableObject.CreateInstance<ClimbTuning>(); AssetDatabase.CreateAsset(tune, tunePath); }
@@ -264,6 +264,7 @@ namespace ClayClimb.EditorTools
             cc.cam = camGo.transform;
             cc.sim = sim;
             cc.Pose(0f);
+            cc.ClearRopes();      // the rope physics bodies are made when the scene runs, not saved in it
 
             EditorSceneManager.SaveScene(scene, ClimbScene);
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
@@ -327,7 +328,11 @@ namespace ClayClimb.EditorTools
             Directory.CreateDirectory(dir); Directory.CreateDirectory(ClimbOut);
             EditorSceneManager.OpenScene(ClimbScene);
             var cc = Object.FindFirstObjectByType<ClimbCourse>();
-            var m = cc.sim = new ClimbSim(); var bot = new ClimbBot(m);
+            var m = cc.sim = new ClimbSim();
+            // CLIMB_FROM=1..5 records from that section only (quick looks while tuning)
+            int from; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_FROM"), out from);
+            if (from > 0) m.Warp(from, new float[] { 0, 500, 1100, 1900, 2100, 2800 }[from]);
+            var bot = new ClimbBot(m);
             var cam = cc.cam.GetComponent<Camera>();
             var waters = Object.FindObjectsByType<WaterFlow>(FindObjectsSortMode.None);
             const float dt = 1f / 120f; const int W = 1280, H = 720;
@@ -340,6 +345,7 @@ namespace ClayClimb.EditorTools
             {
                 m.Step(dt, bot.Keys(dt));
                 if (m.done) endHold++;
+                if (from > 0 && m.s == ClimbSim.S.Ground && m.pl > from) endHold++;
                 if (f % 4 != 3) continue;
                 cc.Pose(1f / 30f);
                 foreach (var wf in waters) wf.GetComponent<Renderer>().sharedMaterial.SetTextureOffset("_BaseMap", wf.speed * m.t);
