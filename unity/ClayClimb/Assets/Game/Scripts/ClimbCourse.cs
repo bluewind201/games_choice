@@ -126,6 +126,8 @@ namespace ClayClimb
         }
         /// <summary>Depth of the front of the shelf in the middle of a wall (the body climbs at 0, the wall face is at WallGap).</summary>
         public const float LedgeFront = -0.2f;
+        /// <summary>Whoever waits at the top of this wall.</summary>
+        public NpcSpot npc;
         /// <summary>How far the overhang of a generated wall sticks out of the face at this height: it leans out more the higher it goes, then steps back.</summary>
         public static float OverOut(ClimbSim m, float y)
         {
@@ -241,6 +243,7 @@ namespace ClayClimb
             hwL = OnTopOfHold(m, m.HL, hwL); hwR = OnTopOfHold(m, m.HR, hwR);
             if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
             WindFx(m);
+            if (npc != null) npc.Pose(dt);
             StepRopes(m, dt, hwL, hwR);         // the physics engine moves the ropes; the hands hold them through pins
             Vector3 bodySag = Vector3.zero;
             if (onTrav) { hwL += Vector3.down * TravExtra(m.HL.x) * S; hwR += Vector3.down * TravExtra(m.HR.x) * S; bodySag = Vector3.down * TravExtra(m.B.x) * S; }

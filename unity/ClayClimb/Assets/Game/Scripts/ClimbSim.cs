@@ -157,7 +157,7 @@ namespace ClayClimb
         {
             classic = false; wallSpec = w; seed = w.seed;
             float wx1 = 410, wx2 = wx1 + w.width, topY = 1290 - w.height;
-            PL = new[] { new Plat { n = "P0", y = 1300, a = 20, b = wx2 }, new Plat { n = "T1", y = topY, a = wx1 + 10, b = wx2 + 230 } };
+            PL = new[] { new Plat { n = "P0", y = 1300, a = 20, b = wx2 }, new Plat { n = "T1", y = topY, a = wx1 + 10, b = wx2 + 540 } };
             // the wall is built in parts, each from a floor to an edge to climb onto: ground to top, or ground to shelf and shelf to top
             var parts = new List<float[]> { new[] { 1300f, topY } };
             if (w.ledge > 0)
@@ -166,7 +166,7 @@ namespace ClayClimb
                 PL = new[] { PL[0], PL[1], new Plat { n = "L1", y = ly, a = wx1 + 8, b = wx2 - 8 } }; ledgePl = 2;
                 parts = new List<float[]> { new[] { 1300f, ly }, new[] { ly, topY } };
             }
-            BLOCKS = new[] { new float[] { wx1 - 10, topY, wx2 + 250, 1400 } };
+            BLOCKS = new[] { new float[] { wx1 - 10, topY, wx2 + 560, 1400 } };
             FACES = new Face[0]; WALLS = new[] { new Wall { x1 = wx1, x2 = wx2, y1 = topY, y2 = 1290 } };
             ROPES = new Rope[0]; ROCKS = new Rock[0];
             float ov0 = 0, ov1 = 0;

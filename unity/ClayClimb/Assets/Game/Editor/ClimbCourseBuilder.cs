@@ -74,6 +74,30 @@ namespace ClayClimb.EditorTools
         public static void BuildRace() { for (int i = 1; i <= 2; i++) BuildQuestScene(ClimbSim.WallSpec.Level(i), RaceScene(i), true); }
 
         /// <summary>A computer climber: another body driven by the same pose code, with the hero's motions.</summary>
+        /// <summary>An NPC who stands at a place on the mountain (same body and motions as the rival, but on its feet, with a speech sign over its head).</summary>
+        static void SpawnNpcSpot(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name, Vector3 at)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(glb);
+            if (prefab == null) { Debug.LogError("[ClayClimb] npc body not found: " + glb); return; }
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            model.name = "NpcModel"; model.transform.SetParent(root.transform, true);
+            foreach (var legacy in model.GetComponentsInChildren<Animation>()) Object.DestroyImmediate(legacy);
+            foreach (var an in model.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(an);
+            var parts = model.AddComponent<CharacterParts>(); parts.characterId = name;
+            if (heroParts != null) foreach (var mo in heroParts.motions) parts.motions.Add(new CharacterParts.Motion { action = mo.action, clip = mo.clip, start = mo.start, speed = mo.speed, loop = mo.loop });
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            var go = new GameObject("NpcSpot"); go.transform.SetParent(root.transform); go.transform.position = at;
+            var spot = go.AddComponent<NpcSpot>(); spot.course = cc; spot.model = model.transform; spot.parts = parts; spot.npcName = name; cc.npc = spot;
+            // speech sign: a clay board over the head with the words on it
+            var mBoard = ClayKit.Mat("NpcBoard", new Color(0.98f, 0.95f, 0.86f));
+            var b = new GameObject("Speech").transform; b.SetParent(go.transform, false); b.localPosition = new Vector3(-0.2f, 2.4f, 0f);
+            ClayKit.Obj("Board", ClayKit.RoundedBox(new Vector3(3.5f, 1.3f, 0.08f), 0.12f, 4, 0.02f, 85), mBoard, b.position, Vector3.one, null, b);
+            var tg = new GameObject("Words"); tg.transform.SetParent(b, false); tg.transform.localPosition = new Vector3(0, 0, -0.06f);
+            var tm = tg.AddComponent<TextMesh>(); tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 60; tm.characterSize = 0.035f; tm.color = new Color(0.16f, 0.1f, 0.05f);
+            tm.font = Font.CreateDynamicFontFromOSFont("Malgun Gothic", 60); tg.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+            spot.bubble = b; spot.bubbleText = tm;
+        }
         static void SpawnRival(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(glb);
@@ -245,12 +269,12 @@ namespace ClayClimb.EditorTools
             if (!classicScene)
             {   // one wall: ground in front, the rock mass with the climbing panel, the top with the flag
                 float wx1 = sim.WALLS[0].x1, wx2 = sim.WALLS[0].x2, topY = sim.WALLS[0].y1, gx = sim.goalX;
-                CBox("Ground", -700, 1300, wx2 + 250, 1750, -7f, G, mCliff, world, 0.25f, 0.03f, 1);
+                CBox("Ground", -700, 1300, wx2 + 560, 1750, -7f, G, mCliff, world, 0.25f, 0.03f, 1);
                 CBox("GroundBack", -700, 1300, wx1 - 10, 1750, G, ZB, mCliff, world, 0.25f, 0.03f, 10);
-                CBox("Block1", wx1 - 10, topY, wx2 + 250, 1750, G, ZB, mCliff, world, 0.3f, 0.04f, 2);
-                for (float y = topY + 150; y < 1300; y += 180) Band(wx2 + 6, wx2 + 250, y, G, (int)y);   // beside the climbing panel, never across it
-                Cap(-700, wx2 + 250, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f);
-                Cap(wx1 - 10, wx2 + 250, topY, G, ZB, 12, ZP, true, wx2 + 60);
+                CBox("Block1", wx1 - 10, topY, wx2 + 560, 1750, G, ZB, mCliff, world, 0.3f, 0.04f, 2);
+                for (float y = topY + 150; y < 1300; y += 180) Band(wx2 + 6, wx2 + 560, y, G, (int)y);   // beside the climbing panel, never across it
+                Cap(-700, wx2 + 560, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f);
+                Cap(wx1 - 10, wx2 + 560, topY, G, ZB, 12, ZP, true, wx2 + 60);
                 CBox("WallA", wx1, topY - 4, wx2, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
                 if (sim.WALLS[0].hasOver)   // the band that leans out: a darker bulge on the face
                 {   // slabs that step further out the higher they are, so the rock hangs over the climber
@@ -377,6 +401,16 @@ namespace ClayClimb.EditorTools
             cc.cam = camGo.transform;
             cc.sim = sim;
             if (race) { SpawnRival(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니"); cc.rival.Pose(0f); }
+            else if (spec != null && spec.stage > 0)
+            {   // someone waits at the top: a small place to stop between two walls
+                float ty = sim.PL[sim.goalPl].y, nx = sim.goalX + 170;
+                SpawnNpcSpot(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니", CW(nx, ty, ZP + 0.15f));
+                // a log to sit on, a pile of wishing stones, a lantern post
+                ClayKit.Obj("Bench", ClayKit.RoundedBox(new Vector3(1.1f, 0.22f, 0.3f), 0.1f, 4, 0.03f, 81), mWood, CW(nx + 150, ty, ZP + 1.3f) + Vector3.up * 0.2f, Vector3.one, Quaternion.Euler(0, 12, 0), world);
+                foreach (float bx in new[] { -0.4f, 0.4f }) ClayKit.Obj("BenchLeg", ClayKit.RoundedBox(new Vector3(0.14f, 0.2f, 0.24f), 0.05f, 3, 0.02f, 82), mWood, CW(nx + 150, ty, ZP + 1.3f) + new Vector3(bx, 0.08f, 0), Vector3.one, Quaternion.Euler(0, 12, 0), world);
+                for (int i = 0; i < 5; i++) ClayKit.Obj("Cairn", lump(90 + i, 0.2f), mRock, CW(nx + 300, ty, ZP + 0.9f) + Vector3.up * (0.09f + i * 0.14f), new Vector3(0.42f - i * 0.065f, 0.16f, 0.36f - i * 0.055f), Quaternion.Euler(0, i * 47, 0), world);
+                cc.npc.Pose(0f);
+            }
             cc.Pose(0f);
             cc.ClearRopes();      // the rope physics bodies are made when the scene runs, not saved in it
 
@@ -508,6 +542,14 @@ namespace ClayClimb.EditorTools
             cc.sim.Warp(3, 1900f); cc.camOffset = new Vector3(-3f, -2f, -62f); ClimbShot(cc, "look_00_whole", 2400, 900);
             cc.camOffset = keep;
             Debug.Log("[ClayClimb] climb look shots saved to " + ClimbOut);
+        }
+        /// <summary>A still of the place at the top of stage 1 with the hero walking up to whoever waits there.</summary>
+        public static void NpcLook()
+        {
+            EditorSceneManager.OpenScene(StageScene(1));
+            var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = new ClimbSim(ClimbSim.WallSpec.Stage(1));
+            cc.sim.Warp(cc.sim.goalPl, cc.sim.goalX + 70); ClimbShot(cc, "npc_spot_top");
+            Debug.Log("[ClayClimb] NPCLOOK done");
         }
     }
 }
