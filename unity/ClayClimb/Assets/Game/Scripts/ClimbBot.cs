@@ -86,6 +86,7 @@ namespace ClayClimb
         }
 
         ClimbSim.Hold shakeHold; bool shakeLeft, wasGround; int shakes;
+        (ClimbSim.Hold, ClimbSim.Hold)? clearedAt;
         float? standX; int standPl; ClimbSim.Hold startA, startB; float groundT, stuckT;
 
         // ------------------------------------------------------------------ route over the whole wall
@@ -172,6 +173,7 @@ namespace ClayClimb
                 foreach (var hd in m.HOLDS)
                 {
                     if (hd.t == ClimbSim.HT.Foot || hd.t == ClimbSim.HT.Crumble || hd.t == ClimbSim.HT.Sloper || hd.broken || m.Taken(hd) || Banned(hd)) continue;
+                    if (hd.y > sy + 6) continue;   // not the holds on the edge underfoot
                     if (hd.x <= x + 6 && Hyp(hd.x - (x - 8), hd.y - sy) < ClimbSim.REACH - 12 && (a == null || hd.y < a.y)) a = hd;
                     if (hd.x > x + 6 && Hyp(hd.x - (x + 8), hd.y - sy) < ClimbSim.REACH - 12 && (b == null || hd.y < b.y)) b = hd;
                 }
@@ -185,6 +187,7 @@ namespace ClayClimb
                 }
                 if (d < bd) { bd = d; best = x; startA = a; startB = b; }
             }
+            Log?.Invoke($"start t={m.t:0.0} pl={m.pl} x={best:0} A={(startA == null ? "-" : startA.x.ToString("0") + "," + startA.y.ToString("0"))} B={(startB == null ? "-" : startB.x.ToString("0") + "," + startB.y.ToString("0"))} cost={bd:0}");
             return best;
         }
 
@@ -288,7 +291,7 @@ namespace ClayClimb
                     wallTgt = t; tgtHold = pickHold; wallTol = tol; wallMover = left ? 0 : 1; if (left) holdL = false; else holdR = false; phaseT = 0; return;
                 }
                 // nothing in reach (overhang): jump for it. A careful climber first tries the moves it had given up on
-                if (careful && ban.Count > 0 && m.arm <= amin + 1.5f) { ban.Clear(); return; }
+                if (careful && ban.Count > 0 && m.arm <= amin + 1.5f && IsHold(m.HL.g) && IsHold(m.HR.g) && clearedAt != (m.HL.g.h, m.HR.g.h)) { clearedAt = (m.HL.g.h, m.HR.g.h); ban.Clear(); return; }   // once per place: after that it is the jump
                 k.u = true;
                 // a jump takes grip: with tired hands, first shake them out one at a time
                 if (!m.classic && Mathf.Min(m.HL.grip, m.HR.grip) < 48 && IsHold(m.HL.g) && IsHold(m.HR.g) && shakes < 6)
