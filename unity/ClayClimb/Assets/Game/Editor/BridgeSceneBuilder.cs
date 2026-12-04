@@ -489,6 +489,12 @@ namespace ClayClimb.EditorTools
                 float a = R() * 6.283f, d = cr * (0.5f + R() * 0.8f);
                 ClayKit.Obj("DroppedLeaf", ClayKit.Lump(0.3f, k), k % 2 == 0 ? m : accent, basePos + new Vector3(Mathf.Cos(a) * d, 0.035f, Mathf.Sin(a) * d), new Vector3(0.2f, 0.035f, 0.15f), Quaternion.Euler(0, R() * 360f, 0), root);
             }
+            if (TreeKit.Has("maple"))
+            {
+                // same random draws as before, so nothing else in the scene moves; the hand-rolled tree gives way to the model
+                Object.DestroyImmediate(root.gameObject);
+                TreeKit.Spawn("maple", basePos, h * 1.08f, parent, spin, seed % 3);
+            }
         }
 
         static void Cabin(Vector3 p, Material wood, Material dark, Material glow, Transform parent)
@@ -527,6 +533,7 @@ namespace ClayClimb.EditorTools
         static void Pine(Vector3 basePos, float h, Material leaf, Material trunk, Transform parent)
         {
             // clay pine: five skirts, each with a scalloped rim of pinched needle tufts, lighter toward the tips
+            if (TreeKit.Has("pine")) { TreeKit.Spawn("pine", basePos, h * 1.12f, parent, Mathf.Abs(basePos.x * 53f + basePos.z * 31f) % 360f); return; }
             var root = new GameObject("Pine").transform; root.SetParent(parent); root.position = basePos;
             var col = leaf.GetColor("_BaseColor");
             var mTip = ClayKit.Mat(leaf.name + "Tip", Color.Lerp(col, new Color(0.62f, 0.78f, 0.34f), 0.42f), 0.3f, 0.4f);

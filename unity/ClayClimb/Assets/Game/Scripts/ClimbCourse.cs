@@ -24,6 +24,7 @@ namespace ClayClimb
         public LineRenderer cursorL, cursorR;
         public Transform cam;
         public Vector3 camOffset = new Vector3(-1.6f, 1.5f, -17.5f);
+        float camD = 0.6f, camSide = 1f, pushX;
         public bool useKeyboard = true;
 
         public ClimbSim sim;
@@ -157,6 +158,23 @@ namespace ClayClimb
                 Vector3 off = c - cSim;
                 visOff = snapNow ? off : Vector3.Lerp(visOff, off, 1f - Mathf.Exp(-14f * dt));
                 model.position = cSim + visOff - shMid;
+                // keep the body out of the rock: beside a cliff face that stands in the hero's lane, the body is drawn
+                // a body's half width away from it (the rules still use the sim position)
+                float push = 0f;
+                if (zNow > 0.5f && zNow < 1.3f)
+                {
+                    const float rad = 0.25f;
+                    float bx = (cSim + visOff).x, byPx = m.B.y - 10;
+                    for (int i = 1; i <= 4; i++)
+                    {
+                        var k = ClimbSim.BLOCKS[i]; if (byPx < k[1] + 6) continue;
+                        float x1 = k[0] * S, x2 = k[2] * S, mid = (x1 + x2) * 0.5f;
+                        if (bx > x1 - rad && bx <= mid) push = x1 - rad - bx;
+                        else if (bx < x2 + rad && bx > mid) push = x2 + rad - bx;
+                    }
+                }
+                pushX = snapNow ? push : Mathf.Lerp(pushX, push, 1f - Mathf.Exp(-16f * dt));
+                model.position += new Vector3(pushX, 0, 0);
             }
 
             // ---- arms
@@ -205,7 +223,15 @@ namespace ClayClimb
             // ---- camera
             if (cam != null)
             {
-                Vector3 tgt = W(m.B.x, m.B.y - 10, 0.9f);
+                // closer on the walls and ropes, wider where the player has to see the far side of a gap
+                float wantD = 0.6f, wantSide = 1f; Vector3 tgt = W(m.B.x, m.B.y - 10, 0.9f);
+                if (m.B.x > 1250 && m.B.x < 1860 && m.B.y < 700) wantD = 0.86f;
+                else if (m.s == ClimbSim.S.Rappel) { wantD = 0.72f; wantSide = -1.6f;   // look from the right, so the cliff edge does not hide the hero
+                    tgt += Vector3.down * 0.9f; }
+                else if (m.B.x > 2190 && m.B.x < 2790) wantD = 0.72f;
+                camD = snapNow ? wantD : Mathf.Lerp(camD, wantD, 1f - Mathf.Exp(-2.2f * dt));
+                camSide = snapNow ? wantSide : Mathf.Lerp(camSide, wantSide, 1f - Mathf.Exp(-2.2f * dt));
+                Vector3 camOffset = new Vector3(this.camOffset.x * camSide, this.camOffset.y, this.camOffset.z) * camD;
                 Vector3 want = tgt + camOffset;
                 cam.position = snapNow ? want : Vector3.Lerp(cam.position, want, 1f - Mathf.Exp(-7.5f * dt));
                 cam.rotation = Quaternion.LookRotation(cam.position - camOffset + new Vector3(0, 0.3f, 0) - cam.position, Vector3.up);

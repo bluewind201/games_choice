@@ -6,9 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Diorama_Start.unity
-    guid: bd8ef731b2a26eb45b0528d1969d8097
-  - enabled: 1
     path: Assets/Scenes/RopeBridge_Greybox.unity
     guid: b558b643325619b4faa7a0af9e774cb0
   - enabled: 1

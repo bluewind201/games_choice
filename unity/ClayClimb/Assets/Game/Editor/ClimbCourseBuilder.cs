@@ -118,27 +118,32 @@ namespace ClayClimb.EditorTools
             for (int y = 520; y < 1300; y += 190) { Band(1010, 1300, y, ZF, y + 1); Band(1820, 2080, y + 40, ZF, y + 2); }
             Band(2740, 3500, 1230, ZF, 31); Band(2080, 2230, 1240, ZF, 32); Band(400, 1010, 1420, G, 33);
             // tops: ochre soil caps with grass tufts and trees set back from the path
-            void Cap(float x1, float x2, float y, float z0, float z1, int seed, bool plants = true)
+            void Cap(float x1, float x2, float y, float z0, float z1, int seed, float pathZ, bool plants = true, float treeX2 = 1e9f)
             {
                 Vector3 a = CW(x1, y, z0), b = CW(x2, y, z1);
                 ClayKit.Obj("Cap", ClayKit.RoundedBox(new Vector3(b.x - a.x + 0.12f, 0.2f, b.z - a.z + 0.12f), 0.09f, 4, 0.03f, seed), mTop, new Vector3((a.x + b.x) / 2, a.y - 0.1f, (a.z + b.z) / 2), Vector3.one, null, world);
                 if (!plants) return;
                 int trees = Mathf.Max(1, Mathf.RoundToInt((b.x - a.x) * 0.45f));
-                for (int i = 0; i < trees; i++)
+                // nothing may stand in the lane the hero moves in: trees stay well behind it, bushes behind or in front
+                float tLo = Mathf.Max(z0 + 0.6f, pathZ + 2.3f), tHi = z1 - 0.8f, txHi = Mathf.Min(b.x - 0.6f, treeX2 * CS);
+                if (txHi <= a.x + 0.6f) tHi = tLo;
+                float bLo = Mathf.Max(z0 + 0.3f, pathZ + 1.0f), bHi = z1 - 0.5f;
+                if (bHi <= bLo) { bLo = z0 + 0.3f; bHi = pathZ - 0.9f; }
+                for (int i = 0; i < trees && tHi > tLo; i++)
                 {
-                    var p = new Vector3(Mathf.Lerp(a.x + 0.6f, b.x - 0.6f, R()), a.y, Mathf.Lerp(Mathf.Max(z0, 2.6f), z1 - 0.8f, R()));
+                    var p = new Vector3(Mathf.Lerp(a.x + 0.6f, txHi, R()), a.y, Mathf.Lerp(tLo, tHi, R()));
                     if (i % 3 == 0) Pine(p, 2.2f + R() * 1.6f, mPine, mTrunk, world); else Maple(p, 2.0f + R() * 1.4f, leafMats, mTrunk, world, seed * 7 + i, R);
                 }
-                for (int i = 0; i < trees * 3; i++)
+                for (int i = 0; i < trees * 3 && bHi > bLo; i++)
                 {
-                    var p = new Vector3(Mathf.Lerp(a.x + 0.3f, b.x - 0.3f, R()), a.y + 0.05f, Mathf.Lerp(Mathf.Max(z0 + 1.2f, 1.9f), z1 - 0.5f, R()));
+                    var p = new Vector3(Mathf.Lerp(a.x + 0.3f, b.x - 0.3f, R()), a.y + 0.05f, Mathf.Lerp(bLo, bHi, R()));
                     if (i % 4 == 0) MossRock(p, 0.3f + R() * 0.35f, mRock, mMoss, world, seed + i);
                     else ClayKit.Obj("Bush", lump(60 + i % 5, 0.25f), i % 2 == 0 ? mGrass : mMoss, p + Vector3.up * 0.12f, new Vector3(0.5f + R() * 0.4f, 0.3f + R() * 0.2f, 0.5f + R() * 0.3f), Quaternion.Euler(0, R() * 360, 0), world);
                 }
             }
-            Cap(-700, 1010, 1300, -7f, G, 11, false); Cap(-700, 400, 1300, G, ZB, 18);
-            Cap(400, 1010, 700, G, ZB, 12); Cap(1010, 1300, 300, ZF, ZB, 13); Cap(1820, 2080, 330, ZF, ZB, 14);
-            Cap(2080, 2230, 1150, ZF, ZB, 15); Cap(2740, 3500, 1150, ZF, ZP + G, 16); Cap(2820, 3500, 650, ZP + G, ZB, 17);
+            Cap(-700, 1010, 1300, -7f, G, 11, 0f, false); Cap(-700, 400, 1300, G, ZB, 18, 0f);
+            Cap(400, 1010, 700, G, ZB, 12, ZP, true, 870); Cap(1010, 1300, 300, ZF, ZB, 13, ZP); Cap(1820, 2080, 330, ZF, ZB, 14, ZP);
+            Cap(2080, 2230, 1150, ZF, ZB, 15, ZP, true, 0); Cap(2740, 3500, 1150, ZF, ZP + G, 16, ZP); Cap(2820, 3500, 650, ZP + G, ZB, 17, 1.8f);
             // water in the two gaps
             void Water(float x1, float x2, float y, int seed)
             {
@@ -178,7 +183,7 @@ namespace ClayClimb.EditorTools
             CBox("Beam", 950, 280, 1030, 292, ZP - 0.07f, ZP + 0.07f, mWood, world, 0.04f, 0.01f, 41);
             // leaning tree over the swing gap: trunk up from the cliff top, bough out to the rope
             {
-                Vector3 p0 = CW(1270, 300, 1.7f), p1 = CW(1300, 150, 1.4f), p2 = CW(1420, 20, 1.05f), p3 = CW(1590, 36, 0.95f);
+                Vector3 p0 = CW(1270, 300, 2.3f), p1 = CW(1300, 150, 2.0f), p2 = CW(1420, 14, 1.65f), p3 = CW(1590, 26, 1.55f);
                 Vector3 prev = p0;
                 for (int i = 1; i <= 10; i++)
                 {
@@ -187,13 +192,15 @@ namespace ClayClimb.EditorTools
                 }
                 for (int i = 0; i < 16; i++)
                 {
-                    Vector3 c = Vector3.Lerp(p2, p3, R()) + new Vector3((R() - 0.5f) * 2.2f, 0.3f + R() * 1.1f, 0.5f + R() * 1.5f);
+                    Vector3 c = Vector3.Lerp(p2, p3, R()) + new Vector3((R() - 0.5f) * 2.2f, 0.5f + R() * 1.1f, 1.3f + R() * 1.5f);
                     ClayKit.Obj("Leaf", lump(80 + i % 6, 0.3f), leafMats[i % 3], c, Vector3.one * (0.9f + R() * 0.9f), Quaternion.Euler(R() * 360, R() * 360, 0), world);
                 }
+                // the bough passes behind the hero's lane; a short side branch carries the rope out to it
+                CSeg(CRope("BoughArm", mTrunk, world), CW(1500, 18, 1.6f), CW(1500, 38, ZP - 0.05f), 0.16f);
                 ClayKit.Obj("Knot", lump(3, 0.1f), mRope, CW(1500, 40, ZP), Vector3.one * 0.16f, null, world);
             }
             // rappel: anchor tree and the rocks sticking out of the face
-            Maple(CW(2056, 330, 1.55f), 2.7f, leafMats, mTrunk, world, 91, R);
+            Maple(CW(2040, 330, 3.1f), 2.7f, leafMats, mTrunk, world, 91, R);
             ClayKit.Obj("Sling", lump(4, 0.1f), mRope, CW(ClimbSim.RAP_X - 6, ClimbSim.RAP_Y1 - 6, ZP), Vector3.one * 0.16f, null, world);
             foreach (var rk in sim.ROCKS)
                 ClayKit.Obj("RappelRock", lump(210 + (int)rk.p % 5, 0.16f), mRock, CW(ClimbSim.RAP_X + rk.p * 0.42f, rk.y, ZP), new Vector3(rk.p * CS * 1.2f, rk.h * 2 * CS, 1.5f), Quaternion.Euler(0, 0, -12), world);
