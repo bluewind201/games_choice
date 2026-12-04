@@ -54,7 +54,7 @@ namespace ClayClimb
             public static readonly int[][] StageSeedPool =
             {
                 new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 2, 3, 4, 5 },
-                new[] { 3, 2, 5, 1, 4 }, new[] { 3, 7, 8, 5, 4 }, new[] { 6, 7, 8, 9, 2 },
+                new[] { 3, 2, 5, 1, 4 }, new[] { 3, 7, 8, 5, 4 }, new[] { 6, 7, 9, 2, 3 },
                 new[] { 3, 4, 7, 9, 12 }, new[] { 8, 4, 16, 21, 5 }, new[] { 4, 9, 10, 17, 19 },
             };
             /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
@@ -506,6 +506,12 @@ namespace ClayClimb
                 }
             }
             if (classic && NGrab() == 0 && B.x > 2046 && B.x < 2090 && B.y < 330 && B.y > 90) { B.x = 2046; v.x = Mathf.Min(0, v.x); }
+            // the shelf is solid from below: no jumping up through it, the way on is over its edge
+            if (ledgePl >= 0)
+            {
+                var lp = PL[ledgePl]; float under = lp.y + 48;
+                if (prevY >= under && B.y < under && B.x > lp.a - 14 && B.x < lp.b + 14) { B.y = under; if (v.y < 0) v.y = 0; }
+            }
             // ground
             grounded = false;
             for (int i = 0; i < PL.Length; i++)

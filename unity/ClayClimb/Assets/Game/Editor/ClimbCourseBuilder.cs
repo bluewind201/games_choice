@@ -255,7 +255,7 @@ namespace ClayClimb.EditorTools
                 if (sim.ledgePl >= 0)
                 {   // the shelf half way up: a slab of rock sticking out of the face, wide enough to stand on
                     var lp = sim.PL[sim.ledgePl];
-                    CBox("Ledge", lp.a - 14, lp.y, lp.b + 14, lp.y + 24, -0.2f, G + 0.1f, mCliff2, world, 0.09f, 0.03f, 71);
+                    CBox("Ledge", lp.a - 14, lp.y, lp.b + 14, lp.y + 24, ClimbCourse.LedgeFront, G + 0.1f, mCliff2, world, 0.09f, 0.03f, 71);
                     CBox("LedgeMoss", lp.a - 8, lp.y - 3, lp.b + 8, lp.y + 3, -0.14f, G + 0.05f, mGrass, world, 0.03f, 0.02f, 72);
                 }
                 CBox("FlagPole", gx + 46, topY - 110, gx + 53, topY, ZP + 0.3f, ZP + 0.38f, mWood, world, 0.03f, 0f, 61);
@@ -266,6 +266,7 @@ namespace ClayClimb.EditorTools
             for (int i = 0; i < sim.HOLDS.Count; i++)
             {
                 var h = sim.HOLDS[i]; float fz = (h.x < 1500 ? G : ZP + G) - (h.x > 2800 && h.y > 770 && h.y < 935 ? 0.11f : 0.05f);
+                if (sim.ledgePl >= 0 && h.t == ClimbSim.HT.Top && Mathf.Abs(h.y - sim.PL[sim.ledgePl].y) < 20) fz = ClimbCourse.LedgeFront - 0.02f;   // on the lip of the shelf
                 float r = h.t == ClimbSim.HT.Crimp ? 6 : h.t == ClimbSim.HT.Rest ? 11 : h.t == ClimbSim.HT.Sloper ? 12 : 9;
                 Material mm = h.t == ClimbSim.HT.Crimp ? mCrimp : h.t == ClimbSim.HT.Rest ? mRest : h.t == ClimbSim.HT.Sloper ? mSloper : h.t == ClimbSim.HT.Crumble ? mCrumble : h.t == ClimbSim.HT.Top ? mGrass : h.t == ClimbSim.HT.Foot ? mFoot : mJug;
                 Vector3 sc = h.t == ClimbSim.HT.Foot ? new Vector3(16 * CS, 8 * CS, 0.1f) : new Vector3(2 * (r + 3) * CS, 2 * (h.t == ClimbSim.HT.Sloper ? 7 : r) * CS, h.t == ClimbSim.HT.Crimp ? 0.1f : 0.17f);

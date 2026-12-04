@@ -112,11 +112,24 @@ namespace ClayClimb
         float WantZ()
         {
             var m = Sim;
-            if (!m.classic) return m.s == ClimbSim.S.Ground && m.pl == m.goalPl ? 0.9f : 0f;   // the shelf is in the climbing plane
+            if (!m.classic)
+            {
+                if (m.s == ClimbSim.S.Ground) return m.pl == m.goalPl ? 0.9f : 0f;   // the shelf is in the climbing plane
+                // hands on the lip of the shelf: the body comes out from under it, so the way up is over the edge and not through the rock
+                int lips = (OnLedgeLip(m.HL.g) ? 1 : 0) + (OnLedgeLip(m.HR.g) ? 1 : 0);
+                return lips == 2 ? LedgeFront - 0.3f : lips == 1 ? LedgeFront - 0.1f : 0f;
+            }
             if (m.s == ClimbSim.S.Ground) return PlatZ(m.pl);
             if (m.B.x < 800 && m.B.y > 690) return 0f;
             if (m.B.x > 2800 && m.B.y < 640) return 1.8f;
             return 0.9f;
+        }
+        /// <summary>Depth of the front of the shelf in the middle of a wall (the body climbs at 0, the wall face is at WallGap).</summary>
+        public const float LedgeFront = -0.2f;
+        bool OnLedgeLip(ClimbSim.Grab g)
+        {
+            var m = Sim; if (g == null || m.classic || m.ledgePl < 0) return false; var lp = m.PL[m.ledgePl];
+            return (g.kind == ClimbSim.GK.Edge && g.pl == lp) || (g.kind == ClimbSim.GK.Hold && g.h.t == ClimbSim.HT.Top && Mathf.Abs(g.h.y - lp.y) < 20);
         }
         bool OnWallKind(ClimbSim.Grab g) => g != null && (g.kind == ClimbSim.GK.Hold || g.kind == ClimbSim.GK.Edge);
 
@@ -205,6 +218,7 @@ namespace ClayClimb
             float reachZ = wall ? WallGap - 0.06f : 0f;
             Vector3 hwL = W(m.HL.x, m.HL.y, zNow + (OnWallKind(m.HL.g) || (m.HL.g == null && wall) ? reachZ : 0));
             Vector3 hwR = W(m.HR.x, m.HR.y, zNow + (OnWallKind(m.HR.g) || (m.HR.g == null && wall) ? reachZ : 0));
+            if (OnLedgeLip(m.HL.g)) hwL.z = LedgeFront - 0.03f; if (OnLedgeLip(m.HR.g)) hwR.z = LedgeFront - 0.03f;
             if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
             StepRopes(m, dt, hwL, hwR);         // the physics engine moves the ropes; the hands hold them through pins
             Vector3 bodySag = Vector3.zero;
