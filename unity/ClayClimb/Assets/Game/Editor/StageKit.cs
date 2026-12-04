@@ -188,7 +188,7 @@ namespace ClayClimb.EditorTools
                 {
                     float x = Mathf.Lerp(GX0, GX1, i / (float)NX), z = Mathf.Lerp(GZ0, GZ1, j / (float)NZ);
                     verts[j * (NX + 1) + i] = new Vector3(x, Ground(x, z), z);
-                    uvs[j * (NX + 1) + i] = new Vector2(x, z) / 14f;
+                    uvs[j * (NX + 1) + i] = new Vector2((x - GX0) / (GX1 - GX0), (z - GZ0) / (GZ1 - GZ0));
                 }
             var tris = new int[NX * NZ * 6];
             for (int j = 0, t = 0; j < NZ; j++)
@@ -201,7 +201,45 @@ namespace ClayClimb.EditorTools
             mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
             string mp = ClayKit.Dir + "/Meshes/backdrop_valley.asset";
             AssetDatabase.DeleteAsset(mp); AssetDatabase.CreateAsset(mesh, mp);
-            var mGround = ClayKit.Mat("BackGround", Fade(new Color(0.60f, 0.43f, 0.21f), 0.12f), 0.25f, 0.6f);
+            // one painted colour map for the whole mountainside: the play areas' ochre soil spreads outward and
+            // darkens slowly into forest floor, and steep faces turn to brown rock. No colour seam at the edges.
+            var groundCol = Fade(new Color(0.60f, 0.43f, 0.21f), 0.12f);
+            var mGround = ClayKit.Mat("BackGround", Color.white, 0.25f, 0f);
+            {
+                const int TN = 512;
+                var topCol = top.GetColor("_BaseColor"); var rockCol = new Color(0.50f, 0.32f, 0.19f);
+                var px = new Color32[TN * TN];
+                for (int j = 0; j < TN; j++)
+                    for (int i = 0; i < TN; i++)
+                    {
+                        float x = Mathf.Lerp(GX0, GX1, (i + 0.5f) / TN), z = Mathf.Lerp(GZ0, GZ1, (j + 0.5f) / TN);
+                        float dMin = Mathf.Min(OutDist(x, z, 0), OutDist(x, z, 1)), g = Ground(x, z);
+                        float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dMin - 1.5f) / 16f));
+                        var c = Color.Lerp(topCol, groundCol, t);
+                        float steep = Mathf.Max(Mathf.Abs(Ground(x + 0.6f, z) - g), Mathf.Abs(Ground(x, z + 0.6f) - g)) / 0.6f;
+                        c = Color.Lerp(c, rockCol, Mathf.Clamp01((steep - 1.1f) / 1.2f) * 0.85f);
+                        float n = 0.5f + 0.25f * Mathf.Sin(x * 0.9f + z * 0.37f) + 0.25f * Mathf.Sin(x * 0.23f - z * 0.71f + 1.7f);   // kneaded blotches
+                        c *= Mathf.Lerp(0.86f, 1.04f, n);
+                        px[j * TN + i] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), 1f);
+                    }
+                var tex = new Texture2D(TN, TN, TextureFormat.RGBA32, true);
+                tex.SetPixels32(px);
+                string tp = ClayKit.Dir + "/BackdropTint.png";
+                File.WriteAllBytes(tp, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(tp);
+                var imp = (TextureImporter)AssetImporter.GetAtPath(tp);
+                imp.wrapMode = TextureWrapMode.Clamp; imp.SaveAndReimport();
+                mGround.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp));
+                mGround.SetTextureScale("_BaseMap", Vector2.one);
+                // the thumb-pressed clay surface rides on the detail slot so it can tile on its own
+                var nrmTex = AssetDatabase.LoadAssetAtPath<Texture2D>(ClayKit.Dir + "/ClayNormal.png");
+                mGround.SetTexture("_DetailNormalMap", nrmTex);
+                mGround.SetTextureScale("_DetailAlbedoMap", new Vector2((GX1 - GX0) / 14f, (GZ1 - GZ0) / 14f));
+                mGround.SetFloat("_DetailNormalMapScale", 0.8f);
+                mGround.EnableKeyword("_DETAIL_MULX2");
+                EditorUtility.SetDirty(mGround);
+            }
             NoShadow(ClayKit.Obj("ValleyGround", mesh, mGround, Vector3.zero, Vector3.one, null, root));
 
             // river along the gorge floor, with rocks and white water
@@ -251,12 +289,22 @@ namespace ClayClimb.EditorTools
                 pineLight[band] = ClayKit.Mat($"BackPineLight{band}", Fade(new Color(0.26f, 0.52f, 0.26f), t), 0.3f, 0.4f);
                 trunkMats[band] = ClayKit.Mat($"BackTrunk{band}", Fade(trunkCol, t), 0.3f, 0.4f);
             }
+            // trail points (x, z): down the slope behind the start, up the mountain past the cabin
+            var trail = new System.Collections.Generic.List<Vector2>();
+            for (float d = 0.5f; d < 17f; d += 0.56f) trail.Add(new Vector2(x0 - d, 2.2f * Mathf.Sin(d * 0.22f)));
+            int trailSplit = trail.Count;
+            for (float d = 0.5f; d < 26f; d += 0.56f) trail.Add(new Vector2(x1 + d, 3f * Mathf.Sin(d * 0.16f) + d * 0.25f));
+            bool OnTrail(float x, float z, float r)
+            {
+                foreach (var q in trail) if ((q.x - x) * (q.x - x) + (q.y - z) * (q.y - z) < r * r) return true;
+                return false;
+            }
             int made = 0;
             for (int tries = 0; tries < 18000 && made < 1900; tries++)
             {
                 float x = GX0 + 4f + R() * (GX1 - GX0 - 8f), z = GZ0 + 4f + R() * (GZ1 - GZ0 - 8f);
                 float d = Mathf.Abs(x - RiverX(z));
-                if (d < 7.5f) continue;                                                     // keep the river banks open
+                if (d < 7.5f || OnTrail(x, z, 3.2f)) continue;                             // keep the river banks and the trail open
                 float g = Ground(x, z), s = 3.3f + R() * 2.6f;
                 // no trees on the rock walls of the gorge
                 bool blocked = Mathf.Max(Mathf.Abs(Ground(x + 1f, z) - g), Mathf.Abs(Ground(x, z + 1f) - g)) > 1.3f;
@@ -304,6 +352,29 @@ namespace ClayClimb.EditorTools
             {
                 foreach (var q in near) if ((q.x - x) * (q.x - x) + (q.y - z) * (q.y - z) < (q.z + r) * (q.z + r)) return false;
                 return true;
+            }
+            // ---- the stone path does not stop at the clearings: steps lead down the mountain behind the start
+            // and climb on past the cabin, with a lantern every few metres
+            {
+                var mStone = ClayKit.Mat("Stone", new Color(0.66f, 0.66f, 0.68f), 0.22f);
+                var mLampGlow = ClayKit.Mat("LanternGlow", new Color(1f, 0.85f, 0.55f), 0.4f, 0f, new Color(2.6f, 1.6f, 0.6f));
+                for (int i = 0; i < trail.Count; i++)
+                {
+                    int lo = i < trailSplit ? 0 : trailSplit, hi = i < trailSplit ? trailSplit - 1 : trail.Count - 1;
+                    var a = trail[i]; var b = trail[Mathf.Min(i + 1, hi)]; var pv = trail[Mathf.Max(i - 1, lo)];
+                    var dir = new Vector2(b.x - pv.x, b.y - pv.y); if (dir.sqrMagnitude < 0.01f) continue;
+                    float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
+                    float gy = Ground(a.x, a.y);
+                    ClayKit.Obj("TrailStep", ClayKit.RoundedBox(new Vector3(1.5f + R() * 0.2f, 0.2f, 0.5f), 0.07f, 3, 0.01f, i % 6), mStone, new Vector3(a.x, gy + 0.05f, a.y), Vector3.one, Quaternion.Euler(0, yaw + (R() - 0.5f) * 8f, 0), root);
+                    ClayKit.Obj("TrailSoil", ClayKit.Lump(0.25f, i % 8), top, new Vector3(a.x, gy - 0.22f, a.y), new Vector3(2.6f, 0.6f, 1.5f), Quaternion.Euler(0, yaw, 0), root);
+                    near.Add(new Vector3(a.x, a.y, 1.3f));
+                    if (i % 9 == 4)
+                    {
+                        var side = new Vector2(dir.y, -dir.x).normalized * 1.25f;
+                        Lantern(new Vector3(a.x + side.x, Ground(a.x + side.x, a.y + side.y) - 0.05f, a.y + side.y), mStone, mLampGlow, root);
+                        near.Add(new Vector3(a.x + side.x, a.y + side.y, 0.5f));
+                    }
+                }
             }
             var mOutA = ClayKit.Mat("OutcropA", new Color(0.56f, 0.36f, 0.21f), 0.25f, 0.9f);
             var mOutB = ClayKit.Mat("OutcropB", new Color(0.44f, 0.28f, 0.17f), 0.25f, 0.9f);
@@ -353,7 +424,7 @@ namespace ClayClimb.EditorTools
 
             // ---- soften the rectangular outline: soil mounds straddle the edges of the play areas, a second
             // looser ring melts into the mountainside, grass grows over the seam
-            var mBlend = ClayKit.Mat("GroundBlend", Color.Lerp(top.GetColor("_BaseColor"), mGround.GetColor("_BaseColor"), 0.5f), 0.24f);
+            var mBlend = ClayKit.Mat("GroundBlend", Color.Lerp(top.GetColor("_BaseColor"), groundCol, 0.5f), 0.24f);
             for (int k = 0; k < 2; k++)
             {
                 float w = rx1[k] - rx0[k], per = 2f * (w + id);
