@@ -148,15 +148,12 @@ namespace ClayClimb.EditorTools
                 float[] th = { 0.9f, 1.2f, 1.0f, 1.5f, 1.3f, 1.8f };
                 float[] inset = { 0.06f, -0.14f, 0.12f, -0.08f, 0.24f, 0.5f };
                 float y = gy - 0.44f;
-                for (int i = 0; i < th.Length; i++)
+                for (int i = 0; i < 1; i++)   // only the soil lip under the turf: below it the mountainside takes over (StageKit.Backdrop)
                 {
                     ClayKit.Obj("Strata" + i, ClayKit.RoundedBox(new Vector3(IW - inset[i] * 2, th[i] + 0.12f, ID - inset[i] * 2), 0.3f, 5, 0.06f + 0.02f * i, 10 + i + (leftIsl ? 0 : 6)), strata[i % 3],
                         new Vector3(cx, y - th[i] / 2, 0), Vector3.one, null, isl);
                     y -= th[i];
                 }
-                ClayKit.Obj("Root1", ClayKit.RoundedBox(new Vector3(IW - 2.2f, 7f, ID - 2.4f), 1.4f, 5, 0.35f, 4), mStrataC, new Vector3(cx, y - 3.0f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Root2", ClayKit.RoundedBox(new Vector3(IW - 4.6f, 8f, ID - 5.0f), 1.6f, 5, 0.5f, 5), mStrataC, new Vector3(cx, y - 8.5f, 0), Vector3.one, null, isl);
-                ClayKit.Obj("Root3", ClayKit.RoundedBox(new Vector3(IW - 5.4f, 16f, ID - 6.0f), 1.6f, 5, 0.6f, 6), mStrataC, new Vector3(cx, y - 17f, 0), Vector3.one, null, isl);
 
                 // stone path tiles from the island back edge to the bridge
                 float x0 = leftIsl ? -IW + 0.5f : LX + 0.6f, x1 = leftIsl ? -0.6f : LX + IW - 0.5f;
@@ -204,12 +201,12 @@ namespace ClayClimb.EditorTools
                 }
                 // waterfall: the water sheet hangs down the front face, foam where it leaves the edge and where it thins out
                 float fx = sB.x + 0.35f, fz = -ID / 2f - 0.14f;
-                var fall = ClayKit.Obj("Waterfall", ClayKit.WaterSheet(3), mFall, new Vector3(fx, -4.2f, fz), new Vector3(CH * 2.5f, 1f, 8f), Quaternion.Euler(-90f, 0, 0), world);
+                var fall = ClayKit.Obj("Waterfall", ClayKit.WaterSheet(3), mFall, new Vector3(fx, -5.95f, -ID / 2f - 2.11f), new Vector3(CH * 2.5f, 1f, 12f), Quaternion.Euler(-77.2f, 0, 0), world);   // lies on the steep slope below the edge
                 fall.AddComponent<ClayClimb.WaterFlow>().speed = new Vector2(0f, 0.5f);
                 for (int i = 0; i < 9; i++)
                     ClayKit.Obj("Foam", lump(410 + i % 5, 0.3f), mFoam, new Vector3(fx - 0.85f + i * 0.21f, -0.28f - (i % 3) * 0.12f, fz + 0.04f), new Vector3(0.34f, 0.22f, 0.26f), null, world);
                 for (int i = 0; i < 10; i++)
-                    ClayKit.Obj("FoamLow", lump(415 + i % 5, 0.3f), mFoam, new Vector3(fx - 1.0f + i * 0.22f, -8.0f + (i % 3) * 0.22f, fz - 0.12f), new Vector3(0.55f, 0.4f, 0.45f), null, world);
+                    ClayKit.Obj("FoamLow", lump(415 + i % 5, 0.3f), mFoam, new Vector3(fx - 1.0f + i * 0.22f, -11.8f + (i % 3) * 0.22f, -ID / 2f - 3.44f), new Vector3(0.55f, 0.4f, 0.45f), null, world);
                 // rocks in and beside the water
                 for (int i = 0; i < 9; i++)
                 {
@@ -296,7 +293,7 @@ namespace ClayClimb.EditorTools
                 bushes++;
             }
 
-            Backdrop(world, -IW, LX + IW);
+            Backdrop(world, -IW, LX + IW, IW, ID, HIGH, leafMats, mPineDark, mTrunk, mRock, mMoss, mGrass);
 
             // ---- bridge ----
             var bridgeGo = new GameObject("RopeBridge");

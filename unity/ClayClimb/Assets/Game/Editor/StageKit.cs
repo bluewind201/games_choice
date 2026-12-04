@@ -136,7 +136,8 @@ namespace ClayClimb.EditorTools
         /// to a gorge with a river that runs under the bridge. Colours fade toward the backdrop cream with
         /// distance instead of using fog, and everything here is matte and casts no shadow.
         /// </summary>
-        static void Backdrop(Transform parent, float x0, float x1)
+        static void Backdrop(Transform parent, float x0, float x1, float iw, float id, float high,
+            Material[] leaf, Material pine, Material trunk, Material rock, Material moss, Material grass)
         {
             var root = new GameObject("Backdrop").transform; root.SetParent(parent);
             var rnd = new System.Random(77);
@@ -147,9 +148,31 @@ namespace ClayClimb.EditorTools
             void NoShadow(GameObject g) { g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
 
             float mid = (x0 + x1) * 0.5f;
-            float RiverX(float z) => mid + 7f * Mathf.Sin(z * 0.045f) + 3f * Mathf.Sin(z * 0.11f + 1.3f);
+            float RiverX(float z) => mid + 4f * Mathf.Sin(z * 0.045f) + 2f * Mathf.Sin(z * 0.11f + 1.3f);
             const float BED = -36f;
-            float Ground(float x, float z)
+            // the two play areas are flat shoulders of two mountains: steep rocky drops toward the gorge and toward
+            // the camera, wooded slopes climbing on behind them
+            float[] rx0 = { x0, x1 - iw }, rx1 = { x0 + iw, x1 }, peak = { 0f, high };
+            float Steep(float d) => d < 8f ? d * 4.4f : 35.2f + (d - 8f) * 1.0f;   // near-vertical rock wall down to the river
+            float Hump(float d, float rate, float cap) => d < cap ? d * rate : cap * rate - (d - cap) * 0.35f;
+            float OutDist(float x, float z, int k)
+            {
+                float ox = x < rx0[k] ? rx0[k] - x : x > rx1[k] ? x - rx1[k] : 0f, oz = Mathf.Max(0f, Mathf.Abs(z) - id * 0.5f);
+                return Mathf.Sqrt(ox * ox + oz * oz);
+            }
+            float Mount(float x, float z, int k)
+            {
+                float ox = x < rx0[k] ? x - rx0[k] : x > rx1[k] ? x - rx1[k] : 0f;
+                float oz = z < -id * 0.5f ? z + id * 0.5f : z > id * 0.5f ? z - id * 0.5f : 0f;
+                if (ox == 0f && oz == 0f) return peak[k] - 0.62f;                             // tucked under the turf slab
+                float gorge = k == 0 ? Mathf.Max(0f, ox) : Mathf.Max(0f, -ox), outer = k == 0 ? Mathf.Max(0f, -ox) : Mathf.Max(0f, ox);
+                float front = Mathf.Max(0f, -oz), back = Mathf.Max(0f, oz);
+                float h = peak[k] - 0.15f - Steep(gorge) - Steep(front) + Hump(back, 0.38f, 22f) + (k == 0 ? -outer * 0.9f : Hump(outer, 0.3f, 20f));
+                float dOut = Mathf.Sqrt(ox * ox + oz * oz);
+                return h + (1.1f * Mathf.Sin(x * 0.31f + z * 0.23f) + 0.8f * Mathf.Sin(x * 0.17f - z * 0.41f + 1f)) * Mathf.Clamp01((dOut - 1f) / 5f);
+            }
+            float Ground(float x, float z) => Mathf.Max(Valley(x, z), Mathf.Max(Mount(x, z, 0), Mount(x, z, 1)));
+            float Valley(float x, float z)
             {
                 float d = Mathf.Abs(x - RiverX(z));
                 float rise = Mathf.Clamp((d - 4.5f) * 0.62f, 0f, 24f);                       // slopes up from the river, then levels off
@@ -158,7 +181,7 @@ namespace ClayClimb.EditorTools
             }
 
             // ground: one big sculpted sheet
-            const float GX0 = -85f, GX1 = 115f, GZ0 = -60f, GZ1 = 150f; const int NX = 80, NZ = 84;
+            const float GX0 = -85f, GX1 = 115f, GZ0 = -60f, GZ1 = 150f; const int NX = 176, NZ = 184;
             var verts = new Vector3[(NX + 1) * (NZ + 1)]; var uvs = new Vector2[verts.Length];
             for (int j = 0; j <= NZ; j++)
                 for (int i = 0; i <= NX; i++)
@@ -178,7 +201,7 @@ namespace ClayClimb.EditorTools
             mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
             string mp = ClayKit.Dir + "/Meshes/backdrop_valley.asset";
             AssetDatabase.DeleteAsset(mp); AssetDatabase.CreateAsset(mesh, mp);
-            var mGround = ClayKit.Mat("BackGround", Fade(new Color(0.52f, 0.40f, 0.22f), 0.25f), 0.25f, 0.6f);
+            var mGround = ClayKit.Mat("BackGround", Fade(new Color(0.60f, 0.43f, 0.21f), 0.12f), 0.25f, 0.6f);
             NoShadow(ClayKit.Obj("ValleyGround", mesh, mGround, Vector3.zero, Vector3.one, null, root));
 
             // river along the gorge floor, with rocks and white water
@@ -229,15 +252,23 @@ namespace ClayClimb.EditorTools
                 trunkMats[band] = ClayKit.Mat($"BackTrunk{band}", Fade(trunkCol, t), 0.3f, 0.4f);
             }
             int made = 0;
-            for (int tries = 0; tries < 14000 && made < 1500; tries++)
+            for (int tries = 0; tries < 18000 && made < 1900; tries++)
             {
                 float x = GX0 + 4f + R() * (GX1 - GX0 - 8f), z = GZ0 + 4f + R() * (GZ1 - GZ0 - 8f);
                 float d = Mathf.Abs(x - RiverX(z));
                 if (d < 7.5f) continue;                                                     // keep the river banks open
-                // skip trees that would poke up through the stage pillars
-                if ((x > x0 - 1.5f && x < 1.5f || x > x1 - (0 - x0) - 1.5f && x < x1 + 1.5f) && Mathf.Abs(z) < 7.5f) continue;
-                int band = z < 12f ? 0 : z < 60f ? 1 : 2;
                 float g = Ground(x, z), s = 3.3f + R() * 2.6f;
+                // no trees on the rock walls of the gorge
+                bool blocked = Mathf.Max(Mathf.Abs(Ground(x + 1f, z) - g), Mathf.Abs(Ground(x, z + 1f) - g)) > 1.3f;
+                for (int k = 0; k < 2 && !blocked; k++)
+                {
+                    float dOut = OutDist(x, z, k);
+                    if (dOut < 1.2f) blocked = true;                                         // not on the play area
+                    // in front of or beside a play area (camera side): the top must stay under the 33 degree sightline
+                    else if ((z < id * 0.5f || x < rx0[k]) && dOut < 30f && g + s * 1.3f > peak[k] - 0.4f - dOut * 0.62f) blocked = true;
+                }
+                if (blocked) continue;
+                int band = z < 12f ? 0 : z < 60f ? 1 : 2;
                 var bp = new Vector3(x, g, z);
                 if (made % 5 < 2)
                 {   // pine: three stacked skirts
@@ -264,6 +295,61 @@ namespace ClayClimb.EditorTools
                     NoShadow(ClayKit.Obj("Mist", ClayKit.Lump(0.14f, (i + k) % 8), mMist, new Vector3(RiverX(z) + (R() - 0.5f) * 30f + k * s * 0.45f, BED + 9f + R() * 5f, z), new Vector3(s, s * 0.4f, s * 0.75f), Quaternion.Euler(0, R() * 360f, 0), root));
             }
             ClayKit.Coat = coatWas;
+
+            // ---- around the two play areas: the mountainside is dressed like the stage itself, so the flat
+            // tops read as clearings on a wooded mountain instead of slabs. Full-detail trees stand where they
+            // cannot cover the play area; everything on the camera side stays low (bushes, grass, rocks).
+            var near = new System.Collections.Generic.List<Vector3>();   // x, z, radius
+            bool Clear(float x, float z, float r)
+            {
+                foreach (var q in near) if ((q.x - x) * (q.x - x) + (q.y - z) * (q.y - z) < (q.z + r) * (q.z + r)) return false;
+                return true;
+            }
+            var mOutA = ClayKit.Mat("OutcropA", new Color(0.56f, 0.36f, 0.21f), 0.25f, 0.9f);
+            var mOutB = ClayKit.Mat("OutcropB", new Color(0.44f, 0.28f, 0.17f), 0.25f, 0.9f);
+            for (int k = 0; k < 2; k++)
+            {
+                int trees = 0, lows = 0, crags = 0;
+                for (int tries = 0; tries < 9000; tries++)
+                {
+                    float x = rx0[k] - 26f + R() * (iw + 52f), z = -id * 0.5f - 22f + R() * (id + 48f);
+                    float dOut = OutDist(x, z, k);
+                    if (dOut < 0.5f || dOut > 26f || OutDist(x, z, 1 - k) < 0.5f) continue;
+                    if (Mathf.Abs(z) < 1.6f && (k == 0 ? x > rx1[k] : x < rx0[k])) continue;        // keep the bridge line open
+                    float g = Ground(x, z);
+                    if (g < peak[k] - 34f) continue;
+                    float steep = Mathf.Max(Mathf.Abs(Ground(x + 0.8f, z) - g), Mathf.Abs(Ground(x, z + 0.8f) - g)) / 0.8f;
+                    bool cameraSide = z < id * 0.5f || x < rx0[k];
+                    if (steep > 1.5f)
+                    {   // rock face: layered brown crags and grey boulders pressed into the slope
+                        if (crags >= 300 || !Clear(x, z, 0.9f)) continue;
+                        float s = 1.6f + R() * 2.4f;
+                        var mat = crags % 4 == 0 ? rock : crags % 2 == 0 ? mOutA : mOutB;
+                        ClayKit.Obj("Crag", ClayKit.Lump(0.3f, crags % 8), mat, new Vector3(x, g - s * 0.1f, z), new Vector3(s * 1.3f, s * 0.55f, s), Quaternion.Euler((R() - 0.5f) * 16f, R() * 360f, 0), root);
+                        if (crags % 5 == 0) ClayKit.Obj("CragMoss", ClayKit.Lump(0.3f, (crags + 2) % 8), moss, new Vector3(x, g + s * 0.14f, z), new Vector3(s * 0.9f, s * 0.3f, s * 0.7f), Quaternion.Euler(0, R() * 360f, 0), root);
+                        near.Add(new Vector3(x, z, 0.9f)); crags++;
+                        continue;
+                    }
+                    float h = 2.5f + R() * 1.7f;
+                    bool tall = trees < 46 && dOut > 1.6f && !(cameraSide && g + h * 1.1f > peak[k] - 0.4f - dOut * 0.62f);
+                    if (tall && Clear(x, z, h * 0.3f))
+                    {
+                        near.Add(new Vector3(x, z, h * 0.3f));
+                        if (trees % 5 < 2) Pine(new Vector3(x, g - 0.1f, z), h + 0.3f, pine, trunk, root);
+                        else Maple(new Vector3(x, g - 0.1f, z), h, leaf, trunk, root, trees + k * 3, R);
+                        trees++;
+                    }
+                    else if (lows < 230 && Clear(x, z, 0.45f))
+                    {
+                        float s = 0.45f + R() * 0.55f;
+                        if (cameraSide && g + s > peak[k] - 0.3f - dOut * 0.62f) continue;
+                        near.Add(new Vector3(x, z, 0.45f));
+                        if (lows % 4 == 0) MossRock(new Vector3(x, g - 0.05f, z), s * 1.3f, rock, moss, root, 200 + lows);
+                        else ClayKit.Obj("Bush", ClayKit.Lump(0.3f, lows % 8), lows % 5 == 1 ? leaf[lows % 3] : (lows % 2 == 0 ? grass : moss), new Vector3(x, g + s * 0.22f, z), new Vector3(s * 1.3f, s * 0.8f, s * 1.1f), Quaternion.Euler(0, R() * 360f, 0), root);
+                        lows++;
+                    }
+                }
+            }
         }
     }
 }
