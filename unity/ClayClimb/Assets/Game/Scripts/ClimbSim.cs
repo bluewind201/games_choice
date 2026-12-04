@@ -51,13 +51,13 @@ namespace ClayClimb
             /// </summary>
             public int stage;
             public static readonly float[] StageHeights = { 590, 950, 1400 };
-            /// <summary>Walls the test climber finished without losing a heart (found with climbtest/stage.sh search). A wall that is
+            /// <summary>Walls the test climber finished without losing a heart, alone and in a race against the rival (found with climbtest/stage.sh search). A wall that is
             /// not in this list has not been proven climbable: only these are handed to players. [stage - 1][variant]</summary>
             public static readonly int[][] StageSeedPool =
             {
                 new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 4, 5, 6, 7 },
                 new[] { 3, 2, 5, 6, 4 }, new[] { 9, 11, 8, 4, 10 }, new[] { 15, 14, 8, 2, 5 },
-                new[] { 8, 16, 7, 5, 10 }, new[] { 43, 15, 66, 75, 6 }, new[] { 24, 32, 8, 21, 2 },
+                new[] { 9, 6, 3, 5, 11 }, new[] { 15, 33, 35, 22, 6 }, new[] { 62, 79, 26, 60, 77 },
             };
             /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
             public static WallSpec Stage(int n, int variant = 0)
@@ -176,7 +176,9 @@ namespace ClayClimb
             foreach (var part in parts)
             {
                 float y0 = part[0] - 108, lastY = y0;
-                for (float y = y0; y > part[1] + 40; y -= w.rowGap, row++)
+                // under and just above the overhang the feet find nothing and the arms hang long, so the rows of holds are closer there:
+                // the way through is always there for the hands, it just costs grip
+                for (float y = y0; y > part[1] + 40; y -= (ov1 > 0 && y <= ov1 + 30 && y > ov0 - 64 ? 36 : w.rowGap), row++)
                     for (float hx = wx1 + 38 + (row % 2) * w.colGap * .5f; hx < wx2 - 20; hx += w.colGap)
                     {
                         double r = Rnd(); HT t = r < w.crimp ? HT.Crimp : r < w.crimp + w.sloper ? HT.Sloper : r < w.crimp + w.sloper + w.crumble ? HT.Crumble : HT.Jug;
