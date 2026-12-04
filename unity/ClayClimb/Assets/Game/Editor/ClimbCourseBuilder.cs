@@ -1,0 +1,370 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace ClayClimb.EditorTools
+{
+    /// <summary>
+    /// Builds the climbing course scene: the layout of the tested browser grey box (walls, ropes, swing,
+    /// rappel cliff, rope traverse, overhang wall) dressed in clay. The rules live in ClimbSim.
+    /// </summary>
+    public static partial class BridgeSceneBuilder
+    {
+        const string ClimbScene = "Assets/Scenes/ClimbCourse.unity";
+        static string ClimbOut => Path.GetFullPath(Path.Combine(Application.dataPath, "../../../art/unity-climb-2026-12-04"));
+        const float CS = ClimbCourse.S;
+        static Vector3 CW(float x, float y, float z) => ClimbCourse.W(x, y, z);
+
+        static GameObject CBox(string name, float x1, float yTop, float x2, float yBot, float z0, float z1, Material m, Transform parent, float rad = 0.22f, float wob = 0.035f, int seed = 0)
+        {
+            Vector3 a = CW(x1, yBot, z0), b = CW(x2, yTop, z1);
+            return ClayKit.Obj(name, ClayKit.RoundedBox(b - a, Mathf.Min(rad, Mathf.Min(b.x - a.x, Mathf.Min(b.y - a.y, b.z - a.z)) * 0.45f), 5, wob, seed), m, (a + b) * 0.5f, Vector3.one, null, parent);
+        }
+        static Transform CRope(string name, Material m, Transform parent)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.name = name; g.transform.SetParent(parent); g.GetComponent<Renderer>().sharedMaterial = m; return g.transform;
+        }
+        static void CSeg(Transform t, Vector3 a, Vector3 b, float w)
+        {
+            Vector3 d = b - a; float l = d.magnitude;
+            t.position = (a + b) * 0.5f; t.rotation = Quaternion.FromToRotation(Vector3.up, d / l); t.localScale = new Vector3(w, l * 0.5f, w);
+        }
+
+        [MenuItem("ClayClimb/5. Build climb course scene")]
+        public static void BuildClimb()
+        {
+            Directory.CreateDirectory(MatDir);
+            ClayKit.Begin();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var rnd = new System.Random(5);
+            float R() => (float)rnd.NextDouble();
+            Mesh lump(int s, float l = 0.18f) => ClayKit.Lump(l, s);
+
+            var mCliff = ClayKit.Mat("CliffRock", new Color(0.58f, 0.48f, 0.40f));
+            var mCliff2 = ClayKit.Mat("ClimbCliffDark", new Color(0.47f, 0.38f, 0.32f));
+            var mPanel = ClayKit.Mat("ClimbPanel", new Color(0.72f, 0.64f, 0.55f));
+            var mOver = ClayKit.Mat("ClimbOverhang", new Color(0.50f, 0.44f, 0.40f));
+            var mTop = ClayKit.Mat("ClimbTop", new Color(0.88f, 0.655f, 0.29f), 0.28f, 0.7f, null, 6f);
+            var mGrass = ClayKit.Mat("Grass", new Color(0.42f, 0.60f, 0.22f));
+            var mRock = ClayKit.Mat("Rock", new Color(0.62f, 0.61f, 0.60f), 0.3f, 0.35f);
+            var mMoss = ClayKit.Mat("Moss", new Color(0.44f, 0.56f, 0.18f), 0.45f, 0.4f);
+            var mRiver = ClayKit.WaterMat("River", new Color(0.12f, 0.60f, 0.74f, 0.86f));
+            var mRope = ClayKit.Mat("Rope", new Color(0.84f, 0.67f, 0.42f), 0.2f, 0f);
+            var mWood = ClayKit.Mat("Wood", new Color(0.52f, 0.32f, 0.18f));
+            var mTrunk = ClayKit.Mat("Trunk", new Color(0.42f, 0.28f, 0.18f));
+            var mRed = ClayKit.Mat("MapleRed", new Color(0.80f, 0.22f, 0.13f), 0.38f, 0.45f);
+            var mOrange = ClayKit.Mat("MapleOrange", new Color(0.94f, 0.45f, 0.13f), 0.38f, 0.45f);
+            var mYellow = ClayKit.Mat("MapleYellow", new Color(0.96f, 0.62f, 0.18f), 0.38f, 0.45f);
+            var mPine = ClayKit.Mat("Pine", new Color(0.26f, 0.55f, 0.27f), 0.38f, 0.4f);
+            var leafMats = new[] { mRed, mOrange, mYellow };
+            // holds: colour tells the kind, like the test version
+            var mJug = ClayKit.Mat("HoldJug", new Color(0.50f, 0.32f, 0.19f));
+            var mCrimp = ClayKit.Mat("HoldCrimp", new Color(0.80f, 0.27f, 0.21f));
+            var mSloper = ClayKit.Mat("HoldSloper", new Color(0.55f, 0.42f, 0.70f));
+            var mRest = ClayKit.Mat("HoldRest", new Color(0.44f, 0.72f, 0.30f));
+            var mCrumble = ClayKit.Mat("HoldCrumble", new Color(0.74f, 0.62f, 0.44f));
+            var mCrack = ClayKit.Mat("HoldCrack", new Color(0.20f, 0.14f, 0.09f));
+            var mFoot = ClayKit.Mat("HoldFoot", new Color(0.50f, 0.44f, 0.39f));
+            var mFlag = ClayKit.Mat("ClimbFlag", new Color(0.91f, 0.36f, 0.16f));
+
+            // ---- light: from the camera's left shoulder so the wall faces are lit and holds throw small shadows
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional; sun.color = new Color(1f, 0.91f, 0.78f); sun.intensity = 2.0f;
+            sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.8f;
+            sun.transform.rotation = Quaternion.Euler(40f, 28f, 0f);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.78f, 0.76f, 0.74f);
+            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.56f, 0.47f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.26f, 0.22f);
+            RenderSettings.fog = false;
+            RenderSettings.skybox = CreamSky();
+
+            var world = new GameObject("World").transform;
+            float G = ClimbCourse.WallGap, ZF = -1.3f, ZB = 9f, ZP = 0.9f;
+
+            // ---- far hills (matte, pale) so the gaps open onto something
+            ClayKit.Coat = 0f;
+            var mHillA = ClayKit.Mat("ClimbHillA", new Color(0.62f, 0.66f, 0.42f));
+            var mHillB = ClayKit.Mat("ClimbHillB", new Color(0.78f, 0.76f, 0.58f));
+            var mHillC = ClayKit.Mat("ClimbHillC", new Color(0.88f, 0.82f, 0.68f));
+            for (int i = 0; i < 16; i++)
+            {
+                int layer = i % 3; float z = 24 + layer * 16 + R() * 6;
+                float w = 16 + R() * 14 + layer * 8, h = 8 + R() * 9 + layer * 5;
+                ClayKit.Obj("Hill", lump(700 + i % 6, 0.12f), layer == 0 ? mHillA : layer == 1 ? mHillB : mHillC,
+                    new Vector3(-14 + i * 4.2f + R() * 5, -4 + layer * 1.5f, z), new Vector3(w, h, 12 + layer * 4), Quaternion.Euler(0, R() * 360, 0), world);
+            }
+            ClayKit.Coat = 0.2f;
+
+            // ---- rock masses (same outline as the tested layout, pushed back and forth in depth)
+            CBox("Ground", -700, 1300, 1010, 1750, -7f, G, mCliff, world, 0.25f, 0.03f, 1);
+            CBox("GroundBack", -700, 1300, 400, 1750, G, ZB, mCliff, world, 0.25f, 0.03f, 10);
+            CBox("Block1", 400, 700, 1010, 1750, G, ZB, mCliff, world, 0.3f, 0.04f, 2);
+            CBox("Block2", 1010, 300, 1300, 1750, ZF, ZB, mCliff, world, 0.3f, 0.04f, 3);
+            CBox("Block3", 1820, 330, 2080, 1750, ZF, ZB, mCliff, world, 0.3f, 0.04f, 4);
+            CBox("Block4", 2080, 1150, 2230, 1750, ZF, ZB, mCliff, world, 0.25f, 0.04f, 5);
+            CBox("Block5", 2740, 1150, 3500, 1750, ZF, ZB, mCliff, world, 0.3f, 0.04f, 6);
+            CBox("Block6", 2820, 650, 3500, 1160, ZP + G, ZB, mCliff, world, 0.3f, 0.04f, 7);
+            CBox("Bed1", 1280, 1420, 1840, 1750, ZF - 4, ZB, mCliff2, world, 0.1f, 0.02f, 8);
+            CBox("Bed2", 2210, 1300, 2760, 1750, ZF - 4, ZB, mCliff2, world, 0.1f, 0.02f, 9);
+            // strata bands: thin darker layers wrapped around each mass
+            void Band(float x1, float x2, float y, float z0, int seed) =>
+                CBox("Strata", x1 - 3, y, x2 + 3, y + 16, z0 - 0.04f, ZB, mCliff2, world, 0.08f, 0.03f, seed);
+            for (int y = 840; y < 1300; y += 170) Band(1010, 1300, y - 320 + (y % 3) * 20, ZF, y);
+            for (int y = 520; y < 1300; y += 190) { Band(1010, 1300, y, ZF, y + 1); Band(1820, 2080, y + 40, ZF, y + 2); }
+            Band(2740, 3500, 1230, ZF, 31); Band(2080, 2230, 1240, ZF, 32); Band(400, 1010, 1420, G, 33);
+            // tops: ochre soil caps with grass tufts and trees set back from the path
+            void Cap(float x1, float x2, float y, float z0, float z1, int seed, bool plants = true)
+            {
+                Vector3 a = CW(x1, y, z0), b = CW(x2, y, z1);
+                ClayKit.Obj("Cap", ClayKit.RoundedBox(new Vector3(b.x - a.x + 0.12f, 0.2f, b.z - a.z + 0.12f), 0.09f, 4, 0.03f, seed), mTop, new Vector3((a.x + b.x) / 2, a.y - 0.1f, (a.z + b.z) / 2), Vector3.one, null, world);
+                if (!plants) return;
+                int trees = Mathf.Max(1, Mathf.RoundToInt((b.x - a.x) * 0.45f));
+                for (int i = 0; i < trees; i++)
+                {
+                    var p = new Vector3(Mathf.Lerp(a.x + 0.6f, b.x - 0.6f, R()), a.y, Mathf.Lerp(Mathf.Max(z0, 2.6f), z1 - 0.8f, R()));
+                    if (i % 3 == 0) Pine(p, 2.2f + R() * 1.6f, mPine, mTrunk, world); else Maple(p, 2.0f + R() * 1.4f, leafMats, mTrunk, world, seed * 7 + i, R);
+                }
+                for (int i = 0; i < trees * 3; i++)
+                {
+                    var p = new Vector3(Mathf.Lerp(a.x + 0.3f, b.x - 0.3f, R()), a.y + 0.05f, Mathf.Lerp(Mathf.Max(z0 + 1.2f, 1.9f), z1 - 0.5f, R()));
+                    if (i % 4 == 0) MossRock(p, 0.3f + R() * 0.35f, mRock, mMoss, world, seed + i);
+                    else ClayKit.Obj("Bush", lump(60 + i % 5, 0.25f), i % 2 == 0 ? mGrass : mMoss, p + Vector3.up * 0.12f, new Vector3(0.5f + R() * 0.4f, 0.3f + R() * 0.2f, 0.5f + R() * 0.3f), Quaternion.Euler(0, R() * 360, 0), world);
+                }
+            }
+            Cap(-700, 1010, 1300, -7f, G, 11, false); Cap(-700, 400, 1300, G, ZB, 18);
+            Cap(400, 1010, 700, G, ZB, 12); Cap(1010, 1300, 300, ZF, ZB, 13); Cap(1820, 2080, 330, ZF, ZB, 14);
+            Cap(2080, 2230, 1150, ZF, ZB, 15); Cap(2740, 3500, 1150, ZF, ZP + G, 16); Cap(2820, 3500, 650, ZP + G, ZB, 17);
+            // water in the two gaps
+            void Water(float x1, float x2, float y, int seed)
+            {
+                Vector3 a = CW(x1, y, ZF - 4), b = CW(x2, y, ZB);
+                var w = ClayKit.Obj("Water", ClayKit.WaterSheet(seed), mRiver, (a + b) * 0.5f, new Vector3(b.x - a.x, 1f, b.z - a.z), null, world);
+                w.AddComponent<WaterFlow>().speed = new Vector2(0.01f, -0.08f);
+            }
+            Water(1290, 1830, 1380, 1); Water(2220, 2750, 1260, 2);
+
+            // ---- climbing faces
+            CBox("WallA", 410, 696, 760, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
+            CBox("WallB", 2820, 646, 3060, 1142, ZP + G - 0.05f, ZP + G + 0.2f, mPanel, world, 0.05f, 0.02f, 22);
+            CBox("Overhang", 2816, 770, 3064, 935, ZP + G - 0.11f, ZP + G + 0.2f, mOver, world, 0.05f, 0.04f, 23);
+
+            // ---- the course object
+            var root = new GameObject("ClimbCourse");
+            var cc = root.AddComponent<ClimbCourse>();
+            var sim = new ClimbSim();
+            var holdRoot = new GameObject("Holds").transform; holdRoot.SetParent(world);
+            cc.holds = new Transform[sim.HOLDS.Count];
+            for (int i = 0; i < sim.HOLDS.Count; i++)
+            {
+                var h = sim.HOLDS[i]; float fz = (h.x < 1500 ? G : ZP + G) - (h.x > 2800 && h.y > 770 && h.y < 935 ? 0.11f : 0.05f);
+                float r = h.t == ClimbSim.HT.Crimp ? 6 : h.t == ClimbSim.HT.Rest ? 11 : h.t == ClimbSim.HT.Sloper ? 12 : 9;
+                Material mm = h.t == ClimbSim.HT.Crimp ? mCrimp : h.t == ClimbSim.HT.Rest ? mRest : h.t == ClimbSim.HT.Sloper ? mSloper : h.t == ClimbSim.HT.Crumble ? mCrumble : h.t == ClimbSim.HT.Top ? mGrass : h.t == ClimbSim.HT.Foot ? mFoot : mJug;
+                Vector3 sc = h.t == ClimbSim.HT.Foot ? new Vector3(16 * CS, 8 * CS, 0.1f) : new Vector3(2 * (r + 3) * CS, 2 * (h.t == ClimbSim.HT.Sloper ? 7 : r) * CS, h.t == ClimbSim.HT.Crimp ? 0.1f : 0.17f);
+                var go = ClayKit.Obj("Hold_" + h.t, lump(300 + i % 7, 0.14f), mm, CW(h.x, h.y, fz), sc, Quaternion.Euler(0, 0, (i * 37 % 40) - 20), holdRoot);
+                if (h.t == ClimbSim.HT.Crumble)
+                    ClayKit.Obj("Crack", ClayKit.RoundedBox(new Vector3(0.02f, 0.14f, 0.02f), 0.008f, 2, 0f, 0), mCrack, CW(h.x, h.y, fz - 0.085f), Vector3.one, Quaternion.Euler(0, 0, 35), null).transform.SetParent(go.transform, true);
+                cc.holds[i] = go.transform;
+            }
+
+            // ---- ropes and what they hang from
+            cc.rope0 = CRope("Rope0", mRope, world); cc.rope1 = CRope("SwingRope", mRope, world);
+            cc.rapTop = CRope("RappelRopeTop", mRope, world); cc.rapBottom = CRope("RappelRopeBottom", mRope, world);
+            // beam for the wind-blown rope
+            CBox("Beam", 950, 280, 1030, 292, ZP - 0.07f, ZP + 0.07f, mWood, world, 0.04f, 0.01f, 41);
+            // leaning tree over the swing gap: trunk up from the cliff top, bough out to the rope
+            {
+                Vector3 p0 = CW(1270, 300, 1.7f), p1 = CW(1300, 150, 1.4f), p2 = CW(1420, 20, 1.05f), p3 = CW(1590, 36, 0.95f);
+                Vector3 prev = p0;
+                for (int i = 1; i <= 10; i++)
+                {
+                    float t = i / 10f; Vector3 q = t < 0.35f ? Vector3.Lerp(p0, p1, t / 0.35f) : Bez(p1, p2, p3, (t - 0.35f) / 0.65f);
+                    CSeg(CRope("Bough", mTrunk, world), prev, q, Mathf.Lerp(0.42f, 0.2f, t)); prev = q;
+                }
+                for (int i = 0; i < 16; i++)
+                {
+                    Vector3 c = Vector3.Lerp(p2, p3, R()) + new Vector3((R() - 0.5f) * 2.2f, 0.3f + R() * 1.1f, 0.5f + R() * 1.5f);
+                    ClayKit.Obj("Leaf", lump(80 + i % 6, 0.3f), leafMats[i % 3], c, Vector3.one * (0.9f + R() * 0.9f), Quaternion.Euler(R() * 360, R() * 360, 0), world);
+                }
+                ClayKit.Obj("Knot", lump(3, 0.1f), mRope, CW(1500, 40, ZP), Vector3.one * 0.16f, null, world);
+            }
+            // rappel: anchor tree and the rocks sticking out of the face
+            Maple(CW(2056, 330, 1.55f), 2.7f, leafMats, mTrunk, world, 91, R);
+            ClayKit.Obj("Sling", lump(4, 0.1f), mRope, CW(ClimbSim.RAP_X - 6, ClimbSim.RAP_Y1 - 6, ZP), Vector3.one * 0.16f, null, world);
+            foreach (var rk in sim.ROCKS)
+                ClayKit.Obj("RappelRock", lump(210 + (int)rk.p % 5, 0.16f), mRock, CW(ClimbSim.RAP_X + rk.p * 0.42f, rk.y, ZP), new Vector3(rk.p * CS * 1.2f, rk.h * 2 * CS, 1.5f), Quaternion.Euler(0, 0, -12), world);
+            // traverse rope with a post at each end
+            {
+                Vector3 prev = CW(ClimbSim.TR_X1, ClimbSim.RopeY(ClimbSim.TR_X1), ZP);
+                for (int i = 1; i <= 25; i++) { float x = Mathf.Lerp(ClimbSim.TR_X1, ClimbSim.TR_X2, i / 25f); var q = CW(x, ClimbSim.RopeY(x), ZP); CSeg(CRope("TravRope", mRope, world), prev, q, 0.07f); prev = q; }
+                CBox("PostA", 2226, 1026, 2242, 1150, ZP + 0.1f, ZP + 0.26f, mWood, world, 0.05f, 0.01f, 51);
+                CBox("PostB", 2738, 1026, 2754, 1150, ZP + 0.1f, ZP + 0.26f, mWood, world, 0.05f, 0.01f, 52);
+            }
+            // summit flag
+            CBox("FlagPole", 3196, 540, 3203, 650, 1.8f + 0.3f, 1.8f + 0.38f, mWood, world, 0.03f, 0f, 61);
+            ClayKit.Obj("Flag", ClayKit.RoundedBox(new Vector3(0.6f, 0.36f, 0.04f), 0.015f, 2, 0.02f, 62), mFlag, CW(3230, 566, 2.14f), Vector3.one, Quaternion.Euler(0, 0, -4), world);
+            // start sign
+            Signpost(CW(60, 1300, -0.9f), mWood, world);
+
+            // ---- hero
+            var model = HeroKit.SpawnModel(out var parts);
+            if (model != null)
+            {
+                model.transform.SetParent(root.transform, true);
+                cc.model = model.transform; cc.parts = parts;
+                Transform F(string n) => HeroKit.Find(model.transform, n);
+                cc.hips = F("Hips");
+                cc.armL = F("LeftArm"); cc.foreL = F("LeftForeArm"); cc.handL = F("LeftHand");
+                cc.armR = F("RightArm"); cc.foreR = F("RightForeArm"); cc.handR = F("RightHand");
+                cc.upLegL = F("LeftUpLeg"); cc.legL = F("LeftLeg"); cc.footL = F("LeftFoot");
+                cc.upLegR = F("RightUpLeg"); cc.legR = F("RightLeg"); cc.footR = F("RightFoot");
+            }
+
+            // ---- hand markers
+            string lmPath = ClayKit.Dir + "/ClimbMarker.mat";
+            var lineMat = AssetDatabase.LoadAssetAtPath<Material>(lmPath);
+            if (lineMat == null) { lineMat = new Material(Shader.Find("Sprites/Default")); AssetDatabase.CreateAsset(lineMat, lmPath); }
+            LineRenderer Ring(string name)
+            {
+                var g = new GameObject(name); g.transform.SetParent(root.transform);
+                var lr = g.AddComponent<LineRenderer>(); lr.sharedMaterial = lineMat; lr.positionCount = 25; lr.useWorldSpace = true;
+                lr.shadowCastingMode = ShadowCastingMode.Off; lr.receiveShadows = false; lr.widthMultiplier = 0.03f; lr.numCapVertices = 2; return lr;
+            }
+            cc.cursorL = Ring("CursorL"); cc.cursorR = Ring("CursorR");
+
+            // ---- post processing and camera (side view, a little above and to the left for depth)
+            var volGo = new GameObject("PostFX");
+            var vol = volGo.AddComponent<Volume>(); vol.isGlobal = true;
+            vol.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ClayKit.Dir + "/ClayPostStage.asset") ?? ClayKit.PostProfile("ClayPostStage", false);
+            var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 30f; cam.nearClipPlane = 1f; cam.farClipPlane = 300f;
+            cam.clearFlags = CameraClearFlags.Skybox; cam.backgroundColor = new Color(0.961f, 0.902f, 0.784f);
+            var camData = cam.GetUniversalAdditionalCameraData();
+            camData.renderPostProcessing = true; camData.antialiasing = AntialiasingMode.None; cam.allowMSAA = true;
+            camGo.AddComponent<AudioListener>();
+            cc.cam = camGo.transform;
+            cc.sim = sim;
+            cc.Pose(0f);
+
+            EditorSceneManager.SaveScene(scene, ClimbScene);
+            var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (!list.Exists(s => s.path == ClimbScene)) list.Add(new EditorBuildSettingsScene(ClimbScene, true));
+            EditorBuildSettings.scenes = list.ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ClayClimb] Climb course built: {ClimbScene} holds={sim.HOLDS.Count}");
+        }
+
+        static Vector3 Bez(Vector3 a, Vector3 b, Vector3 c, float t) => Vector3.Lerp(Vector3.Lerp(a, b, t), Vector3.Lerp(b, c, t), t);
+
+        [MenuItem("ClayClimb/6. Open climb course")]
+        public static void OpenClimb() => EditorSceneManager.OpenScene(ClimbScene);
+
+        static void ClimbShot(ClimbCourse cc, string name, int w = 1600, int h = 900)
+        {
+            Directory.CreateDirectory(ClimbOut);
+            cc.Pose(0f);
+            var cam = cc.cam.GetComponent<Camera>();
+            var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 };
+            cam.targetTexture = rt; cam.Render(); cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+            File.WriteAllBytes(Path.Combine(ClimbOut, name + ".png"), tex.EncodeToPNG());
+            cam.targetTexture = null; RenderTexture.active = null;
+            Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
+        }
+
+        /// <summary>The test player runs the whole course with the seven keys; the log says where it lost hearts.</summary>
+        [MenuItem("ClayClimb/7. Run climb auto test")]
+        public static void ClimbTest()
+        {
+            Directory.CreateDirectory(ClimbOut);
+            var sb = new System.Text.StringBuilder();
+            float[] xs = { 0, 500, 1100, 1900, 2100, 2800 };
+            string[] names = { "전체 (출발→정상)", "밧줄", "그네", "하강", "줄 건너기", "오버행 암벽" };
+            for (int i = 0; i < 6; i++)
+            {
+                var m = new ClimbSim(); if (i > 0) m.Warp(i, xs[i]);
+                var bot = new ClimbBot(m); const float dt = 1f / 120f; string last = ""; var log = new System.Text.StringBuilder();
+                for (int f = 0; f < 120 * (i == 0 ? 600 : 150) && !m.done; f++)
+                {
+                    m.Step(dt, bot.Keys(dt));
+                    if (m.msg != last) { last = m.msg; log.AppendLine($"    {m.t,6:0.0}s x={m.B.x,5:0} y={m.B.y,5:0} hearts={m.hearts} | {m.msg}"); }
+                    if (i > 0 && m.s == ClimbSim.S.Ground && m.pl > i) break;
+                }
+                bool ok = i == 0 ? m.done : m.pl > i || m.done;
+                sb.AppendLine($"[{names[i]}] passed={ok} time={m.t:0.0}s heartsLeft={m.hearts} hurts={m.hurts} restarts={m.restarts} grabs={m.grabs} misses={m.misses}");
+                if (i == 0) sb.Append(log);
+            }
+            File.WriteAllText(Path.Combine(ClimbOut, "climb_autotest.txt"), sb.ToString());
+            Debug.Log("[ClayClimb] CLIMBTEST " + sb.ToString().Split((char)10)[0]);
+        }
+
+        /// <summary>Plays the test run in the scene and renders it (30 fps frames + a still per section).</summary>
+        public static void ClimbRecord()
+        {
+            string dir = "D:/Unity/video_frames";
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir); Directory.CreateDirectory(ClimbOut);
+            EditorSceneManager.OpenScene(ClimbScene);
+            var cc = Object.FindFirstObjectByType<ClimbCourse>();
+            var m = cc.sim = new ClimbSim(); var bot = new ClimbBot(m);
+            var cam = cc.cam.GetComponent<Camera>();
+            var waters = Object.FindObjectsByType<WaterFlow>(FindObjectsSortMode.None);
+            const float dt = 1f / 120f; const int W = 1280, H = 720;
+            var rt = new RenderTexture(W, H, 24) { antiAliasing = 4 };
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            var stills = new System.Collections.Generic.HashSet<string>();
+            void Still(string name) { if (!stills.Add(name)) return; cam.targetTexture = null; ClimbShot(cc, name); }
+            int frame = 0, endHold = 0; cc.Pose(0f);
+            for (int f = 0; f < 120 * 240 && endHold < 60; f++)
+            {
+                m.Step(dt, bot.Keys(dt));
+                if (m.done) endHold++;
+                if (f % 4 != 3) continue;
+                cc.Pose(1f / 30f);
+                foreach (var wf in waters) wf.GetComponent<Renderer>().sharedMaterial.SetTextureOffset("_BaseMap", wf.speed * m.t);
+                cam.targetTexture = rt; cam.Render(); if (frame == 0) cam.Render();
+                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+                File.WriteAllBytes($"{dir}/f_{frame:00000}.jpg", tex.EncodeToJPG(90)); frame++;
+                int n = m.NGrab();
+                if (m.s == ClimbSim.S.Climb)
+                {
+                    if (m.B.x < 800 && n == 2 && m.B.y < 1080 && m.feet.Count > 0) Still("play_01_wall");
+                    if (m.B.x < 800 && n == 1 && m.B.y < 950) Still("play_02_wall_reach");
+                    if (m.HeldRope(0) && m.B.y < 560) Still("play_03_wind_rope");
+                    if (m.HeldRope(1) && m.B.x > 1600 && m.v.x > 0) Still("play_04_swing");
+                    if (m.OnRopeKind() == ClimbSim.GK.Trav && m.B.x > 2450 && n == 2) Still("play_06_traverse");
+                    if (m.B.x > 2800 && n == 2 && m.B.y < 1060) Still("play_07_wall_b");
+                    if (m.B.x > 2800 && n == 0 && m.B.y < 900) Still("play_08_jump");
+                }
+                if (m.s == ClimbSim.S.Rappel && m.rap.out_ > 40) Still("play_05_rappel");
+                if (m.done && endHold > 30) Still("play_09_summit");
+            }
+            foreach (var wf in waters) wf.GetComponent<Renderer>().sharedMaterial.SetTextureOffset("_BaseMap", Vector2.zero);
+            cam.targetTexture = null; RenderTexture.active = null;
+            Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
+            Debug.Log($"[ClayClimb] CLIMBVIDEO frames={frame} done={m.done} time={m.t:0.0} hearts={m.hearts}");
+        }
+
+        /// <summary>Stills of the empty course from a few spots (no play), to check the look.</summary>
+        public static void ClimbLook()
+        {
+            EditorSceneManager.OpenScene(ClimbScene);
+            var cc = Object.FindFirstObjectByType<ClimbCourse>();
+            cc.sim = new ClimbSim();
+            ClimbShot(cc, "look_01_start");
+            var keep = cc.camOffset;
+            foreach (var (pl, x, n) in new[] { (1, 900f, "look_02_rope"), (2, 1280f, "look_03_swing"), (3, 2050f, "look_04_rappel"), (4, 2200f, "look_05_traverse"), (5, 2940f, "look_06_overhang"), (6, 3100f, "look_07_summit") })
+            { cc.sim.Warp(pl, x); ClimbShot(cc, n); }
+            cc.sim.Warp(3, 1900f); cc.camOffset = new Vector3(-3f, -2f, -62f); ClimbShot(cc, "look_00_whole", 2400, 900);
+            cc.camOffset = keep;
+            Debug.Log("[ClayClimb] climb look shots saved to " + ClimbOut);
+        }
+    }
+}

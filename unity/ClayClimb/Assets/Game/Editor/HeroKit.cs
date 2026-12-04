@@ -128,6 +128,34 @@ namespace ClayClimb.EditorTools
             return model;
         }
 
+        /// <summary>Body + motions + slots without a bridge Climber (used by the climbing course).</summary>
+        public static GameObject SpawnModel(out CharacterParts parts)
+        {
+            parts = null;
+            var man = Load();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/{man.body}");
+            if (prefab == null) { Debug.LogError("[HeroKit] body not found: " + man.body); return null; }
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            model.name = "HeroModel";
+            foreach (var legacy in model.GetComponentsInChildren<Animation>()) Object.DestroyImmediate(legacy);
+            foreach (var an in model.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(an); // the course samples the clips itself
+            BuildMotions(man);
+            parts = model.AddComponent<CharacterParts>();
+            parts.characterId = man.id;
+            foreach (var m in man.motions)
+            {
+                var clip = Clip(m.action);
+                if (clip != null) parts.motions.Add(new CharacterParts.Motion { action = m.action, clip = clip, start = m.start, speed = m.speed, loop = m.loop });
+            }
+            foreach (var s in man.slots) parts.slots.Add(new CharacterParts.Slot { name = s.slot, bone = Find(model.transform, s.bone) });
+            var stand = Clip(man.defaultAction);
+            if (stand != null) stand.SampleAnimation(model, 0f);
+            foreach (var e in man.equipment ?? new EquipDef[0]) if (e.equipped) Equip(model, parts, e);
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            return model;
+        }
+
         static void Equip(GameObject model, CharacterParts parts, EquipDef e)
         {
             var slot = parts.Find(e.slot);

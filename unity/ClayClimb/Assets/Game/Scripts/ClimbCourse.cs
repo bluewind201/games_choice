@@ -1,0 +1,347 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace ClayClimb
+{
+    /// <summary>
+    /// Plays the climbing course: feeds the keyboard to ClimbSim (the tested rules) and shows the result
+    /// with the clay hero. The sim works in the prototype's pixels; here 1 pixel = S metres.
+    /// Keys: ← → ↑ ↓, Z left hand, X right hand, C jump / leg lock / brake, R restart.
+    /// </summary>
+    public class ClimbCourse : MonoBehaviour
+    {
+        public const float S = 0.0115f, TopY = 1300f;
+        public static Vector3 W(float x, float y, float z = 0) => new Vector3(x * S, (TopY - y) * S, z);
+        public static Vector3 W(Vector2 p, float z = 0) => W(p.x, p.y, z);
+
+        [Header("Hero")]
+        public Transform model;
+        public CharacterParts parts;
+        public Transform hips, armL, foreL, handL, armR, foreR, handR, upLegL, legL, footL, upLegR, legR, footR;
+        [Header("Scene pieces made by the builder")]
+        public Transform[] holds;           // same order as ClimbSim.HOLDS
+        public Transform rope0, rope1, rapTop, rapBottom;
+        public LineRenderer cursorL, cursorR;
+        public Transform cam;
+        public Vector3 camOffset = new Vector3(-1.6f, 1.5f, -17.5f);
+        public bool useKeyboard = true;
+
+        public ClimbSim sim;
+        public ClimbSim Sim { get { if (sim == null) sim = new ClimbSim(); return sim; } }
+
+        // look
+        public const float WallGap = 0.34f;   // body stands this far in front of a wall face
+        const float MaxArmStretch = 1.45f, MaxLegStretch = 1.2f;
+        string action = "stand"; float actionT; Transform[] bones; Quaternion[] snap, pre; float blendT;
+        Vector3 visOff; float yaw = 90f, zNow; bool zInit;
+        Vector3[] holdBase;
+        GUIStyle big, small, popStyle; Texture2D white;
+
+        void Awake() { sim = new ClimbSim(); }
+
+        void Update()
+        {
+            var k = Keyboard.current;
+            if (k != null && k.rKey.wasPressedThisFrame) { sim = new ClimbSim(); visOff = Vector3.zero; }
+            if (!useKeyboard || k == null) return;
+            var keys = new ClimbKeys
+            {
+                u = k.upArrowKey.isPressed, d = k.downArrowKey.isPressed, l = k.leftArrowKey.isPressed, r = k.rightArrowKey.isPressed,
+                z = k.zKey.isPressed, x = k.xKey.isPressed, c = k.cKey.isPressed,
+            };
+            StepSim(Mathf.Min(Time.deltaTime, 0.05f), keys);
+        }
+
+        public void StepSim(float dt, ClimbKeys keys)
+        {
+            while (dt > 1e-6f) { float h = Mathf.Min(1f / 120f, dt); Sim.Step(h, keys); dt -= h; }
+        }
+
+        void LateUpdate() { Pose(Time.deltaTime); }
+
+        // ------------------------------------------------------------------ where things are in depth
+        /// <summary>The course is a side view; platforms sit at different depths so walls can stand behind the path.</summary>
+        public static float PlatZ(int pl) => pl == 0 ? 0f : pl == 6 ? 1.8f : 0.9f;
+        float WantZ()
+        {
+            var m = Sim;
+            if (m.s == ClimbSim.S.Ground) return PlatZ(m.pl);
+            if (m.B.x < 800 && m.B.y > 690) return 0f;
+            if (m.B.x > 2800 && m.B.y < 640) return 1.8f;
+            return 0.9f;
+        }
+        bool OnWallKind(ClimbSim.Grab g) => g != null && (g.kind == ClimbSim.GK.Hold || g.kind == ClimbSim.GK.Edge);
+
+        // ------------------------------------------------------------------ pose
+        void Cache()
+        {
+            if (bones != null || hips == null) return;
+            bones = hips.parent.GetComponentsInChildren<Transform>();
+            snap = new Quaternion[bones.Length]; pre = new Quaternion[bones.Length];
+            for (int i = 0; i < bones.Length; i++) pre[i] = snap[i] = bones[i].localRotation;
+            if (holds != null) { holdBase = new Vector3[holds.Length]; for (int i = 0; i < holds.Length; i++) if (holds[i] != null) holdBase[i] = holds[i].position; }
+        }
+
+        /// <summary>Puts the hero, ropes, markers and camera where the sim says. dt = 0 snaps (stills).</summary>
+        public void Pose(float dt)
+        {
+            var m = Sim; Cache();
+            if (model == null) return;
+            bool snapNow = dt <= 0f || !zInit;
+            int n = m.NGrab();
+            bool rope = m.OnRopeKind() != null, wall = n > 0 && !rope;
+
+            // ---- which motion
+            string a;
+            if (m.done) a = "cheer";
+            else if (m.s == ClimbSim.S.Ground) a = m.walk > 0 ? "walk" : "stand";
+            else if (m.s == ClimbSim.S.Rappel || n > 0) a = "hang";
+            else a = "fall";
+            if (parts != null && !parts.Has(a)) a = "stand";
+            if (a != action) { action = a; actionT = 0; if (!snapNow && pre != null) { System.Array.Copy(pre, snap, pre.Length); blendT = 0.14f; } }
+            actionT += dt;
+            foreach (var b in new[] { armL, armR, handL, handR, upLegL, upLegR, footL, footR }) if (b != null) b.localScale = Vector3.one;
+            var mo = parts != null ? parts.Get(action) : null;
+            if (mo != null && mo.clip != null)
+            {
+                float tt = mo.start + actionT * mo.speed;
+                tt = mo.loop ? Mathf.Repeat(tt, mo.clip.length) : Mathf.Min(tt, mo.clip.length);
+                mo.clip.SampleAnimation(model.gameObject, tt);
+            }
+            if (bones != null)
+            {
+                if (blendT > 0 && !snapNow) { float w = 1f - blendT / 0.14f; for (int i = 0; i < bones.Length; i++) bones[i].localRotation = Quaternion.Slerp(snap[i], bones[i].localRotation, w); blendT -= dt; }
+                for (int i = 0; i < bones.Length; i++) pre[i] = bones[i].localRotation;
+            }
+
+            // ---- depth and facing
+            float wz = WantZ(); zNow = snapNow ? wz : Mathf.Lerp(zNow, wz, 1f - Mathf.Exp(-9f * dt)); zInit = true;
+            float wantYaw = yaw;
+            if (m.s == ClimbSim.S.Ground) wantYaw = m.face > 0 ? 90f : -90f;
+            else if (m.s == ClimbSim.S.Rappel) wantYaw = -90f;
+            else if (wall) wantYaw = 0f;
+            else if (rope) wantYaw = m.OnRopeKind() == ClimbSim.GK.Trav ? 90f : 60f;
+            yaw = snapNow ? wantYaw : Mathf.LerpAngle(yaw, wantYaw, 1f - Mathf.Exp(-12f * dt));
+            float tilt = 0f;
+            if (m.s == ClimbSim.S.Rappel) tilt = -24f;
+            else if (m.s == ClimbSim.S.Climb) tilt = Mathf.Clamp(m.v.x * 0.0006f, -0.5f, 0.5f) * -Mathf.Rad2Deg * (wall ? 0.5f : 1f);
+            model.rotation = Quaternion.Euler(0, 0, tilt) * Quaternion.Euler(0, yaw, 0);
+            model.localScale = Vector3.one;
+
+            // ---- hands in the world
+            float reachZ = wall ? WallGap - 0.06f : 0f;
+            Vector3 hwL = W(m.HL.x, m.HL.y, zNow + (OnWallKind(m.HL.g) || (m.HL.g == null && wall) ? reachZ : 0));
+            Vector3 hwR = W(m.HR.x, m.HR.y, zNow + (OnWallKind(m.HR.g) || (m.HR.g == null && wall) ? reachZ : 0));
+            if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
+
+            // ---- body: the hero's arms are much shorter than the test dummy's, so the body is drawn
+            //      closer to the hands than the sim body (the rules still use the sim body)
+            model.position = Vector3.zero;
+            Vector3 feetW = W(m.B.x, m.B.y + 44, zNow);
+            if (m.s == ClimbSim.S.Ground)
+            {
+                visOff = snapNow ? Vector3.zero : Vector3.Lerp(visOff, Vector3.zero, 1f - Mathf.Exp(-10f * dt));
+                model.position = feetW + visOff;
+            }
+            else
+            {
+                Vector3 shMid = (armL.position + armR.position) * 0.5f;       // relative to the model root (root is at zero)
+                Vector3 cSim = W(m.B.x, m.B.y - 20, zNow), c = cSim;
+                float armLen = Len(armL, foreL, handL), maxA = armLen * MaxArmStretch * 0.97f;
+                bool rap = m.s == ClimbSim.S.Rappel;
+                for (int it = 0; it < 4; it++)
+                {
+                    if (m.HL.g != null || rap) c = Pull(c, hwL, maxA);
+                    if (m.HR.g != null || rap) c = Pull(c, hwR, maxA);
+                }
+                Vector3 off = c - cSim;
+                visOff = snapNow ? off : Vector3.Lerp(visOff, off, 1f - Mathf.Exp(-14f * dt));
+                model.position = cSim + visOff - shMid;
+            }
+
+            // ---- arms
+            if (m.s != ClimbSim.S.Ground && !m.done)
+            {
+                Vector3 right = model.right, fwd = model.forward;
+                Reach(armL, foreL, handL, hwL, -right * 0.7f + Vector3.down * 0.8f - fwd * 0.3f, MaxArmStretch);
+                Reach(armR, foreR, handR, hwR, right * 0.7f + Vector3.down * 0.8f - fwd * 0.3f, MaxArmStretch);
+                // ---- legs
+                Vector3? fl = null, fr = null;
+                if (m.s == ClimbSim.S.Rappel)
+                {
+                    float wx = (ClimbSim.RAP_X + 4 + m.rap.out_ * 0.2f);
+                    fl = W(wx, m.B.y + 30 - m.rap.charge * 12, zNow - 0.12f) + visOff; fr = W(wx, m.B.y + 44 - m.rap.charge * 12, zNow + 0.12f) + visOff;
+                }
+                else if (m.lockT != null) { fl = W(m.RopePt(m.lockT.ri, m.lockT.r + 34), zNow) + visOff * 0.6f; fr = W(m.RopePt(m.lockT.ri, m.lockT.r + 44), zNow) + visOff * 0.6f; }
+                else if (m.hook) { var p = W(m.B.x + 26, ClimbSim.RopeY(m.B.x + 26), zNow); fl = p; fr = p + new Vector3(0.14f, 0, 0); }
+                else if (wall && m.feet.Count > 0)
+                {
+                    // frog stance against the wall
+                    Vector3 hp = hips.position;
+                    fl = hp + new Vector3(-0.2f, -0.24f, WallGap - 0.1f); fr = hp + new Vector3(0.2f, -0.3f, WallGap - 0.1f);
+                }
+                Vector3 kneeL = (-right * 0.8f + fwd * 0.4f + Vector3.up * 0.3f), kneeR = (right * 0.8f + fwd * 0.4f + Vector3.up * 0.3f);
+                if (m.s == ClimbSim.S.Rappel || m.hook) { kneeL = Vector3.up + fwd * 0.2f - right * 0.3f; kneeR = Vector3.up + fwd * 0.2f + right * 0.3f; }
+                if (fl.HasValue) Reach(upLegL, legL, footL, fl.Value, kneeL, MaxLegStretch);
+                if (fr.HasValue) Reach(upLegR, legR, footR, fr.Value, kneeR, MaxLegStretch);
+            }
+
+            // ---- ropes, holds, markers
+            Seg(rope0, W(m.ROPES[0].ax, m.ROPES[0].ay, 0.9f), W(m.RTip(m.ROPES[0]), 0.9f), 0.07f);
+            Seg(rope1, W(m.ROPES[1].ax, m.ROPES[1].ay, 0.9f), W(m.RTip(m.ROPES[1]), 0.9f), 0.07f);
+            Vector3 rapA = W(ClimbSim.RAP_X - 6, ClimbSim.RAP_Y1 - 6, 0.9f), rapEnd = W(ClimbSim.RAP_X + 8, ClimbSim.RAP_Y2, 0.9f);
+            if (m.s == ClimbSim.S.Rappel) { Seg(rapTop, rapA, handL.position, 0.06f); Seg(rapBottom, handR.position, rapEnd, 0.06f); }
+            else { Seg(rapTop, rapA, rapEnd, 0.06f); Seg(rapBottom, rapEnd, rapEnd + Vector3.down * 0.01f, 0.06f); }
+            if (holds != null && holdBase != null)
+                for (int i = 0; i < holds.Length && i < m.HOLDS.Count; i++)
+                {
+                    if (holds[i] == null) continue; var h = m.HOLDS[i];
+                    if (holds[i].gameObject.activeSelf == h.broken) holds[i].gameObject.SetActive(!h.broken);
+                    holds[i].position = holdBase[i] + (h.t == ClimbSim.HT.Crumble && h.tm > 0 ? new Vector3(Mathf.Sin(m.t * 60) * h.tm * 2 * S, 0, 0) : Vector3.zero);
+                }
+            Cursor(cursorL, m.HL, hwL, new Color(0.29f, 0.64f, 1f), m);
+            Cursor(cursorR, m.HR, hwR, new Color(1f, 0.6f, 0.24f), m);
+
+            // ---- camera
+            if (cam != null)
+            {
+                Vector3 tgt = W(m.B.x, m.B.y - 10, 0.9f);
+                Vector3 want = tgt + camOffset;
+                cam.position = snapNow ? want : Vector3.Lerp(cam.position, want, 1f - Mathf.Exp(-7.5f * dt));
+                cam.rotation = Quaternion.LookRotation(cam.position - camOffset + new Vector3(0, 0.3f, 0) - cam.position, Vector3.up);
+            }
+            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>()) r.forceMatrixRecalculationPerRender = true;
+        }
+
+        static Vector3 Pull(Vector3 c, Vector3 hand, float max)
+        {
+            Vector3 d = c - hand; float l = d.magnitude;
+            return l > max ? hand + d / l * max : c;
+        }
+        static float Len(Transform a, Transform b, Transform c) => Vector3.Distance(a.position, b.position) + Vector3.Distance(b.position, c.position);
+
+        /// <summary>Two-bone reach with a bend direction; clay limbs stretch a little when the target is too far.</summary>
+        static void Reach(Transform upper, Transform mid, Transform end, Vector3 target, Vector3 pole, float maxStretch)
+        {
+            if (upper == null || mid == null || end == null) return;
+            Vector3 a = upper.position; float len = Len(upper, mid, end), d = Vector3.Distance(a, target);
+            if (d > len * 0.97f)
+            {
+                float st = Mathf.Min(maxStretch, d / (len * 0.97f));
+                upper.localScale = new Vector3(1, st, 1);
+                end.localScale = new Vector3(1, 1f / st, 1);
+            }
+            float l1 = Vector3.Distance(a, mid.position), l2 = Vector3.Distance(mid.position, end.position);
+            Vector3 dir = target - a; float dist = Mathf.Clamp(dir.magnitude, 0.03f, l1 + l2 - 0.002f);
+            if (dir.sqrMagnitude < 1e-8f) return; dir.Normalize();
+            float cosA = Mathf.Clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1f, 1f), sinA = Mathf.Sqrt(1 - cosA * cosA);
+            Vector3 p = pole - dir * Vector3.Dot(pole, dir); if (p.sqrMagnitude < 1e-6f) p = Vector3.Cross(dir, Vector3.forward); p.Normalize();
+            Vector3 elbow = a + dir * (l1 * cosA) + p * (l1 * sinA);
+            Aim(upper, mid.position, elbow);
+            Aim(mid, end.position, a + dir * dist);
+        }
+        static void Aim(Transform bone, Vector3 childPos, Vector3 target)
+        {
+            Vector3 cur = childPos - bone.position, want = target - bone.position;
+            if (cur.sqrMagnitude < 1e-8f || want.sqrMagnitude < 1e-8f) return;
+            bone.rotation = Quaternion.FromToRotation(cur, want) * bone.rotation;
+        }
+        static void Seg(Transform t, Vector3 a, Vector3 b, float w)
+        {
+            if (t == null) return; Vector3 d = b - a; float l = d.magnitude; if (l < 1e-4f) { t.localScale = Vector3.zero; return; }
+            t.position = (a + b) * 0.5f; t.rotation = Quaternion.FromToRotation(Vector3.up, d / l); t.localScale = new Vector3(w, l * 0.5f, w);
+        }
+        void Cursor(LineRenderer lr, ClimbSim.Hand h, Vector3 at, Color col, ClimbSim m)
+        {
+            if (lr == null) return;
+            bool show = !m.done && ((m.s == ClimbSim.S.Climb && h.g == null) || (m.s == ClimbSim.S.Ground && h.tgt != null));
+            lr.enabled = show; if (!show) return;
+            bool ok = h.tgt != null; Color c = ok ? new Color(0.45f, 1f, 0.4f) : h.cd > 0 ? new Color(1f, 0.45f, 0.3f) : col;
+            lr.startColor = lr.endColor = c; lr.widthMultiplier = ok ? 0.05f : 0.032f;
+            float r = (ok ? 13f : 10f) * S * 1.3f; int nn = lr.positionCount;
+            Vector3 fwd = cam != null ? cam.forward : Vector3.forward, right = cam != null ? cam.right : Vector3.right, up = cam != null ? cam.up : Vector3.up;
+            Vector3 centre = at - fwd * 0.25f;
+            for (int i = 0; i < nn; i++) { float an = i * Mathf.PI * 2 / (nn - 1); lr.SetPosition(i, centre + (right * Mathf.Cos(an) + up * Mathf.Sin(an)) * r); }
+        }
+
+        // ------------------------------------------------------------------ HUD
+        void OnGUI()
+        {
+            var m = Sim;
+            if (big == null)
+            {
+                big = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }; big.normal.textColor = Color.white;
+                small = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold }; small.normal.textColor = Color.white;
+                popStyle = new GUIStyle(big) { fontSize = 20 };
+                white = Texture2D.whiteTexture;
+            }
+            float Wd = Screen.width, Hh = Screen.height;
+            var heart = new GUIStyle(big) { alignment = TextAnchor.MiddleLeft, fontSize = 30 }; heart.normal.textColor = new Color(0.9f, 0.25f, 0.22f);
+            Shadow(new Rect(18, 12, 400, 40), new string('♥', Mathf.Max(0, m.hearts)) + new string('♡', Mathf.Max(0, 5 - m.hearts)), heart);
+            Shadow(new Rect(20, 50, 600, 28), m.section + "  " + Mathf.FloorToInt(m.t / 60) + ":" + Mathf.FloorToInt(m.t % 60).ToString("00"), small);
+            if (m.s == ClimbSim.S.Climb)
+            {
+                Meter(20, 104, 170, m.HL.grip / 100f, "왼손 악력 Z", new Color(0.29f, 0.64f, 1f), m.HL.grip < 25);
+                Meter(210, 104, 170, m.HR.grip / 100f, "오른손 악력 X", new Color(1f, 0.6f, 0.24f), m.HR.grip < 25);
+                Meter(20, 150, 170, (ClimbSim.ARM_MAX - m.arm) / (ClimbSim.ARM_MAX - 8), m.feet.Count > 0 ? "몸 끌어올리기 ↑ (발로 밀기)" : "팔 당김 ↑", new Color(0.79f, 0.63f, 0.42f), false);
+                string st = m.lockT != null ? "다리 감음" : m.hook ? "다리 걸침" : m.feet.Count > 0 ? "발 디딤" : m.NGrab() > 0 ? "매달림" : "공중";
+                Shadow(new Rect(210, 140, 300, 26), "상태: " + st, small);
+            }
+            if (m.s == ClimbSim.S.Rappel)
+            {
+                Meter(20, 104, 260, m.rap.v / 560f, "내려가는 속도 (절반 넘으면 착지 위험)", new Color(0.56f, 0.82f, 0.42f), m.rap.v > 270);
+                Meter(20, 150, 260, m.rap.heat / 100f, "손 열 (브레이크 오래 잡으면)", new Color(1f, 0.69f, 0.44f), m.rap.heat > 80);
+                float x0 = 20, y0 = 196, w = 320;
+                Bar(new Rect(x0, y0, w, 16), new Color(0, 0, 0, .4f));
+                Bar(new Rect(x0 + w * .45f, y0, w * (ClimbSim.KICK_SLAM - .45f), 16), new Color(0.56f, 0.82f, 0.42f, .5f));
+                Bar(new Rect(x0 + w * ClimbSim.KICK_SLAM, y0, w * (1 - ClimbSim.KICK_SLAM), 16), new Color(1f, 0.35f, 0.24f, .55f));
+                Bar(new Rect(x0, y0 + 3, w * m.rap.charge, 10), m.rap.charge > ClimbSim.KICK_SLAM ? new Color(1f, 0.3f, 0.16f) : new Color(0.95f, 0.8f, 0.5f));
+                Shadow(new Rect(x0, y0 - 24, 700, 24), "벽 차기 힘 (↑ 누른 시간) · 초록=바위 넘김 · 빨강=너무 세서 쾅", small);
+            }
+            var camC = cam != null ? cam.GetComponent<Camera>() : Camera.main;
+            if (camC != null)
+            {
+                foreach (var p in m.pops)
+                {
+                    Vector3 sp = camC.WorldToScreenPoint(W(p.x, p.y, 0.9f)); if (sp.z < 0) continue;
+                    popStyle.normal.textColor = new Color(p.bad ? 1f : 0.7f, p.bad ? 0.6f : 1f, 0.6f, Mathf.Clamp01(p.t));
+                    GUI.Label(new Rect(sp.x - 200, Hh - sp.y - 16, 400, 32), p.m, popStyle);
+                }
+                string pr = "";
+                if (m.s == ClimbSim.S.Ground && !m.done)
+                {
+                    string pn = ClimbSim.PL[m.pl].n;
+                    if (m.HL.tgt != null || m.HR.tgt != null) pr = "Z·X 눌러 잡기";
+                    if (pn == "P3" && m.x >= 2035) pr = "↓ 하강";
+                    if (pn == "P2" && m.x > 1240 && pr == "") pr = "↗ 누르고 Z·X";
+                }
+                if (m.OnRopeKind() == ClimbSim.GK.Trav && (m.warn > 0 || m.gust > 0)) pr = m.gust > 0 ? "바람! C로 다리 걸기" : "바람이 온다…";
+                if (pr != "")
+                {
+                    Vector3 sp = camC.WorldToScreenPoint(W(m.B.x, m.B.y - 100, 0.9f));
+                    Bar(new Rect(sp.x - 120, Hh - sp.y - 20, 240, 40), new Color(0, 0, 0, .55f));
+                    GUI.Label(new Rect(sp.x - 120, Hh - sp.y - 20, 240, 40), pr, big);
+                }
+            }
+            if (m.msgT > 0 || m.done)
+            {
+                Bar(new Rect(Wd * 0.14f, Hh * 0.13f, Wd * 0.72f, 50), new Color(0.12f, 0.08f, 0.05f, .8f));
+                GUI.Label(new Rect(Wd * 0.14f, Hh * 0.13f, Wd * 0.72f, 50), m.msg, big);
+            }
+            if (m.done) Shadow(new Rect(0, Hh * 0.13f + 56, Wd, 30), "기록 " + Mathf.FloorToInt(m.t / 60) + ":" + Mathf.FloorToInt(m.t % 60).ToString("00") + " · 남은 하트 " + m.hearts + " · R 다시", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
+            Shadow(new Rect(20, Hh - 36, Wd - 40, 30), "Z 왼손 · X 오른손 (누르는 동안만 잡음)   방향키: 뗀 손 움직이기 / 양손일 때 ↑당기기 ↓펴기 ←→흔들기   C 점프·다리 감기·브레이크   R 처음부터", small);
+        }
+        void Bar(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = o; }
+        void Shadow(Rect r, string s, GUIStyle st)
+        {
+            var c = st.normal.textColor; st.normal.textColor = new Color(0, 0, 0, .7f);
+            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), s, st); st.normal.textColor = c; GUI.Label(r, s, st);
+        }
+        void Meter(float x, float y, float w, float v, string label, Color col, bool warn)
+        {
+            Shadow(new Rect(x, y - 24, 500, 24), label, small);
+            Bar(new Rect(x, y, w, 14), new Color(0, 0, 0, .4f));
+            Bar(new Rect(x, y, w * Mathf.Clamp01(v), 14), warn ? new Color(1f, 0.42f, 0.29f) : col);
+        }
+    }
+}

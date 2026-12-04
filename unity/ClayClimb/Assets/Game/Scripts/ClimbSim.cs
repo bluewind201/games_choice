@@ -1,0 +1,546 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ClayClimb
+{
+    public struct ClimbKeys { public bool u, d, l, r, z, x, c; }
+
+    /// <summary>
+    /// The climbing rules tested in the browser grey box (prototypes/web/climb-greybox.html, v3),
+    /// moved over one to one. It keeps the prototype's own units (side view, pixels, y pointing down)
+    /// so every tuned number stays as tested; ClimbCourse turns them into metres for the 3D scene.
+    /// Sections: rock wall, wind-blown rope, big swing, rappel, rope traverse, overhang wall.
+    /// </summary>
+    public class ClimbSim
+    {
+        public const float GRAV = 1500, ARM_MIN = 28, ARM_MAX = 74, REACH = 88, HAND_V = 150, HAND_V_AIR = 230, KICK_SLAM = .79f;
+
+        public class Plat { public string n; public float y, a, b; }
+        public class Face { public float x, y1, y2; public bool solidLeft; }
+        public class Wall { public float x1, x2, y1, y2; public bool hasOver; public float over0, over1; }
+        public enum HT { Jug, Crimp, Sloper, Rest, Crumble, Top, Foot }
+        public class Hold { public float x, y; public HT t; public float tm; public bool broken; }
+        public enum GK { Hold, Rope, Trav, Edge }
+        public class Grab { public GK kind; public Hold h; public int ri; public float r; public Plat pl; public float x, y, q, d; }
+        public class Rope { public float ax, ay, L, Lc, th, om; public bool wind; public float face; public float parkX, parkY; public bool parked; }
+        public class Rock { public float y, h, p; public bool hit; }
+        public class Hand
+        {
+            public bool left; public Grab g, tgt; public float x, y, ox, oy = -60, grip = 100, cd, win;
+            public bool hasW; public float wx, wy;
+        }
+        public class Rappel { public float y, v, out_, vout, charge, heat, burn, stun, kick; }
+        public class LockT { public int ri; public float r, r0; }
+        public struct Pop { public float x, y, t; public string m; public bool bad; }
+        public enum S { Ground, Climb, Rappel }
+
+        public static readonly Plat[] PL =
+        {
+            new Plat{n="P0",y=1300,a=20,b=760}, new Plat{n="P1",y=700,a=420,b=990}, new Plat{n="P2",y=300,a=1015,b=1295},
+            new Plat{n="P3",y=330,a=1820,b=2075}, new Plat{n="P4",y=1150,a=2085,b=2228}, new Plat{n="P5",y=1150,a=2745,b=3050},
+            new Plat{n="P6",y=650,a=2830,b=3280},
+        };
+        public static readonly float[][] BLOCKS =
+        {
+            new float[]{400,700,1010,1400}, new float[]{1010,300,1300,1400}, new float[]{1820,330,2080,1400},
+            new float[]{2080,1150,2230,1400}, new float[]{2740,1150,3300,1400}, new float[]{2820,650,3300,1150},
+        };
+        public static readonly Face[] FACES =
+        {
+            new Face{x=1300,y1=300,y2=1450,solidLeft=true}, new Face{x=1820,y1=330,y2=1450}, new Face{x=1010,y1=300,y2=700},
+        };
+        public static readonly Wall[] WALLS =
+        {
+            new Wall{x1=410,x2=760,y1=700,y2=1290}, new Wall{x1=2820,x2=3060,y1=650,y2=1140,hasOver=true,over0=770,over1=935},
+        };
+        public const float RAP_X = 2080, RAP_Y1 = 330, RAP_Y2 = 1150, TR_X1 = 2240, TR_X2 = 2740, TR_Y = 1040;
+
+        public readonly List<Hold> HOLDS = new List<Hold>();
+        public readonly Rope[] ROPES =
+        {
+            new Rope{ax=962,ay=290,L=415,Lc=250,wind=true,face=1004},
+            new Rope{ax=1500,ay=40,L=340,Lc=220,parkX=1288,parkY=250,parked=true},
+        };
+        public readonly Rock[] ROCKS = { new Rock{y=590,h=22,p=40}, new Rock{y=800,h=26,p=70}, new Rock{y=1005,h=24,p=55} };
+
+        static float Q(Grab g) => g.kind == GK.Rope ? 1.15f : g.kind != GK.Hold ? 1f : QH(g.h.t);
+        static float QH(HT t) { switch (t) { case HT.Crimp: return 1.9f; case HT.Sloper: return 1.3f; case HT.Rest: return .3f; case HT.Top: return .8f; default: return 1f; } }
+        static float GR(Grab g) { if (g.kind != GK.Hold) return 13; switch (g.h.t) { case HT.Crimp: return 8; case HT.Jug: case HT.Crumble: return 11; default: return 13; } }
+
+        // ---------- state ----------
+        public S s; public int pl; public float x; public Vector2 B, v; public int face = 1; public float walk, arm;
+        public Hand HL, HR; public readonly List<Vector2> feet = new List<Vector2>();
+        public LockT lockT; public bool hook, grounded; public float? fallY; public Rappel rap;
+        public int hearts; public float t; public string msg = ""; public float msgT; public bool done; public string section;
+        public int cpPl; public float cpX; public readonly List<Pop> pops = new List<Pop>();
+        public float gustT, gust, warn; public int gustDir = 1;
+        // counters for tests and the HUD
+        public int hurts, restarts, grabs, misses;
+
+        long seed = 7;
+        double Rnd() { seed = seed * 16807 % 2147483647; return seed / 2147483647.0; }
+
+        ClimbKeys held, prev; readonly List<char> edges = new List<char>();
+
+        public ClimbSim()
+        {
+            // wall A (staggered grid, mixed hold types)
+            int row = 0;
+            for (int y = 1192; y > 740; y -= 56, row++)
+                for (int hx = 448 + (row % 2) * 36; hx < 740; hx += 74)
+                {
+                    double r = Rnd(); HT t = r < .24 ? HT.Crimp : r < .33 ? HT.Sloper : r < .39 ? HT.Crumble : HT.Jug;
+                    if (y < 1020 && y > 960 && hx > 500 && hx < 680) t = HT.Rest;
+                    if (y > 1150) t = HT.Jug;
+                    double ox = (Rnd() - .5) * 14, oy = (Rnd() - .5) * 12;
+                    H((float)(hx + ox), (float)(y + oy), t);
+                }
+            H(492, 708, HT.Top); H(588, 708, HT.Top); H(684, 708, HT.Top);
+            for (int y = 1270; y > 740; y -= 34)
+                for (double hx = 430; hx < 750; hx += 58 + ((y / 34.0) % 3) * 7)
+                    if (Rnd() < .8) { double ox = Rnd() * 20, oy = Rnd() * 10; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
+            // wall B: crimpy, rest, overhang with no feet, needs swing + jump
+            H(2865, 1108, HT.Jug); H(2940, 1100, HT.Jug); H(3015, 1106, HT.Jug);
+            H(2900, 1052, HT.Crimp); H(2975, 1048, HT.Jug); H(3040, 1055, HT.Sloper);
+            H(2865, 996, HT.Rest); H(2945, 992, HT.Rest); H(3020, 1000, HT.Crimp);
+            H(2905, 942, HT.Crimp); H(2985, 938, HT.Jug);
+            H(2880, 888, HT.Jug); H(2990, 884, HT.Crimp);
+            H(2905, 765, HT.Jug); H(2955, 768, HT.Jug); H(3010, 770, HT.Sloper);
+            H(2955, 738, HT.Jug); H(2870, 712, HT.Crimp); H(2950, 700, HT.Crumble); H(3030, 710, HT.Crimp);
+            H(2910, 662, HT.Top); H(3000, 662, HT.Top);
+            for (int y = 1130; y > 960; y -= 34) for (int hx = 2840; hx < 3050; hx += 62) if (Rnd() < .6) { double ox = Rnd() * 18, oy = Rnd() * 10; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
+            for (int y = 745; y > 670; y -= 34) for (int hx = 2840; hx < 3050; hx += 62) if (Rnd() < .6) { double ox = Rnd() * 18, oy = Rnd() * 10; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
+            Reset();
+            Say("↑ 누른 채 Z(왼손)·X(오른손)로 벽을 잡아요", 3);
+        }
+        void H(float hx, float hy, HT t) => HOLDS.Add(new Hold { x = hx, y = hy, t = t });
+
+        public Vector2 RTip(Rope R) => R.parked ? new Vector2(R.parkX, R.parkY) : new Vector2(R.ax + Mathf.Sin(R.th) * R.L, R.ay + Mathf.Cos(R.th) * R.L);
+        public Vector2 RopePt(int ri, float r)
+        {
+            var R = ROPES[ri]; var tp = RTip(R); var a = new Vector2(R.ax, R.ay); float l = (tp - a).magnitude; if (l == 0) l = 1;
+            return a + (tp - a) / l * r;
+        }
+        public float WindF() => 420 * Mathf.Sin(t * 1.1f) + 150 * Mathf.Sin(t * 2.9f + 1);
+        public static float RopeY(float px) => TR_Y + 34 * Mathf.Sin(Mathf.PI * Mathf.Min(1, Mathf.Max(0, (px - TR_X1) / (TR_X2 - TR_X1))));
+
+        bool Held(char k) { switch (k) { case 'u': return held.u; case 'd': return held.d; case 'l': return held.l; case 'r': return held.r; case 'z': return held.z; case 'x': return held.x; default: return held.c; } }
+        Hand Hd(bool left) => left ? HL : HR;
+        bool HeldHand(Hand h) => h.left ? held.z : held.x;
+
+        void ResetRopes() { ROPES[0].th = 0; ROPES[0].om = 0; ROPES[1].parked = true; ROPES[1].th = 0; ROPES[1].om = 0; }
+        public void Reset()
+        {
+            seed = 7; foreach (var h in HOLDS) { h.broken = false; h.tm = 0; }
+            hearts = 5; t = 0; msg = ""; msgT = 0; done = false; section = "출발"; cpPl = 0; cpX = 120; pops.Clear();
+            gustT = 3; gust = 0; warn = 0; ResetRopes();
+            s = S.Ground; pl = 0; x = 120; B = new Vector2(120, 1256); v = Vector2.zero; face = 1; walk = 0; arm = ARM_MAX;
+            HL = new Hand { left = true }; HR = new Hand { left = false };
+            feet.Clear(); lockT = null; hook = false; fallY = null; grounded = true; rap = null;
+            foreach (var r in ROCKS) r.hit = false;
+        }
+        public void Say(string m, float tt = 1.6f) { msg = m; msgT = tt; }
+        void PopUp(float px, float py, string m, bool bad = false) => pops.Add(new Pop { x = px, y = py, m = m, bad = bad, t = 1 });
+        bool Hurt(string m)
+        {
+            hearts--; hurts++; Say(m + " ♥-1", 1.8f);
+            if (hearts <= 0) { restarts++; Reset(); Say("기운이 다 빠졌어요. 처음부터!", 2.6f); return true; }
+            return false;
+        }
+        void Respawn()
+        {
+            var p = PL[cpPl]; s = S.Ground; pl = cpPl; x = cpX; B = new Vector2(x, p.y - 44); v = Vector2.zero;
+            foreach (var h in new[] { HL, HR }) { h.g = null; h.grip = 100; h.cd = 0; }
+            lockT = null; hook = false; fallY = null; rap = null; arm = ARM_MAX;
+            foreach (var h in HOLDS) { h.broken = false; h.tm = 0; }
+            ResetRopes();
+        }
+        /// <summary>Test helper: start from a checkpoint platform.</summary>
+        public void Warp(int i, float px) { Reset(); cpPl = i; cpX = px; Respawn(); Arrive(i); }
+
+        struct AimT { public float x, y; public bool none; }
+        AimT Aim()
+        {
+            float dx = (held.r ? 1 : 0) - (held.l ? 1 : 0), dy = (held.d ? 1 : 0) - (held.u ? 1 : 0);
+            if (dx == 0 && dy == 0) return new AimT { x = 0, y = -1, none = true };
+            float m = Mathf.Sqrt(dx * dx + dy * dy); return new AimT { x = dx / m, y = dy / m };
+        }
+        public Vector2 Shoulder(bool left) => new Vector2(B.x + (left ? -8 : 8), B.y - 20);
+        public int NGrab() => (HL.g != null ? 1 : 0) + (HR.g != null ? 1 : 0);
+
+        // ---------- grabbables ----------
+        static Vector2 ClosestOnSeg(float px, float py, float x1, float y1, float x2, float y2)
+        {
+            float dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy; float tt = l != 0 ? ((px - x1) * dx + (py - y1) * dy) / l : 0;
+            tt = Mathf.Clamp01(tt); return new Vector2(x1 + dx * tt, y1 + dy * tt);
+        }
+        static float Hyp(float a, float b) => Mathf.Sqrt(a * a + b * b);
+        List<Grab> Candidates(float px, float py, float rad)
+        {
+            var o = new List<Grab>();
+            foreach (var h in HOLDS) { if (h.t == HT.Foot || h.broken) continue; float d = Hyp(h.x - px, h.y - py); if (d <= rad) o.Add(new Grab { kind = GK.Hold, h = h, x = h.x, y = h.y, d = d }); }
+            for (int ri = 0; ri < ROPES.Length; ri++)
+            {
+                var R = ROPES[ri]; var tp = RTip(R); var c = ClosestOnSeg(px, py, R.ax, R.ay, tp.x, tp.y);
+                float d = Hyp(c.x - px, c.y - py), r = Hyp(c.x - R.ax, c.y - R.ay);
+                if (d <= rad && r > (ri != 0 ? 60 : 14)) o.Add(new Grab { kind = GK.Rope, ri = ri, r = r, x = c.x, y = c.y, d = d });
+            }
+            for (float sx = TR_X1; sx < TR_X2; sx += 20)
+            {
+                var c = ClosestOnSeg(px, py, sx, RopeY(sx), sx + 20, RopeY(sx + 20)); float d = Hyp(c.x - px, c.y - py);
+                if (d <= rad) { o.Add(new Grab { kind = GK.Trav, x = c.x, y = c.y, d = d }); break; }
+            }
+            foreach (var p in PL)
+            {
+                if (p.n == "P0" || p.n == "P4" || p.n == "P5") continue;
+                var c = ClosestOnSeg(px, py, p.a - 12, p.y + 2, p.b + 12, p.y + 2); float d = Hyp(c.x - px, c.y - py);
+                if (d <= rad) o.Add(new Grab { kind = GK.Edge, pl = p, x = c.x, y = c.y, d = d });
+            }
+            foreach (var g in o) g.q = Q(g);
+            return o;
+        }
+        /// <summary>Where a free hand reaches from the ground (first grab off a platform).</summary>
+        Grab TargetFor(bool left, out Vector2 at)
+        {
+            var sh = Shoulder(left); var a = Aim(); Grab best = null; float bs = -1e9f;
+            var ap = new Vector2(sh.x + a.x * REACH * .85f, sh.y + a.y * REACH * .85f);
+            var list = Candidates(sh.x, sh.y, REACH + 4); list.AddRange(Candidates(ap.x, ap.y, 44));
+            var other = Hd(!left).g;
+            foreach (var c in list)
+            {
+                float vx = c.x - sh.x, vy = c.y - sh.y, l = Hyp(vx, vy); if (l > REACH + 4) continue; if (l == 0) l = 1;
+                float dot = (vx * a.x + vy * a.y) / l; if (dot < (a.none ? .5f : .6f)) continue;
+                if (other != null && c.kind == GK.Hold && other.kind == GK.Hold && c.h == other.h) continue;
+                if (other != null && c.kind == GK.Hold) { if (left && c.x > other.x + 40) continue; if (!left && c.x < other.x - 40) continue; }
+                float sc = dot * 4 + l / REACH * .5f; if (sc > bs) { bs = sc; best = c; }
+            }
+            at = best != null ? new Vector2(best.x, best.y) : new Vector2(sh.x + a.x * REACH, sh.y + a.y * REACH);
+            return best;
+        }
+
+        // ---------- climbing physics ----------
+        public Vector2 GPos(Grab g) => g.kind == GK.Rope ? RopePt(g.ri, g.r) : new Vector2(g.x, g.y);
+        void SetOff(bool left) { var h = Hd(left); var sh = Shoulder(left); h.ox = h.x - sh.x; h.oy = h.y - sh.y; h.wx = h.x; h.wy = h.y; h.hasW = true; }
+        void Release(bool left, string why = null, float cd = 0)
+        {
+            var h = Hd(left); if (h.g == null) return; h.g = null; h.cd = cd; h.win = 0; SetOff(left); if (why != null) PopUp(h.x, h.y - 16, why, true);
+            if (NGrab() == 0 && !grounded) { fallY = B.y; lockT = null; hook = false; }
+        }
+        public GK? OnRopeKind()
+        {
+            if (HL.g != null && (HL.g.kind == GK.Rope || HL.g.kind == GK.Trav)) return HL.g.kind;
+            if (HR.g != null && (HR.g.kind == GK.Rope || HR.g.kind == GK.Trav)) return HR.g.kind;
+            return null;
+        }
+        public bool HeldRope(int ri) => (HL.g != null && HL.g.kind == GK.Rope && HL.g.ri == ri) || (HR.g != null && HR.g.kind == GK.Rope && HR.g.ri == ri);
+        /// <summary>What the free hand would catch right now (null = a miss).</summary>
+        Grab CatchAt(bool left)
+        {
+            var h = Hd(left); var other = Hd(!left).g; Grab best = null;
+            foreach (var c in Candidates(h.x, h.y, 14))
+            {
+                if (c.d > GR(c)) continue;
+                if (other != null && c.kind == GK.Hold && other.kind == GK.Hold && c.h == other.h) continue;
+                if (best == null || c.d < best.d) best = c;
+            }
+            return best;
+        }
+        void GrabNow(bool left, Grab c)
+        {
+            var h = Hd(left); int was = NGrab(); h.g = c; h.win = 0; grabs++;
+            if (c.kind == GK.Rope && ROPES[c.ri].parked) { var R = ROPES[c.ri]; R.parked = false; R.th = Mathf.Atan2(c.x - R.ax, c.y - R.ay); R.om = 0; }
+            var sh = Shoulder(left); var p = GPos(c); arm = Mathf.Min(ARM_MAX, Mathf.Max(arm, Hyp(sh.x - p.x, sh.y - p.y)));
+            if (was == 0 && fallY != null && B.y - fallY.Value > -400) PopUp(c.x, c.y - 20, "잡았다!");
+            fallY = null;
+            if (c.kind == GK.Hold && c.h.t == HT.Crumble) PopUp(c.x, c.y - 18, "금이 갔어요!", true);
+        }
+        void Miss(bool left)
+        {
+            var h = Hd(left); h.win = 0; h.cd = .35f; misses++; PopUp(h.x, h.y - 14, "헛손질", true);
+            var o = Hd(!left); if (o.g != null) o.grip = Mathf.Max(0, o.grip - 6);
+        }
+
+        static readonly bool[] Sides = { true, false };
+
+        void UpdClimb(float dt)
+        {
+            var a = Aim();
+            foreach (bool left in Sides) { var h = Hd(left); h.cd = Mathf.Max(0, h.cd - dt); if (h.g != null && !HeldHand(h)) Release(left); }
+            foreach (char e in edges)
+            {
+                if (e == 'z' || e == 'x')
+                {
+                    var h = Hd(e == 'z');
+                    if (h.g == null) { if (h.cd > 0) PopUp(h.x, h.y - 14, "…", true); else h.win = NGrab() > 0 ? .08f : .2f; }
+                }
+                if (e == 'c')
+                {
+                    var rk = OnRopeKind();
+                    if (rk == null && NGrab() > 0)
+                    { // dyno
+                        float bend0 = Mathf.Min(1, (ARM_MAX - arm) / (ARM_MAX - ARM_MIN)); float pw = 300 + bend0 * 300;
+                        if (HL.grip > 10 || HR.grip > 10)
+                        {
+                            v.x += a.x * pw; v.y += a.y * pw;
+                            foreach (bool sd in Sides) { Hd(sd).grip -= 8; Release(sd, null, .12f); }
+                            fallY = B.y; arm = ARM_MAX; Say(bend0 > .6f ? "힘껏 점프! 방향키로 손을 홀드에 맞추고 Z·X" : "점프! 방향키로 손 맞추고 Z·X", 1);
+                        }
+                    }
+                    if (rk == GK.Rope) { var g = HL.g != null && HL.g.kind == GK.Rope ? HL.g : HR.g; var R = ROPES[g.ri]; float r = Hyp(B.x - R.ax, B.y - R.ay); lockT = new LockT { ri = g.ri, r = r, r0 = r }; }
+                    if (rk == GK.Trav) hook = true;
+                }
+            }
+            if (!held.c) { lockT = null; hook = false; }
+            bool both = NGrab() == 2, air = NGrab() == 0;
+            // free hands: steered by the arrows (no magnet). Arrows only pull/pump when both hands hold.
+            float spd0 = v.magnitude;
+            foreach (bool left in Sides)
+            {
+                var h = Hd(left);
+                if (h.g != null) { var p = GPos(h.g); h.x = p.x; h.y = p.y; continue; }
+                // the cursor stays where you put it in the world; it only follows the body when out of reach
+                var sh = Shoulder(left); if (!h.hasW) { h.wx = sh.x + h.ox; h.wy = sh.y + h.oy; h.hasW = true; }
+                if (!a.none) { float hv = air ? HAND_V_AIR : HAND_V; h.wx += a.x * hv * dt; h.wy += a.y * hv * dt; }
+                { float dx = h.wx - sh.x, dy = h.wy - sh.y, l = Hyp(dx, dy); if (l > REACH) { h.wx = sh.x + dx * REACH / l; h.wy = sh.y + dy * REACH / l; } }
+                float shk = spd0 > 180 ? Mathf.Min(9, (spd0 - 180) * .03f) : 0; // fast swinging = shaky hand
+                h.x = h.wx + Mathf.Sin(t * 41 + (left ? 0 : 2)) * shk; h.y = h.wy + Mathf.Cos(t * 37 + (left ? 1 : 3)) * shk;
+                var c = CatchAt(left); h.tgt = c;
+                if (h.win > 0) { if (!HeldHand(h)) h.win = 0; else if (c != null) GrabNow(left, c); else { h.win -= dt; if (h.win <= 0) Miss(left); } }
+            }
+            int n = NGrab();
+            // hold special rules
+            foreach (bool left in Sides)
+            {
+                var h = Hd(left); if (h.g == null || h.g.kind != GK.Hold) continue; var hd = h.g.h;
+                if (hd.t == HT.Crumble) { hd.tm += dt; if (hd.tm > 1.2f) { hd.broken = true; Release(left, "부서졌다!", .3f); continue; } }
+                if (hd.t == HT.Sloper && Mathf.Abs(B.x - hd.x) > 26 && n < 2) { Release(left, "둥근 홀드에서 미끄러짐", .4f); continue; }
+                if (hd.t == HT.Sloper && Mathf.Abs(B.x - hd.x) > 40) Release(left, "둥근 홀드에서 미끄러짐", .4f);
+            }
+            // feet
+            feet.Clear(); var hip = new Vector2(B.x, B.y + 22);
+            Wall wall = null; foreach (var w in WALLS) if (B.x > w.x1 - 20 && B.x < w.x2 + 20 && B.y > w.y1 - 40 && B.y < w.y2 + 20) { wall = w; break; }
+            if (wall != null && NGrab() > 0 && !(wall.hasOver && B.y > wall.over0 && B.y < wall.over1 + 30))
+                foreach (var h in HOLDS.Where(h => !h.broken && h.y > hip.y + 8 && Hyp(h.x - hip.x, h.y - hip.y) < 54).OrderBy(h => Mathf.Abs(h.x - hip.x)).Take(2)) feet.Add(new Vector2(h.x, h.y));
+            // arm: only two hands can pull. One hand = the body slowly sags.
+            if (NGrab() == 2)
+            {
+                float amin = feet.Count > 0 ? 8 : ARM_MIN;
+                if (held.u && lockT == null) arm = Mathf.Max(amin, arm - 120 * dt); else if (arm < amin) arm = Mathf.Min(amin, arm + 120 * dt);
+                if (held.d) arm = Mathf.Min(ARM_MAX, arm + 120 * dt);
+            }
+            else if (NGrab() == 1) arm = Mathf.Min(ARM_MAX, Mathf.Max(arm, feet.Count > 0 ? 8 : ARM_MIN) + (lockT != null ? 0 : feet.Count > 0 ? 8 : 20) * dt);
+            else arm = Mathf.Min(ARM_MAX, arm + 200 * dt);
+            // forces
+            bool planted = feet.Count > 0; float gs = 1, damp = .3f;
+            if (both)
+            {
+                if (planted) { gs = .35f; damp = 5; }
+                float pump = planted ? 160 : (OnRopeKind() == GK.Rope ? 520 : 620);
+                if (held.l) v.x -= pump * dt; if (held.r) v.x += pump * dt;
+            }
+            else if (planted) { gs = .35f; damp = 5; }
+            if (hook) damp = Mathf.Max(damp, 3);
+            if (OnRopeKind() == GK.Trav && gust > 0) v.x += gustDir * (hook ? 140 : 520) * dt;
+            if (HeldRope(0)) v.x += WindF() * (lockT != null ? .7f : 1) * dt; // wind pushes the hanging climber
+            v.y += GRAV * gs * dt; v.x *= Mathf.Max(0, 1 - damp * dt); v.y *= Mathf.Max(0, 1 - damp * .6f * dt);
+            float prevY = B.y, px0 = B.x;
+            B += v * dt;
+            // leg lock on a rope: feet hold the body at radius lock.r; ↑ with both hands = stand up
+            if (lockT != null)
+            {
+                var R = ROPES[lockT.ri]; if (both && held.u) lockT.r = Mathf.Max(lockT.r0 - 26, lockT.r - 70 * dt);
+                float dx = B.x - R.ax, dy = B.y - R.ay, l = Hyp(dx, dy);
+                if (l > lockT.r) { float nx = dx / l, ny = dy / l; B.x -= nx * (l - lockT.r); B.y -= ny * (l - lockT.r); float vr = v.x * nx + v.y * ny; if (vr > 0) { v.x -= nx * vr; v.y -= ny * vr; } }
+            }
+            // arm constraints
+            for (int it = 0; it < 3; it++)
+                foreach (bool left in Sides)
+                {
+                    var h = Hd(left); if (h.g == null) continue; var sh = Shoulder(left);
+                    if (h.g.kind == GK.Rope)
+                    {
+                        var R = ROPES[h.g.ri]; float sx = sh.x - R.ax, sy = sh.y - R.ay, l = Hyp(sx, sy), lim = h.g.r + arm;
+                        if (l > lim) { float nx = sx / l, ny = sy / l; B.x -= nx * (l - lim); B.y -= ny * (l - lim); float vr = v.x * nx + v.y * ny; if (vr > 0) { v.x -= nx * vr; v.y -= ny * vr; } }
+                        continue;
+                    }
+                    var p = GPos(h.g); float dx = sh.x - p.x, dy = sh.y - p.y, ll = Hyp(dx, dy);
+                    if (ll > arm) { float nx = dx / ll, ny = dy / ll, c = ll - arm; B.x -= nx * c; B.y -= ny * c; float vr = v.x * nx + v.y * ny; if (vr > 0) { v.x -= nx * vr; v.y -= ny * vr; } }
+                }
+            // velocity = what the constraints actually allowed (stops hidden speed building up while hanging)
+            if (NGrab() > 0 || lockT != null) { v.x = (B.x - px0) / dt; v.y = (B.y - prevY) / dt; }
+            // cliff faces (hitting one fast shakes the grip)
+            foreach (var f in FACES)
+            {
+                if (B.y - 10 > f.y1 && B.y < f.y2)
+                {
+                    float hit = 0;
+                    if (f.solidLeft && B.x < f.x + 14 && B.x > f.x - 40) { B.x = f.x + 14; if (v.x < 0) { hit = -v.x; v.x = hit > 260 ? hit * .3f : 0; } }
+                    if (!f.solidLeft && B.x > f.x - 14 && B.x < f.x + 40) { B.x = f.x - 14; if (v.x > 0) { hit = v.x; v.x = hit > 260 ? -hit * .3f : 0; } }
+                    if (hit > 260 && NGrab() > 0) { foreach (bool sd in Sides) if (Hd(sd).g != null) Hd(sd).grip -= Mathf.Min(30, hit * .05f); PopUp(B.x, B.y - 60, "쿵! 절벽에 부딪힘", true); }
+                }
+            }
+            if (NGrab() == 0 && B.x > 2046 && B.x < 2090 && B.y < 330 && B.y > 90) { B.x = 2046; v.x = Mathf.Min(0, v.x); }
+            // ground
+            grounded = false;
+            for (int i = 0; i < PL.Length; i++)
+            {
+                var p = PL[i];
+                if (B.x >= p.a - 14 && B.x <= p.b + 14 && B.y + 44 >= p.y && prevY + 44 <= p.y + 6 && v.y >= 0) { B.y = p.y - 44; v.y = 0; v.x *= .5f; grounded = true; pl = i; }
+            }
+            if (grounded && NGrab() == 0) { Land(); return; }
+            if (grounded && pl > 0 && TopOnly(HL.g) && TopOnly(HR.g)) { Mantle(pl, B.x); return; }
+            // grip stamina
+            float spd = v.magnitude, bend = Mathf.Min(1, (ARM_MAX - arm) / (ARM_MAX - ARM_MIN));
+            foreach (bool left in Sides)
+            {
+                var h = Hd(left);
+                if (h.g == null) { h.grip = Mathf.Min(100, h.grip + 14 * dt); continue; }
+                float load = (n == 2 ? .5f : 1) * (planted ? .35f : lockT != null ? .15f : hook ? .3f : 1) * (grounded ? .2f : 1) * (1 + spd / 700);
+                float rate = h.g.q * (1.2f + load * 7 + bend * (planted ? 1.5f : 4));
+                if (h.g.kind == GK.Hold && h.g.h.t == HT.Rest && n == 2 && (planted || grounded)) rate = -16;
+                if (lockT != null && !held.u) rate = Mathf.Min(rate, -4);
+                h.grip = Mathf.Min(100, h.grip - rate * dt);
+                if (h.grip <= 0) { h.grip = 0; Release(left, "손 풀림!", 1); }
+            }
+            // mantle
+            if (held.u && both && arm <= 36)
+                foreach (bool left in Sides)
+                {
+                    var g = Hd(left).g; if (g == null) continue; var p = GPos(g);
+                    if (g.kind == GK.Rope && g.ri == 0 && g.r < 45) { Mantle(2, 1030); return; }
+                    int pi = System.Array.FindIndex(PL, q => Mathf.Abs(p.y - q.y) < 24 && p.x >= q.a - 30 && p.x <= q.b + 30 && B.y > q.y - 70);
+                    if (pi >= 0 && (g.kind == GK.Edge || (g.kind == GK.Hold && g.h.t == HT.Top))) { Mantle(pi, p.x); return; }
+                }
+            // death zones
+            if (B.y > 1440 || (B.y > 1250 && B.x > 2230 && B.x < 2740)) { if (!Hurt(B.y > 1250 && B.x > 2230 ? "물에 빠졌어요" : "떨어졌어요")) Respawn(); }
+        }
+        static bool TopOnly(Grab g) => g == null || g.kind == GK.Edge || (g.kind == GK.Hold && g.h.t == HT.Top);
+
+        void UpdRopes(float dt)
+        {
+            for (int ri = 0; ri < ROPES.Length; ri++)
+            {
+                var R = ROPES[ri]; if (R.parked) continue;
+                if (s == S.Climb && HeldRope(ri)) { float th = Mathf.Atan2(B.x - R.ax, B.y - 20 - R.ay); R.om = (th - R.th) / dt; R.th = th; continue; }
+                float acc = -(GRAV / R.Lc) * Mathf.Sin(R.th) - .6f * R.om; if (R.wind) acc += WindF() / 380; R.om += acc * dt; R.th += R.om * dt;
+                if (R.face > 0) { float tx = R.ax + Mathf.Sin(R.th) * R.L; if (tx > R.face) { R.th = Mathf.Asin((R.face - R.ax) / R.L); R.om = -Mathf.Abs(R.om) * .3f; } }
+            }
+        }
+        void Mantle(int pi, float px)
+        {
+            var p = PL[pi]; s = S.Ground; pl = pi; x = Mathf.Max(p.a, Mathf.Min(p.b, px + (pi == 2 ? 30 : 0))); B = new Vector2(x, p.y - 44); v = Vector2.zero;
+            HL.g = null; HR.g = null; lockT = null; hook = false; fallY = null; arm = ARM_MAX;
+            PopUp(x, p.y - 90, "올라섰다!"); Arrive(pi);
+        }
+        void Land()
+        {
+            var p = PL[pl]; float h = fallY != null ? B.y - fallY.Value : 0; s = S.Ground; x = Mathf.Max(p.a, Mathf.Min(p.b, B.x)); B.y = p.y - 44; v = Vector2.zero; fallY = null; lockT = null; hook = false;
+            if (h > 190) { if (Hurt("쿵! 높은 데서 떨어졌어요")) return; Respawn(); return; }
+            // added for Unity: back on the swing's cliff, the rope is hooked back within reach
+            // (in the browser test it stayed out over the gap and the only way on was to fall in)
+            if (pl == 2 && !HeldRope(1)) { ROPES[1].parked = true; ROPES[1].th = 0; ROPES[1].om = 0; }
+            Arrive(pl);
+        }
+        void Arrive(int pi)
+        {
+            string n = PL[pi].n; if (pi > cpPl) { cpPl = pi; cpX = x; }
+            string a = null, b = null;
+            switch (n)
+            {
+                case "P1": a = "흔들리는 밧줄 앞"; b = "바람에 흔들려요: 밧줄이 다가올 때 잡기"; break;
+                case "P2": a = "그네 앞"; b = "끝에서 ↗ 누르고 Z·X로 그네 밧줄 잡기. 양손으로 ←→ 흔들기"; break;
+                case "P3": a = "하강 앞"; b = "오른쪽 끝에서 ↓ 하강"; break;
+                case "P4": a = "계곡 바닥"; b = "오른쪽 줄에 매달려 건너기"; break;
+                case "P5": a = "마지막 암벽 앞"; b = "중간에 발 디딜 곳 없는 오버행이 있어요"; break;
+                case "P6": a = "정상"; b = "깃발까지 걸어가요"; break;
+            }
+            if (a != null && section != a) { section = a; Say(b, 2.4f); }
+        }
+
+        // ---------- rappel ----------
+        void UpdRappel(float dt)
+        {
+            var R = rap;
+            if (R.stun > 0) R.stun -= dt;
+            bool brake = held.c && R.burn <= 0;
+            if (R.burn > 0) R.burn -= dt;
+            if (R.stun <= 0)
+            {
+                if (brake) { R.v = Mathf.Max(40, R.v - 1500 * dt); R.heat += R.v * .7f * dt; }
+                else if (R.out_ > 1) R.v = Mathf.Min(Mathf.Max(R.v, 260), R.v + 250 * dt);
+                else R.v = Mathf.Min(560, R.v + 650 * dt);
+            }
+            if (!brake) R.heat = Mathf.Max(0, R.heat - 22 * dt);
+            if (R.heat >= 100) { R.heat = 60; R.burn = 1.1f; PopUp(RAP_X + 60, R.y - 40, "앗 뜨거! 손이 미끄러져요", true); }
+            // kick: hold ↑ longer = push off harder = fly further out (and come back harder)
+            bool onWall = R.out_ <= 1;
+            if (onWall && held.u) R.charge = Mathf.Min(1, R.charge + dt);
+            if (!held.u && R.charge > 0)
+            {
+                if (onWall) { R.vout = 90 + R.charge * 430; R.kick = R.charge; PopUp(RAP_X + 50, R.y - 50, R.charge > KICK_SLAM ? "너무 세다!" : R.charge > .45f ? "힘차게!" : "톡"); }
+                R.charge = 0;
+            }
+            float prevOut = R.out_; R.vout -= 620 * dt; R.out_ = Mathf.Max(0, R.out_ + R.vout * dt); if (R.out_ == 0 && prevOut == 0) R.vout = Mathf.Max(0, R.vout);
+            if (R.out_ == 0 && prevOut > 0)
+            {
+                if (R.vout < -(90 + KICK_SLAM * 430)) { R.v = Mathf.Min(R.v, 60); R.stun = .6f; PopUp(RAP_X + 40, R.y, "쾅!", true); R.vout = 0; if (Hurt("너무 세게 차서 벽에 쾅")) return; }
+                R.vout = 0;
+            }
+            R.y += R.v * dt;
+            foreach (var r in ROCKS)
+                if (!r.hit && R.y + 30 > r.y - r.h && R.y + 30 < r.y + r.h && R.out_ < r.p + 4)
+                { r.hit = true; R.v = 0; R.stun = .5f; R.vout = Mathf.Max(R.vout, 0); R.out_ = Mathf.Max(R.out_, r.p + 6); PopUp(RAP_X + 70, r.y, "쾅!", true); if (Hurt("바위에 부딪혔어요")) return; }
+            B.x = RAP_X + R.out_ + 24; B.y = R.y;
+            if (R.y + 44 >= RAP_Y2)
+            {
+                bool fast = R.v > 270; foreach (var r in ROCKS) r.hit = false; s = S.Ground; pl = 4; x = 2110; B = new Vector2(2110, 1106); rap = null;
+                if (fast && Hurt("너무 빨리 내려와 쿵!")) return; Arrive(4);
+            }
+        }
+
+        // ---------- main update (one fixed step; call with dt <= 1/120) ----------
+        public void Step(float dt, ClimbKeys keys)
+        {
+            held = keys; edges.Clear();
+            if (keys.z && !prev.z) edges.Add('z'); if (keys.x && !prev.x) edges.Add('x'); if (keys.c && !prev.c) edges.Add('c');
+            if (keys.d && !prev.d) edges.Add('d'); if (keys.u && !prev.u) edges.Add('u');
+            prev = keys;
+            if (done) return;
+            t += dt; UpdRopes(dt); if (msgT > 0) msgT -= dt;
+            for (int i = pops.Count - 1; i >= 0; i--) { var p = pops[i]; p.t -= dt * .8f; p.y -= dt * 30; if (p.t <= 0) pops.RemoveAt(i); else pops[i] = p; }
+            // wind schedule
+            gustT -= dt; if (gust > 0) gust -= dt; else if (gustT <= 0 && !(warn > 0)) { warn = 1; gustDir = Rnd() < .5 ? -1 : 1; }
+            if (warn > 0) { warn -= dt; if (warn <= 0) { gust = 1.6f; gustT = 3 + (float)Rnd() * 2; } }
+            if (s == S.Ground)
+            {
+                var p = PL[pl]; int mx = (held.r ? 1 : 0) - (held.l ? 1 : 0); if (mx != 0) face = mx;
+                x = Mathf.Max(p.a, Mathf.Min(p.b, x + mx * 230 * dt)); walk = mx != 0 ? walk + dt : 0; B = new Vector2(x, p.y - 44); grounded = true;
+                foreach (bool left in Sides) { var h = Hd(left); h.grip = Mathf.Min(100, h.grip + 20 * dt); h.tgt = TargetFor(left, out var at); h.x = at.x; h.y = at.y; }
+                foreach (char e in edges.ToArray())
+                {
+                    if (e == 'z' || e == 'x')
+                    {
+                        bool left = e == 'z'; var tg = Hd(left).tgt;
+                        if (tg != null)
+                        {
+                            s = S.Climb; v = Vector2.zero; arm = ARM_MAX; SetOff(true); SetOff(false); GrabNow(left, tg);
+                            edges.Clear(); edges.Add(e); UpdClimb(dt);
+                            if (section == "출발" || section == "마지막 암벽 앞") Say(pl == 0 ? "양손으로 ↑ 당기고 → 한 손 떼고 방향키로 손을 홀드에 맞춰 다시 누르기" : "오버행: 양손으로 ←→ 흔들고 C 점프!", 3);
+                            return;
+                        }
+                    }
+                    if (e == 'd' && p.n == "P3" && x >= 2035 && s == S.Ground)
+                    {
+                        s = S.Rappel; rap = new Rappel { y = RAP_Y1 + 20 }; section = "밧줄 하강";
+                        Say("C 브레이크 · ↑ 누른 시간만큼 세게 벽 차기 (너무 세면 쾅!)", 2.6f);
+                    }
+                    if (e == 'c' && s == S.Ground) { s = S.Climb; v = new Vector2(0, -460); fallY = B.y; B.y -= 2; SetOff(true); SetOff(false); }
+                }
+                if (p.n == "P6" && x >= 3150 && !done && s == S.Ground) { done = true; Say("정상 도착!", 99); }
+            }
+            else if (s == S.Climb) UpdClimb(dt);
+            else if (s == S.Rappel) UpdRappel(dt);
+        }
+    }
+}
