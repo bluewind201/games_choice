@@ -48,11 +48,19 @@ namespace ClayClimb
             /// </summary>
             public int stage;
             public static readonly float[] StageHeights = { 590, 950, 1400 };
-            public static readonly int[] StageSeeds = { 1, 1, 1, 3, 3, 3, 3, 8, 12 };
-            public static WallSpec Stage(int n)
+            /// <summary>Walls the test climber finished without losing a heart (found with climbtest/stage.sh search). A wall that is
+            /// not in this list has not been proven climbable: only these are handed to players. [stage - 1][variant]</summary>
+            public static readonly int[][] StageSeedPool =
+            {
+                new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 2, 3, 4, 5 },
+                new[] { 3, 2, 5, 1, 4 }, new[] { 3, 7, 8, 5, 4 }, new[] { 3, 2, 6, 1, 5 },
+                new[] { 3, 4, 7, 9, 12 }, new[] { 8, 4, 16, 21, 5 }, new[] { 12, 3, 4, 25, 15 },
+            };
+            /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
+            public static WallSpec Stage(int n, int variant = 0)
             {
                 n = n < 1 ? 1 : n > 9 ? 9 : n; var w = Level((n - 1) / 3 + 1);
-                w.stage = n; w.height = StageHeights[(n - 1) % 3]; w.seed = StageSeeds[n - 1]; return w;
+                w.stage = n; w.height = StageHeights[(n - 1) % 3]; var pool = StageSeedPool[n - 1]; w.seed = pool[(variant % pool.Length + pool.Length) % pool.Length]; return w;
             }
         }
         /// <summary>true = the first hand-built course with all six sections; false = one generated quest.</summary>

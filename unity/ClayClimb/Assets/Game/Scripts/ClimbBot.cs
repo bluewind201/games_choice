@@ -48,6 +48,13 @@ namespace ClayClimb
         void Ground(ref ClimbKeys k)
         {
             holdL = holdR = false; cKey = false; swingPhase = 0; wallTgt = null; wallMover = -1; kickRock = null; charging = false; travEnd = false; phaseT = 0;
+            if (!m.classic && m.hurts != seenHurts)
+            {   // back on the ground after a fall: remember what led to it
+                seenHurts = m.hurts;
+                if (lastJump != null) deadEnd.Add(lastJump.Value);
+                if (usedStart != null) { startFail.TryGetValue(usedStart.Value, out int sf); startFail[usedStart.Value] = sf + 1; }
+                lastJump = null; standX = null;
+            }
             if (!m.classic)
             {   // a single generated wall: walk under its middle, reach up, and at the top walk to the flag
                 if (m.pl != 0) { k.r = true; return; }
@@ -107,6 +114,10 @@ namespace ClayClimb
         readonly System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold, bool), int> edgeFails = new System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold, bool), int>();
         ClimbSim.Hold planOther, lastFromL, lastFromR; float outT, moveT;
         bool planTop; float planCost, planHigh;
+        // what went wrong before: a start that ended in a fall, a pair of holds from which the jump did not work
+        readonly System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold), int> startFail = new System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold), int>();
+        readonly System.Collections.Generic.HashSet<(ClimbSim.Hold, ClimbSim.Hold)> deadEnd = new System.Collections.Generic.HashSet<(ClimbSim.Hold, ClimbSim.Hold)>();
+        (ClimbSim.Hold, ClimbSim.Hold)? usedStart, lastJump; int seenHurts;
         Move NextStep(ClimbSim.Hold a, ClimbSim.Hold b, bool fromGround = false)
         {
             planTop = false; planCost = 0;
@@ -122,7 +133,7 @@ namespace ClayClimb
                 int cur = open[bi]; open.RemoveAt(bi); if (!done.Add(cur)) continue;
                 var L = hs[cur / n]; var Rr = hs[cur % n]; float dc = dist[cur];
                 if (cur != s0 && (L.t == ClimbSim.HT.Top || Rr.t == ClimbSim.HT.Top)) { planTop = true; planCost = dc; return first[cur]; }
-                if (cur != s0) { float hy2 = Mathf.Min(L.y, Rr.y) + 0.3f * Mathf.Max(L.y, Rr.y); if (hy2 < highY) { highY = hy2; high = cur; } }
+                if (cur != s0 && !deadEnd.Contains((L, Rr))) { float hy2 = Mathf.Min(L.y, Rr.y) + 0.3f * Mathf.Max(L.y, Rr.y); if (hy2 < highY) { highY = hy2; high = cur; } }
                 for (int side = 0; side < 2; side++)
                 {
                     bool left = side == 0; var from = left ? L : Rr; var o = left ? Rr : L;
@@ -161,7 +172,7 @@ namespace ClayClimb
                 if (usePlan && d < bd)
                 {   // a start is only good if a route goes on from it to the top
                     var key = (a, b);
-                    if (!startOk.TryGetValue(key, out float pen)) { NextStep(a, b, true); pen = planTop ? planCost * 2f : 600f + (planHigh - m.WALLS[0].y1 * 1.3f); startOk[key] = pen; }
+                    if (!startOk.TryGetValue(key, out float pen)) { NextStep(a, b, true); pen = planTop ? planCost * 2f : 600f + (planHigh - m.WALLS[0].y1 * 1.3f); startFail.TryGetValue(key, out int sf); pen += sf * 900f; startOk[key] = pen; }
                     d += pen;
                 }
                 if (d < bd) { bd = d; best = x; startA = a; startB = b; }
@@ -187,7 +198,7 @@ namespace ClayClimb
 
         void Climb(ref ClimbKeys k, float dt)
         {
-            int n = m.NGrab(); standX = null;
+            int n = m.NGrab(); if (standX != null && startA != null && startB != null) usedStart = (startA, startB); standX = null;
             if (m.HL.g == null && holdL && m.HL.win <= 0) holdL = false;   // lost the grip: let the key go
             if (m.HR.g == null && holdR && m.HR.win <= 0) holdR = false;
             if (n != lastN) { phaseT = 0; if (n == 2 && lastN == 1 && think > 0) pause = think * (0.4f + 1.2f * Rnd()); lastN = n; }
@@ -270,7 +281,7 @@ namespace ClayClimb
                 // nothing in reach (overhang): jump for it. A careful climber first tries the moves it had given up on
                 if (careful && ban.Count > 0 && m.arm <= amin + 1.5f) { ban.Clear(); return; }
                 k.u = true;
-                if (m.arm <= amin + 1.5f || phaseT > 1.3f) { k.c = true; phaseT = 0; Log?.Invoke($"dyno t={m.t:0.0} B=({m.B.x:0},{m.B.y:0}) arm={m.arm:0} L=({m.HL.x:0},{m.HL.y:0}) R=({m.HR.x:0},{m.HR.y:0}) feet={m.feet.Count}"); }
+                if (m.arm <= amin + 1.5f || phaseT > 1.3f) { k.c = true; phaseT = 0; if (IsHold(m.HL.g) && IsHold(m.HR.g)) lastJump = (m.HL.g.h, m.HR.g.h); Log?.Invoke($"dyno t={m.t:0.0} B=({m.B.x:0},{m.B.y:0}) arm={m.arm:0} L=({m.HL.x:0},{m.HL.y:0}) R=({m.HR.x:0},{m.HR.y:0}) feet={m.feet.Count}"); }
                 return;
             }
             // one hand on: bring the free hand to its hold
