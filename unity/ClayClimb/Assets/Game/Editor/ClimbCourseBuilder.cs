@@ -252,6 +252,8 @@ namespace ClayClimb.EditorTools
                 Cap(-700, wx2 + 250, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f);
                 Cap(wx1 - 10, wx2 + 250, topY, G, ZB, 12, ZP, true, wx2 + 60);
                 CBox("WallA", wx1, topY - 4, wx2, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
+                if (sim.WALLS[0].hasOver)   // the band that leans out: a darker bulge on the face
+                    CBox("Overhang", wx1 - 4, sim.WALLS[0].over0, wx2 + 4, sim.WALLS[0].over1, G - 0.13f, G + 0.2f, mOver, world, 0.06f, 0.04f, 23);
                 if (sim.ledgePl >= 0)
                 {   // the shelf half way up: a slab of rock sticking out of the face, wide enough to stand on
                     var lp = sim.PL[sim.ledgePl];
@@ -266,6 +268,7 @@ namespace ClayClimb.EditorTools
             for (int i = 0; i < sim.HOLDS.Count; i++)
             {
                 var h = sim.HOLDS[i]; float fz = (h.x < 1500 ? G : ZP + G) - (h.x > 2800 && h.y > 770 && h.y < 935 ? 0.11f : 0.05f);
+                if (!classicScene && sim.WALLS[0].hasOver && h.y > sim.WALLS[0].over0 && h.y < sim.WALLS[0].over1) fz -= 0.08f;
                 if (sim.ledgePl >= 0 && h.t == ClimbSim.HT.Top && Mathf.Abs(h.y - sim.PL[sim.ledgePl].y) < 20) fz = ClimbCourse.LedgeFront - 0.02f;   // on the lip of the shelf
                 float r = h.t == ClimbSim.HT.Crimp ? 6 : h.t == ClimbSim.HT.Rest ? 11 : h.t == ClimbSim.HT.Sloper ? 12 : 9;
                 Material mm = h.t == ClimbSim.HT.Crimp ? mCrimp : h.t == ClimbSim.HT.Rest ? mRest : h.t == ClimbSim.HT.Sloper ? mSloper : h.t == ClimbSim.HT.Crumble ? mCrumble : h.t == ClimbSim.HT.Top ? mGrass : h.t == ClimbSim.HT.Foot ? mFoot : mJug;

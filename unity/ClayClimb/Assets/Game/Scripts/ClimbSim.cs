@@ -34,6 +34,7 @@ namespace ClayClimb
             public float footDensity = .8f;               // how many foot holds there are (fewer = more hanging on the arms)
             public int restEvery = 6;                     // a row of green rest holds every this many rows (0 = none)
             public float wind;                            // gusts across the wall (0 = calm, 1 = strong): hold on with both hands until they pass
+            public float overhang;                        // height of a band of rock that leans out (sim pixels, 0 = none): no footholds there, the arms carry the body
             public float ledge;                           // a shelf to stand on this far up the wall (share of the height, 0 = none): falls restart from it
             public static WallSpec Level(int n)
             {
@@ -56,7 +57,7 @@ namespace ClayClimb
             {
                 new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 2, 3, 4, 5 },
                 new[] { 3, 2, 5, 4, 1 }, new[] { 7, 3, 8, 5, 2 }, new[] { 7, 15, 14, 8, 4 },
-                new[] { 7, 6, 8, 9, 2 }, new[] { 4, 8, 16, 20, 3 }, new[] { 4, 22, 6, 2, 7 },
+                new[] { 7, 1, 3, 2, 5 }, new[] { 8, 13, 6, 18, 10 }, new[] { 4, 9, 5, 2, 3 },
             };
             /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
             public static WallSpec Stage(int n, int variant = 0)
@@ -64,6 +65,7 @@ namespace ClayClimb
                 n = n < 1 ? 1 : n > 9 ? 9 : n; var w = Level((n - 1) / 3 + 1);
                 w.stage = n; w.height = StageHeights[(n - 1) % 3]; var pool = StageSeedPool[n - 1]; w.seed = pool[(variant % pool.Length + pool.Length) % pool.Length];
                 w.wind = n >= 7 ? 1f : n >= 4 ? .6f : 0f;   // the wind starts on the normal rock and blows harder on the hard rock
+                if (n >= 7) w.overhang = 160;   // the hard rock leans out over the climber for a stretch
                 if ((n - 1) % 3 == 2) w.ledge = .5f;   // the high walls have a shelf half way up
                 return w;
             }
@@ -167,6 +169,8 @@ namespace ClayClimb
             BLOCKS = new[] { new float[] { wx1 - 10, topY, wx2 + 250, 1400 } };
             FACES = new Face[0]; WALLS = new[] { new Wall { x1 = wx1, x2 = wx2, y1 = topY, y2 = 1290 } };
             ROPES = new Rope[0]; ROCKS = new Rock[0];
+            float ov0 = 0, ov1 = 0;
+            if (w.overhang > 0) { ov0 = (float)System.Math.Round(topY + w.height * .24f); ov1 = ov0 + w.overhang; WALLS[0].hasOver = true; WALLS[0].over0 = ov0; WALLS[0].over1 = ov1; }
             goalPl = 1; goalX = wx2 + 140; startX = 120;
             int row = 0;
             foreach (var part in parts)
@@ -178,6 +182,7 @@ namespace ClayClimb
                         double r = Rnd(); HT t = r < w.crimp ? HT.Crimp : r < w.crimp + w.sloper ? HT.Sloper : r < w.crimp + w.sloper + w.crumble ? HT.Crumble : HT.Jug;
                         if (w.restEvery > 0 && row % w.restEvery == w.restEvery - 2 && hx > wx1 + w.width * .25f && hx < wx1 + w.width * .78f) t = HT.Rest;
                         if (y == y0) t = HT.Jug;
+                        if (ov1 > 0 && y > ov0 - 6 && y < ov1 + 6 && t != HT.Crimp) t = HT.Jug;   // on the overhang: big holds and small ones, nothing that slips or breaks
                         double ox = (Rnd() - .5) * 14, oy = (Rnd() - .5) * 12;
                         H((float)(hx + ox), (float)(y + oy), t);
                     }
@@ -186,7 +191,7 @@ namespace ClayClimb
             foreach (var part in parts)
                 for (float y = part[0] - 30; y > part[1] + 40; y -= 34)
                     for (double hx = wx1 + 20; hx < wx2 - 10; hx += 58 + ((y / 34.0) % 3) * 7)
-                        if (Rnd() < w.footDensity) { double ox = Rnd() * 20, oy = Rnd() * 10; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
+                        if (Rnd() < w.footDensity) { double ox = Rnd() * 20, oy = Rnd() * 10; if (ov1 > 0 && y > ov0 - 10 && y < ov1 + 40) continue; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
             seedStart = w.seed;
             Reset();
             Say("↑ 누른 채 Z(왼손)·X(오른손)로 벽을 잡아요", 3);

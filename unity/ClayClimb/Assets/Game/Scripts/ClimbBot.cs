@@ -104,7 +104,8 @@ namespace ClayClimb
             // hanging by the other hand, the body comes to rest straight under it. With a foothold there the arm stays bent;
             // without one it hangs long, and it cannot be pulled short again
             float ox = o.x + (left ? -8 : 8);
-            feet = !noFeetNow && FootAt(ox, o.y + 13 + 42) && FootAt(ox, o.y + 32 + 42);
+            var ww = m.WALLS[0]; bool over = !m.classic && ww.hasOver && o.y + 33 > ww.over0 && o.y + 33 < ww.over1 + 30;   // under the overhang the feet find nothing
+            feet = !noFeetNow && !over && FootAt(ox, o.y + 13 + 42) && FootAt(ox, o.y + 32 + 42);
             float arm = feet ? 13 : 39, sx = ox + (left ? -8 : 8), sy = o.y + arm;
             return Hyp(c.x - sx, c.y - sy) <= ClimbSim.REACH - 7;
         }
