@@ -117,7 +117,7 @@ namespace ClayClimb
                 if (m.s == ClimbSim.S.Ground) return m.pl == m.goalPl ? 0.9f : 0f;   // the shelf is in the climbing plane
                 // hands on the lip of the shelf: the body comes out from under it, so the way up is over the edge and not through the rock
                 int lips = (OnLedgeLip(m.HL.g) ? 1 : 0) + (OnLedgeLip(m.HR.g) ? 1 : 0);
-                return lips == 2 ? LedgeFront - 0.3f : lips == 1 ? LedgeFront - 0.1f : 0f;
+                return lips == 2 ? LedgeFront - 0.3f : lips == 1 ? LedgeFront - 0.1f : -OverOut(m, m.B.y - 20);
             }
             if (m.s == ClimbSim.S.Ground) return PlatZ(m.pl);
             if (m.B.x < 800 && m.B.y > 690) return 0f;
@@ -126,6 +126,13 @@ namespace ClayClimb
         }
         /// <summary>Depth of the front of the shelf in the middle of a wall (the body climbs at 0, the wall face is at WallGap).</summary>
         public const float LedgeFront = -0.2f;
+        /// <summary>How far the overhang of a generated wall sticks out of the face at this height: it leans out more the higher it goes, then steps back.</summary>
+        public static float OverOut(ClimbSim m, float y)
+        {
+            if (m.classic || !m.WALLS[0].hasOver) return 0f; var w = m.WALLS[0];
+            float u = (w.over1 - y) / (w.over1 - w.over0); return u < 0f || u > 1f ? 0f : 0.08f + 0.3f * u;
+        }
+        float leanNow;
         bool OnLedgeLip(ClimbSim.Grab g)
         {
             var m = Sim; if (g == null || m.classic || m.ledgePl < 0) return false; var lp = m.PL[m.ledgePl];
@@ -204,7 +211,10 @@ namespace ClayClimb
             else if (hookPose) tilt = 66f;      // legs over the rope: the body lies back under it, head toward the hands
             else if (m.s == ClimbSim.S.Climb) tilt = Mathf.Clamp(m.v.x * 0.0006f, -0.5f, 0.5f) * -Mathf.Rad2Deg * (wall ? 0.5f : 1f);
             tiltNow = snapNow ? tilt : Mathf.LerpAngle(tiltNow, tilt, 1f - Mathf.Exp(-12f * dt)); tilt = tiltNow;
-            model.rotation = Quaternion.Euler(0, 0, tilt) * Quaternion.Euler(0, yaw, 0);
+            // under the overhang the body hangs back from the rock
+            float lean = m.s == ClimbSim.S.Climb && n > 0 && OverOut(m, m.B.y - 20) > 0f ? -18f : 0f;
+            leanNow = snapNow ? lean : Mathf.Lerp(leanNow, lean, 1f - Mathf.Exp(-6f * dt));
+            model.rotation = Quaternion.Euler(leanNow, 0, 0) * Quaternion.Euler(0, 0, tilt) * Quaternion.Euler(0, yaw, 0);
             model.localScale = Vector3.one;
 
             // ---- traverse rope: the lower body sways after every hand move
@@ -218,6 +228,8 @@ namespace ClayClimb
             float reachZ = wall ? WallGap - 0.06f : 0f;
             Vector3 hwL = W(m.HL.x, m.HL.y, zNow + (OnWallKind(m.HL.g) || (m.HL.g == null && wall) ? reachZ : 0));
             Vector3 hwR = W(m.HR.x, m.HR.y, zNow + (OnWallKind(m.HR.g) || (m.HR.g == null && wall) ? reachZ : 0));
+            if (OnWallKind(m.HL.g) && OverOut(m, m.HL.y) > 0f) hwL.z = WallGap - 0.06f - OverOut(m, m.HL.y);
+            if (OnWallKind(m.HR.g) && OverOut(m, m.HR.y) > 0f) hwR.z = WallGap - 0.06f - OverOut(m, m.HR.y);
             if (OnLedgeLip(m.HL.g)) hwL.z = LedgeFront - 0.03f; if (OnLedgeLip(m.HR.g)) hwR.z = LedgeFront - 0.03f;
             if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
             WindFx(m);

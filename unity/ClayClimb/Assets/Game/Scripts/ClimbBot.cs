@@ -41,7 +41,8 @@ namespace ClayClimb
             if (pause > 0 && m.s == ClimbSim.S.Climb && m.NGrab() == 2 && Mathf.Min(m.HL.grip, m.HR.grip) > 35) { pause -= dt; phaseT = 0; k.z = holdL; k.x = holdR; k.u = !(IsTop(m.HL.g) || IsTop(m.HR.g)); return k; }   // pulls in close while looking for the next hold
             // wind on the wall: with both hands on, wait for the gust to pass before letting go of one
             if (m.WallWind && (m.warn > 0 || m.gust > 0) && m.s == ClimbSim.S.Climb && m.NGrab() == 2 && !IsTop(m.HL.g) && !IsTop(m.HR.g) && Mathf.Min(m.HL.grip, m.HR.grip) > 30) { phaseT = 0; k.z = holdL; k.x = holdR; k.u = true; return k; }
-            if (m.s == ClimbSim.S.Ground) Ground(ref k);
+            bool gNow = m.s == ClimbSim.S.Ground; if (gNow && !wasGround) groundT = 0; wasGround = gNow;
+            if (gNow) { shakeHold = null; Ground(ref k); }
             else if (m.s == ClimbSim.S.Rappel) Rap(ref k);
             else Climb(ref k, dt);
             k.z = holdL; k.x = holdR; k.c = k.c || cKey; return k;
@@ -84,6 +85,7 @@ namespace ClayClimb
             }
         }
 
+        ClimbSim.Hold shakeHold; bool shakeLeft, wasGround; int shakes;
         float? standX; int standPl; ClimbSim.Hold startA, startB; float groundT, stuckT;
 
         // ------------------------------------------------------------------ route over the whole wall
@@ -254,9 +256,10 @@ namespace ClayClimb
 
         void Wall(ref ClimbKeys k, int n)
         {
-            if (n == 0) { wallCurY = 99999; planned = false; Air(ref k); return; }
+            if (n == 0) { wallCurY = 99999; planned = false; shakeHold = null; Air(ref k); return; }
             if (n == 2)
             {
+                shakeHold = null;
                 wallTgt = null; wallMover = -1;
                 if (IsTop(m.HL.g) || IsTop(m.HR.g)) { k.u = true; return; }
                 // shake out on the green rest holds when the grip is getting low
@@ -287,11 +290,28 @@ namespace ClayClimb
                 // nothing in reach (overhang): jump for it. A careful climber first tries the moves it had given up on
                 if (careful && ban.Count > 0 && m.arm <= amin + 1.5f) { ban.Clear(); return; }
                 k.u = true;
-                if (m.arm <= amin + 1.5f || phaseT > 1.3f) { k.c = true; phaseT = 0; if (IsHold(m.HL.g) && IsHold(m.HR.g)) lastJump = (m.HL.g.h, m.HR.g.h); Log?.Invoke($"dyno t={m.t:0.0} B=({m.B.x:0},{m.B.y:0}) arm={m.arm:0} L=({m.HL.x:0},{m.HL.y:0}) R=({m.HR.x:0},{m.HR.y:0}) feet={m.feet.Count}"); }
+                // a jump takes grip: with tired hands, first shake them out one at a time
+                if (!m.classic && Mathf.Min(m.HL.grip, m.HR.grip) < 48 && IsHold(m.HL.g) && IsHold(m.HR.g) && shakes < 6)
+                {
+                    bool sl = m.HL.grip <= m.HR.grip; shakeHold = (sl ? m.HL : m.HR).g.h; shakeLeft = sl; shakes++;
+                    if (sl) holdL = false; else holdR = false; wallTgt = null; phaseT = 0; return;
+                }
+                if (m.arm <= amin + 1.5f || phaseT > 1.3f) { shakes = 0; k.c = true; phaseT = 0; if (IsHold(m.HL.g) && IsHold(m.HR.g)) lastJump = (m.HL.g.h, m.HR.g.h); Log?.Invoke($"dyno t={m.t:0.0} B=({m.B.x:0},{m.B.y:0}) arm={m.arm:0} L=({m.HL.x:0},{m.HL.y:0}) R=({m.HR.x:0},{m.HR.y:0}) feet={m.feet.Count}"); }
                 return;
             }
             // one hand on: bring the free hand to its hold
             bool freeLeft = m.HL.g == null;
+            if (shakeHold != null)
+            {   // shaking out: the free hand hangs loose until it is fresh (or the other one is giving out), then goes back to its hold
+                if (freeLeft != shakeLeft || shakeHold.broken || m.Taken(shakeHold) || Hyp(shakeHold.x - m.Shoulder(freeLeft).x, shakeHold.y - m.Shoulder(freeLeft).y) > ClimbSim.REACH + 20) shakeHold = null;
+                else
+                {
+                    var fh = freeLeft ? m.HL : m.HR; var oh = freeLeft ? m.HR : m.HL;
+                    if (fh.grip < 88 && oh.grip > 22) { k.u = true; return; }
+                    if (MoveHand(ref k, freeLeft, new Vector2(shakeHold.x, shakeHold.y), 8f)) { shakeHold = null; phaseT = 0; }
+                    return;
+                }
+            }
             bool far = wallTgt != null && Hyp(wallTgt.Value.x - m.Shoulder(freeLeft).x, wallTgt.Value.y - m.Shoulder(freeLeft).y) > ClimbSim.REACH - 2;
             if (planned && wallTgt != null && wallMover == (freeLeft ? 0 : 1))
             {   // a planned move gets a moment: the body is still swinging in under the hand that holds

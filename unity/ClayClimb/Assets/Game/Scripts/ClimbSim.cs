@@ -55,9 +55,9 @@ namespace ClayClimb
             /// not in this list has not been proven climbable: only these are handed to players. [stage - 1][variant]</summary>
             public static readonly int[][] StageSeedPool =
             {
-                new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 2, 3, 4, 5 },
-                new[] { 3, 2, 5, 4, 1 }, new[] { 7, 3, 8, 5, 2 }, new[] { 7, 8, 3, 2, 4 },
-                new[] { 7, 1, 3, 2, 5 }, new[] { 8, 13, 6, 18, 10 }, new[] { 4, 25, 3, 2, 12 },
+                new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 4, 5, 6, 7 },
+                new[] { 3, 2, 5, 6, 4 }, new[] { 9, 10, 4, 8, 5 }, new[] { 16, 2, 1, 5, 17 },
+                new[] { 7, 5, 8, 6, 10 }, new[] { 43, 15, 66, 75, 6 }, new[] { 38, 39, 24, 21, 2 },
             };
             /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
             public static WallSpec Stage(int n, int variant = 0)
@@ -175,17 +175,21 @@ namespace ClayClimb
             int row = 0;
             foreach (var part in parts)
             {
-                float y0 = part[0] - 108;
+                float y0 = part[0] - 108, lastY = y0;
                 for (float y = y0; y > part[1] + 40; y -= w.rowGap, row++)
                     for (float hx = wx1 + 38 + (row % 2) * w.colGap * .5f; hx < wx2 - 20; hx += w.colGap)
                     {
                         double r = Rnd(); HT t = r < w.crimp ? HT.Crimp : r < w.crimp + w.sloper ? HT.Sloper : r < w.crimp + w.sloper + w.crumble ? HT.Crumble : HT.Jug;
                         if (w.restEvery > 0 && row % w.restEvery == w.restEvery - 2 && hx > wx1 + w.width * .25f && hx < wx1 + w.width * .78f) t = HT.Rest;
                         if (y == y0) t = HT.Jug;
+                        lastY = y;
                         if (ov1 > 0 && y > ov0 - 6 && y < ov1 + 6 && t != HT.Crimp) t = HT.Jug;   // on the overhang: big holds and small ones, nothing that slips or breaks
                         double ox = (Rnd() - .5) * 14, oy = (Rnd() - .5) * 12;
                         H((float)(hx + ox), (float)(y + oy), t);
                     }
+                // the edge must be in reach of the last row without a jump: where the rows end too low, one more row of good holds closes the gap
+                if (w.stage > 0 && lastY - (part[1] + 8) > 62)
+                    for (float hx = wx1 + 38 + (row % 2) * w.colGap * .5f; hx < wx2 - 20; hx += w.colGap) { double ox = (Rnd() - .5) * 14; H((float)(hx + ox), part[1] + 8 + 52, Rnd() < w.crimp ? HT.Crimp : HT.Jug); }
                 for (float hx = wx1 + 82; hx < wx2 - 40; hx += 96) H(hx, part[1] + 8, HT.Top);
             }
             foreach (var part in parts)
@@ -396,11 +400,12 @@ namespace ClayClimb
                     var rk = OnRopeKind();
                     if (rk == null && NGrab() > 0)
                     { // dyno
-                        float bend0 = Mathf.Min(1, (ARM_MAX - arm) / (ARM_MAX - ARM_MIN)); float pw = 300 + bend0 * 300;
-                        if (HL.grip > 10 || HR.grip > 10)
+                        float bend0 = Mathf.Min(1, (ARM_MAX - arm) / (ARM_MAX - ARM_MIN)); float pw = 270 + bend0 * 250;   // a jump is a last resort: a short hop that costs a lot of grip
+                        if (HL.grip <= 25 && HR.grip <= 25) Say("손 힘이 모자라 점프할 수 없어요", 1.2f);
+                        else
                         {
                             v.x += a.x * pw; v.y += a.y * pw;
-                            foreach (bool sd in Sides) { Hd(sd).grip -= 8; Release(sd, null, .12f); }
+                            foreach (bool sd in Sides) { Hd(sd).grip = Mathf.Max(0, Hd(sd).grip - 22); Release(sd, null, .12f); }
                             fallY = B.y; arm = ARM_MAX; Say(bend0 > .6f ? "힘껏 점프! 방향키로 손을 홀드에 맞추고 Z·X" : "점프! 방향키로 손 맞추고 Z·X", 1);
                         }
                     }
