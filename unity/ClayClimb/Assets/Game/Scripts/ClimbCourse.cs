@@ -112,7 +112,7 @@ namespace ClayClimb
         float WantZ()
         {
             var m = Sim;
-            if (!m.classic) return m.s == ClimbSim.S.Ground && m.pl > 0 ? 0.9f : 0f;
+            if (!m.classic) return m.s == ClimbSim.S.Ground && m.pl == m.goalPl ? 0.9f : 0f;   // the shelf is in the climbing plane
             if (m.s == ClimbSim.S.Ground) return PlatZ(m.pl);
             if (m.B.x < 800 && m.B.y > 690) return 0f;
             if (m.B.x > 2800 && m.B.y < 640) return 1.8f;

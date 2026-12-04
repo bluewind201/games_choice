@@ -57,13 +57,15 @@ namespace ClayClimb
             }
             if (!m.classic)
             {   // a single generated wall: walk under its middle, reach up, and at the top walk to the flag
-                if (m.pl != 0) { k.r = true; return; }
+                if (m.pl == m.goalPl) { k.r = true; return; }
+                if (m.pl != standPl) { standPl = m.pl; standX = null; }   // a new floor (the shelf): look for a start from here
                 if (standX == null) standX = StartSpot(laneX ?? (m.WALLS[0].x1 + m.WALLS[0].x2) * 0.5f - 24);
                 float cx = standX.Value;
                 if (m.x < cx - 3) k.r = true; else if (m.x > cx + 3) k.l = true; else
                 {   // reach up: each hand takes its own hold (after a moment of no luck, whichever hold a hand finds)
                     k.u = true; groundT += 1f / 120f;
-                    if (IsHold(m.HL.tgt) && (m.HL.tgt.h == startA || groundT > 1.2f)) holdL = true;
+                    if (m.pl != 0 && groundT < 0.15f) { }   // just climbed onto the shelf: hands open first: a grab is a fresh press
+                    else if (IsHold(m.HL.tgt) && (m.HL.tgt.h == startA || groundT > 1.2f)) holdL = true;
                     else if (IsHold(m.HR.tgt) && m.HR.tgt.h == startB) holdR = true;
                 }
                 return;
@@ -80,7 +82,7 @@ namespace ClayClimb
             }
         }
 
-        float? standX; ClimbSim.Hold startA, startB; float groundT, stuckT;
+        float? standX; int standPl; ClimbSim.Hold startA, startB; float groundT, stuckT;
 
         // ------------------------------------------------------------------ route over the whole wall
         /// <summary>Plan a route of hand moves from the two holds in hand to the top before each move (off = only look at the holds in reach).</summary>
@@ -121,6 +123,7 @@ namespace ClayClimb
         Move NextStep(ClimbSim.Hold a, ClimbSim.Hold b, bool fromGround = false)
         {
             planTop = false; planCost = 0;
+            float goalBelow = Mathf.Max(a.y, b.y) + 1;   // the edge to reach is the next one up (past the shelf, its edge is no longer a goal)
             var hs = new System.Collections.Generic.List<ClimbSim.Hold>();
             foreach (var hd in m.HOLDS) if (hd == a || hd == b || !(hd.t == ClimbSim.HT.Foot || hd.broken || hd.t == ClimbSim.HT.Crumble || m.Taken(hd) || Banned(hd))) hs.Add(hd);
             int n = hs.Count, ia = hs.IndexOf(a), ib = hs.IndexOf(b); if (ia < 0 || ib < 0) return null;
@@ -132,7 +135,7 @@ namespace ClayClimb
                 int bi = 0; for (int i = 1; i < open.Count; i++) if (dist[open[i]] < dist[open[bi]]) bi = i;
                 int cur = open[bi]; open.RemoveAt(bi); if (!done.Add(cur)) continue;
                 var L = hs[cur / n]; var Rr = hs[cur % n]; float dc = dist[cur];
-                if (cur != s0 && (L.t == ClimbSim.HT.Top || Rr.t == ClimbSim.HT.Top)) { planTop = true; planCost = dc; return first[cur]; }
+                if (cur != s0 && ((L.t == ClimbSim.HT.Top && L.y < goalBelow) || (Rr.t == ClimbSim.HT.Top && Rr.y < goalBelow))) { planTop = true; planCost = dc; return first[cur]; }
                 if (cur != s0 && !deadEnd.Contains((L, Rr))) { float hy2 = Mathf.Min(L.y, Rr.y) + 0.3f * Mathf.Max(L.y, Rr.y); if (hy2 < highY) { highY = hy2; high = cur; } }
                 for (int side = 0; side < 2; side++)
                 {
@@ -157,7 +160,7 @@ namespace ClayClimb
         float StartSpot(float want)
         {
             var startOk = new System.Collections.Generic.Dictionary<(ClimbSim.Hold, ClimbSim.Hold), float>();
-            var w = m.WALLS[0]; float best = want, bd = 1e9f, sy = m.PL[0].y - 64; startA = startB = null; groundT = 0;
+            var w = m.WALLS[0]; float best = want, bd = 1e9f, sy = m.PL[m.pl].y - 64; startA = startB = null; groundT = 0;
             for (float x = w.x1 + 14; x <= w.x2 - 14; x += 3)
             {
                 ClimbSim.Hold a = null, b = null;
@@ -307,7 +310,7 @@ namespace ClayClimb
             if (wallTgt == null)
             {   // nothing for the free hand. At the foot of the wall: step back down and start somewhere else
                 stuckT += 1f / 120f;
-                if (stuckT > 1f && m.B.y > m.PL[0].y - 70) { var hg = (freeLeft ? m.HR : m.HL).g; if (hg != null && hg.kind == ClimbSim.GK.Hold) ban[hg.h] = m.t + 20f; holdL = holdR = false; stuckT = 0; }
+                if (stuckT > 1f && m.grounded) { var hg = (freeLeft ? m.HR : m.HL).g; if (hg != null && hg.kind == ClimbSim.GK.Hold) ban[hg.h] = m.t + 20f; holdL = holdR = false; stuckT = 0; }
                 return;
             }
             stuckT = 0;

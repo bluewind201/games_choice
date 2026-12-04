@@ -252,6 +252,12 @@ namespace ClayClimb.EditorTools
                 Cap(-700, wx2 + 250, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f);
                 Cap(wx1 - 10, wx2 + 250, topY, G, ZB, 12, ZP, true, wx2 + 60);
                 CBox("WallA", wx1, topY - 4, wx2, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
+                if (sim.ledgePl >= 0)
+                {   // the shelf half way up: a slab of rock sticking out of the face, wide enough to stand on
+                    var lp = sim.PL[sim.ledgePl];
+                    CBox("Ledge", lp.a - 14, lp.y, lp.b + 14, lp.y + 24, -0.2f, G + 0.1f, mCliff2, world, 0.09f, 0.03f, 71);
+                    CBox("LedgeMoss", lp.a - 8, lp.y - 3, lp.b + 8, lp.y + 3, -0.14f, G + 0.05f, mGrass, world, 0.03f, 0.02f, 72);
+                }
                 CBox("FlagPole", gx + 46, topY - 110, gx + 53, topY, ZP + 0.3f, ZP + 0.38f, mWood, world, 0.03f, 0f, 61);
                 ClayKit.Obj("Flag", ClayKit.RoundedBox(new Vector3(0.6f, 0.36f, 0.04f), 0.015f, 2, 0.02f, 62), mFlag, CW(gx + 80, topY - 84, ZP + 0.34f), Vector3.one, Quaternion.Euler(0, 0, -4), world);
             }
@@ -430,9 +436,11 @@ namespace ClayClimb.EditorTools
             int level; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_LEVEL"), out level);
             // CLIMB_RACE=1 records the race on that level's wall
             bool race = System.Environment.GetEnvironmentVariable("CLIMB_RACE") == "1"; if (race && level == 0) level = 1;
-            EditorSceneManager.OpenScene(race ? RaceScene(level) : level > 0 ? WallScene(level) : ClimbScene);
+            // CLIMB_STAGE=1..9 records that wall stage
+            int stage; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_STAGE"), out stage);
+            EditorSceneManager.OpenScene(stage > 0 ? StageScene(stage) : race ? RaceScene(level) : level > 0 ? WallScene(level) : ClimbScene);
             ClimbCourse cc = null; foreach (var c in Object.FindObjectsByType<ClimbCourse>(FindObjectsSortMode.None)) if (c.rivalOf == null) cc = c;
-            var m = cc.sim = level > 0 ? new ClimbSim(ClimbSim.WallSpec.Level(level)) : new ClimbSim();
+            var m = cc.sim = stage > 0 ? new ClimbSim(ClimbSim.WallSpec.Stage(stage)) : level > 0 ? new ClimbSim(ClimbSim.WallSpec.Level(level)) : new ClimbSim();
             var rv = race ? cc.rival : null; ClimbSim rm = null;
             if (rv != null) { rv.sim = null; rm = rv.Sim; }
             // CLIMB_FROM=1..5 records from that section only (quick looks while tuning)

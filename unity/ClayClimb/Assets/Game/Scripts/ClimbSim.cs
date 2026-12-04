@@ -33,6 +33,7 @@ namespace ClayClimb
             public float crimp = .24f, sloper = .09f, crumble = .06f;   // share of small, slippery and breaking holds
             public float footDensity = .8f;               // how many foot holds there are (fewer = more hanging on the arms)
             public int restEvery = 6;                     // a row of green rest holds every this many rows (0 = none)
+            public float ledge;                           // a shelf to stand on this far up the wall (share of the height, 0 = none): falls restart from it
             public static WallSpec Level(int n)
             {
                 switch (n)
@@ -53,19 +54,23 @@ namespace ClayClimb
             public static readonly int[][] StageSeedPool =
             {
                 new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 2, 3, 4, 5 },
-                new[] { 3, 2, 5, 1, 4 }, new[] { 3, 7, 8, 5, 4 }, new[] { 3, 2, 6, 1, 5 },
-                new[] { 3, 4, 7, 9, 12 }, new[] { 8, 4, 16, 21, 5 }, new[] { 12, 3, 4, 25, 15 },
+                new[] { 3, 2, 5, 1, 4 }, new[] { 3, 7, 8, 5, 4 }, new[] { 6, 7, 8, 9, 2 },
+                new[] { 3, 4, 7, 9, 12 }, new[] { 8, 4, 16, 21, 5 }, new[] { 4, 9, 10, 17, 19 },
             };
             /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
             public static WallSpec Stage(int n, int variant = 0)
             {
                 n = n < 1 ? 1 : n > 9 ? 9 : n; var w = Level((n - 1) / 3 + 1);
-                w.stage = n; w.height = StageHeights[(n - 1) % 3]; var pool = StageSeedPool[n - 1]; w.seed = pool[(variant % pool.Length + pool.Length) % pool.Length]; return w;
+                w.stage = n; w.height = StageHeights[(n - 1) % 3]; var pool = StageSeedPool[n - 1]; w.seed = pool[(variant % pool.Length + pool.Length) % pool.Length];
+                if ((n - 1) % 3 == 2) w.ledge = .5f;   // the high walls have a shelf half way up
+                return w;
             }
         }
         /// <summary>true = the first hand-built course with all six sections; false = one generated quest.</summary>
         public bool classic = true; public WallSpec wallSpec;
         public int goalPl = 6; public float goalX = 3150, startX = 120;
+        /// <summary>Index in PL of the shelf in the middle of a generated wall, or -1.</summary>
+        public int ledgePl = -1;
         public class Hold { public float x, y; public HT t; public float tm; public bool broken; }
         /// <summary>Another climber on the same wall (a race): a hold one of them has in hand is not free for the other.</summary>
         public ClimbSim rival;
@@ -146,24 +151,37 @@ namespace ClayClimb
             classic = false; wallSpec = w; seed = w.seed;
             float wx1 = 410, wx2 = wx1 + w.width, topY = 1290 - w.height;
             PL = new[] { new Plat { n = "P0", y = 1300, a = 20, b = wx2 }, new Plat { n = "T1", y = topY, a = wx1 + 10, b = wx2 + 230 } };
+            // the wall is built in parts, each from a floor to an edge to climb onto: ground to top, or ground to shelf and shelf to top
+            var parts = new List<float[]> { new[] { 1300f, topY } };
+            if (w.ledge > 0)
+            {
+                float ly = (float)System.Math.Round(1300 - w.height * w.ledge);
+                PL = new[] { PL[0], PL[1], new Plat { n = "L1", y = ly, a = wx1 + 8, b = wx2 - 8 } }; ledgePl = 2;
+                parts = new List<float[]> { new[] { 1300f, ly }, new[] { ly, topY } };
+            }
             BLOCKS = new[] { new float[] { wx1 - 10, topY, wx2 + 250, 1400 } };
             FACES = new Face[0]; WALLS = new[] { new Wall { x1 = wx1, x2 = wx2, y1 = topY, y2 = 1290 } };
             ROPES = new Rope[0]; ROCKS = new Rock[0];
             goalPl = 1; goalX = wx2 + 140; startX = 120;
             int row = 0;
-            for (float y = 1192; y > topY + 40; y -= w.rowGap, row++)
-                for (float hx = wx1 + 38 + (row % 2) * w.colGap * .5f; hx < wx2 - 20; hx += w.colGap)
-                {
-                    double r = Rnd(); HT t = r < w.crimp ? HT.Crimp : r < w.crimp + w.sloper ? HT.Sloper : r < w.crimp + w.sloper + w.crumble ? HT.Crumble : HT.Jug;
-                    if (w.restEvery > 0 && row % w.restEvery == w.restEvery - 2 && hx > wx1 + w.width * .25f && hx < wx1 + w.width * .78f) t = HT.Rest;
-                    if (row == 0) t = HT.Jug;
-                    double ox = (Rnd() - .5) * 14, oy = (Rnd() - .5) * 12;
-                    H((float)(hx + ox), (float)(y + oy), t);
-                }
-            for (float hx = wx1 + 82; hx < wx2 - 40; hx += 96) H(hx, topY + 8, HT.Top);
-            for (float y = 1270; y > topY + 40; y -= 34)
-                for (double hx = wx1 + 20; hx < wx2 - 10; hx += 58 + ((y / 34.0) % 3) * 7)
-                    if (Rnd() < w.footDensity) { double ox = Rnd() * 20, oy = Rnd() * 10; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
+            foreach (var part in parts)
+            {
+                float y0 = part[0] - 108;
+                for (float y = y0; y > part[1] + 40; y -= w.rowGap, row++)
+                    for (float hx = wx1 + 38 + (row % 2) * w.colGap * .5f; hx < wx2 - 20; hx += w.colGap)
+                    {
+                        double r = Rnd(); HT t = r < w.crimp ? HT.Crimp : r < w.crimp + w.sloper ? HT.Sloper : r < w.crimp + w.sloper + w.crumble ? HT.Crumble : HT.Jug;
+                        if (w.restEvery > 0 && row % w.restEvery == w.restEvery - 2 && hx > wx1 + w.width * .25f && hx < wx1 + w.width * .78f) t = HT.Rest;
+                        if (y == y0) t = HT.Jug;
+                        double ox = (Rnd() - .5) * 14, oy = (Rnd() - .5) * 12;
+                        H((float)(hx + ox), (float)(y + oy), t);
+                    }
+                for (float hx = wx1 + 82; hx < wx2 - 40; hx += 96) H(hx, part[1] + 8, HT.Top);
+            }
+            foreach (var part in parts)
+                for (float y = part[0] - 30; y > part[1] + 40; y -= 34)
+                    for (double hx = wx1 + 20; hx < wx2 - 10; hx += 58 + ((y / 34.0) % 3) * 7)
+                        if (Rnd() < w.footDensity) { double ox = Rnd() * 20, oy = Rnd() * 10; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
             seedStart = w.seed;
             Reset();
             Say("↑ 누른 채 Z(왼손)·X(오른손)로 벽을 잡아요", 3);
@@ -552,7 +570,8 @@ namespace ClayClimb
         }
         void Arrive(int pi)
         {
-            string n = classic ? PL[pi].n : pi == goalPl ? "P6" : ""; if (pi > cpPl) { cpPl = pi; cpX = x; }
+            string n = classic ? PL[pi].n : pi == goalPl ? "P6" : ""; bool first = pi > cpPl; if (first) { cpPl = pi; cpX = x; }
+            if (first && pi == ledgePl) { section = "중간 턱"; Say("중간 턱! 떨어져도 여기서 다시 시작해요", 2.6f); }
             string a = null, b = null;
             switch (n)
             {
