@@ -38,7 +38,7 @@ namespace ClayClimb
         public string climberName = "";
         public float rivalLane = 500f;     // where the computer climber starts up the wall (sim x)
         public float rivalThink = 1.5f;    // seconds it looks around after each grip: bigger = slower climber
-        ClimbBot brain; ClimbSim brainFor;
+        ClimbBot brain; ClimbSim brainFor; int lastRestarts;
         public int raceWinner;             // 0 = still going, 1 = the player, 2 = the rival
         ClimbSim NewSim()
         {
@@ -87,6 +87,7 @@ namespace ClayClimb
                 return;
             }
             if (k != null && k.rKey.wasPressedThisFrame) { sim = NewSim(); visOff = Vector3.zero; raceWinner = 0; if (rival != null) rival.sim = null; }
+            if (rival != null && Sim.restarts != lastRestarts) { lastRestarts = Sim.restarts; raceWinner = 0; rival.sim = null; }   // out of hearts: the race starts over too
             if (rival != null && raceWinner == 0) { raceWinner = Sim.done ? 1 : rival.Sim.done ? 2 : 0; if (raceWinner == 2) Sim.LoseRace(rival.climberName); }
             if (!useKeyboard || k == null) return;
             var keys = new ClimbKeys

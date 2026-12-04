@@ -64,8 +64,9 @@ namespace ClayClimb
         public bool Holding(Hold h) => (HL != null && HL.g != null && HL.g.h == h) || (HR != null && HR.g != null && HR.g.h == h);
         public bool Taken(Hold h) => rival != null && rival.Holding(h);
         /// <summary>Both climbers use the very same holds, so a hold that crumbles for one is gone for the other too.</summary>
-        /// <summary>Losing the race up the wall costs a heart (the climb itself goes on).</summary>
-        public void LoseRace(string who) { if (hearts > 1) { hearts--; hurts++; } Say(who + "가 먼저 올랐어요 ♥-1", 2.4f); }
+        /// <summary>Losing the race up the wall costs a heart like any other hurt. With hearts left the climb goes on;
+        /// with none left it is back to the last shelter (in a single quest scene: the start).</summary>
+        public void LoseRace(string who) { if (!Hurt(who + "가 먼저 올랐어요")) msgT = 2.4f; }
         public void ShareWall(ClimbSim other) { HOLDS.Clear(); HOLDS.AddRange(other.HOLDS); rival = other; other.rival = this; }
         public enum GK { Hold, Rope, Trav, Edge }
         public class Grab { public GK kind; public Hold h; public int ri; public float r; public Plat pl; public float x, y, q, d; }
@@ -222,7 +223,7 @@ namespace ClayClimb
         bool Hurt(string m)
         {
             hearts--; hurts++; Say(m + " ♥-1", 1.8f);
-            if (hearts <= 0) { restarts++; Reset(); Say("기운이 다 빠졌어요. 처음부터!", 2.6f); return true; }
+            if (hearts <= 0) { restarts++; Reset(); Say("기운이 다 빠졌어요. 쉼터에서 다시!", 2.6f); return true; }
             return false;
         }
         void Respawn()
