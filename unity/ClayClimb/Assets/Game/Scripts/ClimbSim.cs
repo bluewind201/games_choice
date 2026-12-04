@@ -30,7 +30,7 @@ namespace ClayClimb
             public bool left; public Grab g, tgt; public float x, y, ox, oy = -60, grip = 100, cd, win;
             public bool hasW; public float wx, wy;
         }
-        public class Rappel { public float y, v, out_, vout, charge, heat, burn, stun, kick; }
+        public class Rappel { public float y, v, out_, vout, charge, heat, burn, stun, kick; public bool onRock; }
         public class LockT { public int ri; public float r, r0; }
         public struct Pop { public float x, y, t; public string m; public bool bad; }
         public enum S { Ground, Climb, Rappel }
@@ -54,6 +54,7 @@ namespace ClayClimb
         {
             new Wall{x1=410,x2=760,y1=700,y2=1290}, new Wall{x1=2820,x2=3060,y1=650,y2=1140,hasOver=true,over0=770,over1=935},
         };
+        public const float SWING_MAX = 1.2f;   // about 69 degrees
         public const float RAP_X = 2080, RAP_Y1 = 330, RAP_Y2 = 1150, TR_X1 = 2240, TR_X2 = 2740, TR_Y = 1040;
 
         public readonly List<Hold> HOLDS = new List<Hold>();
@@ -253,6 +254,9 @@ namespace ClayClimb
             var sh = Shoulder(left); var p = GPos(c); arm = Mathf.Min(ARM_MAX, Mathf.Max(arm, Hyp(sh.x - p.x, sh.y - p.y)));
             if (was == 0 && fallY != null && B.y - fallY.Value > -400) PopUp(c.x, c.y - 20, "잡았다!");
             fallY = null;
+            // added for Unity: catching a hanging rope takes the lift out of a jump, so the climber swings under
+            // the rope instead of sailing up past its anchor
+            if (c.kind == GK.Rope && v.y < -240) v.y = -240;
             if (c.kind == GK.Hold && c.h.t == HT.Crumble) PopUp(c.x, c.y - 18, "금이 갔어요!", true);
         }
         void Miss(bool left)
@@ -337,7 +341,21 @@ namespace ClayClimb
             {
                 if (planted) { gs = .35f; damp = 5; }
                 float pump = planted ? 160 : (OnRopeKind() == GK.Rope ? 520 : 620);
+                // added for Unity: a rope cannot be pumped over the top. The push fades as the rope nears level,
+                // and past that the swing is braked, so the climber never goes round the anchor.
+                if (!planted && OnRopeKind() == GK.Rope)
+                {
+                    var hg = HL.g != null && HL.g.kind == GK.Rope ? HL.g : HR.g; var Rr = ROPES[hg.ri];
+                    float th = Mathf.Abs(Mathf.Atan2(B.x - Rr.ax, B.y - 20 - Rr.ay));
+                    pump *= Mathf.Clamp01((SWING_MAX - th) / .35f);
+                }
                 if (held.l) v.x -= pump * dt; if (held.r) v.x += pump * dt;
+            }
+            if (!planted && OnRopeKind() == GK.Rope)
+            {
+                var hg = HL.g != null && HL.g.kind == GK.Rope ? HL.g : HR.g; var Rr = ROPES[hg.ri];
+                float th = Mathf.Abs(Mathf.Atan2(B.x - Rr.ax, B.y - 20 - Rr.ay));
+                if (th > SWING_MAX && (v.y < 0 || (B.x - Rr.ax) * v.x > 0)) damp = 7;
             }
             else if (planted) { gs = .35f; damp = 5; }
             if (hook) damp = Mathf.Max(damp, 3);
@@ -459,6 +477,8 @@ namespace ClayClimb
         }
 
         // ---------- rappel ----------
+        /// <summary>How far the solid surface (wall or rock) sticks out at this height on the rappel face.</summary>
+        public float RapSurface(float y) { foreach (var r in ROCKS) if (y > r.y - r.h && y < r.y + r.h) return r.p; return 0; }
         void UpdRappel(float dt)
         {
             var R = rap;
@@ -474,7 +494,7 @@ namespace ClayClimb
             if (!brake) R.heat = Mathf.Max(0, R.heat - 22 * dt);
             if (R.heat >= 100) { R.heat = 60; R.burn = 1.1f; PopUp(RAP_X + 60, R.y - 40, "앗 뜨거! 손이 미끄러져요", true); }
             // kick: hold ↑ longer = push off harder = fly further out (and come back harder)
-            bool onWall = R.out_ <= 1;
+            bool onWall = R.out_ <= 1 || R.onRock;
             if (onWall && held.u) R.charge = Mathf.Min(1, R.charge + dt);
             if (!held.u && R.charge > 0)
             {
@@ -491,6 +511,15 @@ namespace ClayClimb
             foreach (var r in ROCKS)
                 if (!r.hit && R.y + 30 > r.y - r.h && R.y + 30 < r.y + r.h && R.out_ < r.p + 4)
                 { r.hit = true; R.v = 0; R.stun = .5f; R.vout = Mathf.Max(R.vout, 0); R.out_ = Mathf.Max(R.out_, r.p + 6); PopUp(RAP_X + 70, r.y, "쾅!", true); if (Hurt("바위에 부딪혔어요")) return; }
+            // added for Unity: the rocks are solid. Beside one, the body cannot come back in past its face;
+            // it bumps off (no damage) and can kick off it like off the wall.
+            R.onRock = false;
+            foreach (var r in ROCKS)
+                if (R.y + 30 > r.y - r.h && R.y - 34 < r.y + r.h && R.out_ <= r.p + 6)
+                {
+                    if (R.out_ < r.p + 6) { if (R.vout < -160) { R.vout = -R.vout * .25f; PopUp(RAP_X + 70, R.y, "퉁"); } else R.vout = Mathf.Max(R.vout, 0); R.out_ = r.p + 6; }
+                    R.onRock = R.vout <= 0;
+                }
             B.x = RAP_X + R.out_ + 24; B.y = R.y;
             if (R.y + 44 >= RAP_Y2)
             {

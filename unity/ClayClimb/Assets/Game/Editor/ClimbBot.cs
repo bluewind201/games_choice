@@ -22,6 +22,7 @@ namespace ClayClimb.EditorTools
         static bool IsHold(ClimbSim.Grab g) => g != null && g.kind == ClimbSim.GK.Hold;
         static bool IsTop(ClimbSim.Grab g) => g != null && (g.kind == ClimbSim.GK.Edge || (g.kind == ClimbSim.GK.Hold && g.h.t == ClimbSim.HT.Top));
 
+        public static float WAITG = 3f;
         public ClimbKeys Keys(float dt)
         {
             var k = new ClimbKeys(); phaseT += dt;
@@ -41,7 +42,7 @@ namespace ClayClimb.EditorTools
                 case 1: if (m.x < 936) k.r = true; else { k.u = true; if (IsRope(m.HR.tgt, 0)) holdR = true; } break;
                 case 2: if (m.x < 1294) k.r = true; else { k.u = true; k.r = true; if (IsRope(m.HL.tgt, 1) || IsRope(m.HR.tgt, 1)) { k.c = true; swingPhase = 1; swingPeak = 0; swingRun = 0; } } break;
                 case 3: if (m.x < 2045) k.r = true; else k.d = true; break;
-                case 4: if (m.x < 2227) k.r = true; else { k.u = true; k.r = true; if (m.HR.tgt != null && m.HR.tgt.kind == ClimbSim.GK.Trav) holdR = true; } break;
+                case 4: travEnd = false; cKey = false; holdL = false; if (m.x < 2227) k.r = true; else if (Mathf.Min(m.HL.grip, m.HR.grip) < 97 || m.gust > 0 || m.warn > 0 || m.gustT < WAITG) { /* shake out before the long hang */ } else { k.u = true; k.r = true; if (m.HR.tgt != null && m.HR.tgt.kind == ClimbSim.GK.Trav) holdR = true; } break;
                 case 5: if (m.x < 2936) k.r = true; else if (m.x > 2946) k.l = true; else { k.u = true; if (IsHold(m.HL.tgt)) holdL = true; } break;
                 default: k.r = true; break;
             }
@@ -223,7 +224,8 @@ namespace ClayClimb.EditorTools
                     if (c < 0 && disc > 0)
                     {
                         float t = (-b + Mathf.Sqrt(disc)) / (2 * a), lx = m.B.x + m.v.x * t;
-                        if (lx > 1816 && lx < 2030) { holdL = holdR = false; swingPhase = 6; return; }
+                        float apex = m.B.y - (b < 0 ? b * b / 3000f : 0);            // a fall of more than 190 hurts
+                        if (lx > 1816 && lx < 2030 && 286 - apex < 165) { holdL = holdR = false; swingPhase = 6; return; }
                     }
                 }
                 if (m.grounded && m.pl == 3) { holdL = holdR = false; swingPhase = 6; return; }
@@ -267,7 +269,7 @@ namespace ClayClimb.EditorTools
             bool onWall = R.out_ <= 1;
             if (!onWall)
             {   // flying: no brake until past the rock we kicked over, then brake to come back early
-                k.c = kickRock == null || R.y + 30 > kickRock.y + kickRock.h + 4; charging = false; return;
+                k.c = !R.onRock && (kickRock == null || R.y - 34 > kickRock.y + kickRock.h); charging = false; return;
             }
             if (next == null)
             {
