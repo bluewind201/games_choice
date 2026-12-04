@@ -464,6 +464,34 @@ namespace ClayClimb.EditorTools
                     new Vector3(d, d * 0.8f, d), Quaternion.Euler(0, R() * 360f, 0), root);
             }
             ClayKit.Obj("PuffCap", ClayKit.Lump(0.2f, seed % 8), mLight, c + Vector3.up * cr * 0.82f, Vector3.one * cr * 0.7f, null, root);
+            // detail: pinched leaf chips over the crown in mixed tones, bark bands, roots, a few dropped leaves
+            var accent = leaf[(seed + 1) % 3];
+            var tcol = trunk.GetColor("_BaseColor");
+            var mBark = ClayKit.Mat(trunk.name + "Bark", new Color(tcol.r * 0.7f, tcol.g * 0.68f, tcol.b * 0.66f), 0.3f, 0.8f);
+            const int CH = 22;
+            for (int i = 0; i < CH; i++)
+            {
+                float yN = 0.92f - i * 1.25f / CH;                                  // top down to a little under the middle
+                float rr = Mathf.Sqrt(Mathf.Max(0f, 1f - yN * yN)), a = spin * Mathf.Deg2Rad + i * 2.39996f;
+                var n = new Vector3(Mathf.Cos(a) * rr, yN, Mathf.Sin(a) * rr);
+                float rad = cr * Mathf.Lerp(1.2f, 1.0f, Mathf.Clamp01(yN));
+                var mat = i % 5 == 0 ? accent : i % 3 == 0 ? mDark : i % 2 == 0 ? mLight : m;
+                float s = cr * (0.26f + R() * 0.1f);
+                ClayKit.Obj("LeafChip", ClayKit.Lump(0.3f, (seed + i) % 8), mat, c + new Vector3(n.x * rad, n.y * rad * 0.9f, n.z * rad),
+                    new Vector3(s, s * 0.32f, s * 0.8f), Quaternion.FromToRotation(Vector3.up, n) * Quaternion.Euler(0, R() * 360f, 0), root);
+            }
+            for (int k = 0; k < 2; k++)
+                ClayKit.Obj("TrunkBand", ClayKit.RoundedBox(new Vector3(tw * 1.1f, h * 0.025f, tw * 1.1f), tw * 0.2f, 3, 0f, 0), mBark, basePos + Vector3.up * h * (0.13f + k * 0.17f), Vector3.one, Quaternion.Euler(0, 0, (k == 0 ? 6f : -5f)), root);
+            for (int k = 0; k < 3; k++)
+            {
+                float a = (spin + k * 120f) * Mathf.Deg2Rad;
+                ClayKit.Obj("Root", ClayKit.Lump(0.15f, k), trunk, basePos + new Vector3(Mathf.Cos(a) * tw * 0.8f, h * 0.012f, Mathf.Sin(a) * tw * 0.8f), new Vector3(tw * 1.2f, tw * 0.5f, tw * 0.7f), Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0), root);
+            }
+            for (int k = 0; k < 5; k++)
+            {
+                float a = R() * 6.283f, d = cr * (0.5f + R() * 0.8f);
+                ClayKit.Obj("DroppedLeaf", ClayKit.Lump(0.3f, k), k % 2 == 0 ? m : accent, basePos + new Vector3(Mathf.Cos(a) * d, 0.035f, Mathf.Sin(a) * d), new Vector3(0.2f, 0.035f, 0.15f), Quaternion.Euler(0, R() * 360f, 0), root);
+            }
         }
 
         static void Cabin(Vector3 p, Material wood, Material dark, Material glow, Transform parent)
@@ -501,13 +529,36 @@ namespace ClayClimb.EditorTools
 
         static void Pine(Vector3 basePos, float h, Material leaf, Material trunk, Transform parent)
         {
+            // clay pine: five skirts, each with a scalloped rim of pinched needle tufts, lighter toward the tips
             var root = new GameObject("Pine").transform; root.SetParent(parent); root.position = basePos;
-            ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(h * 0.1f, h * 0.3f, h * 0.1f), h * 0.03f, 3, 0f, 0), trunk, basePos + Vector3.up * h * 0.15f, Vector3.one, null, root);
-            for (int t = 0; t < 4; t++)
+            var col = leaf.GetColor("_BaseColor");
+            var mTip = ClayKit.Mat(leaf.name + "Tip", Color.Lerp(col, new Color(0.62f, 0.78f, 0.34f), 0.42f), 0.3f, 0.4f);
+            var mDeep = ClayKit.Mat(leaf.name + "Deep", new Color(col.r * 0.7f, col.g * 0.72f, col.b * 0.75f), 0.3f, 0.5f);
+            var tcol = trunk.GetColor("_BaseColor");
+            var mBark = ClayKit.Mat(trunk.name + "Bark", new Color(tcol.r * 0.7f, tcol.g * 0.68f, tcol.b * 0.66f), 0.3f, 0.8f);
+            int seed = Mathf.Abs(Mathf.RoundToInt(basePos.x * 13f + basePos.z * 7f));
+            float tw = h * 0.11f;
+            ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(tw, h * 0.3f, tw), tw * 0.45f, 4, 0.02f, seed % 5), trunk, basePos + Vector3.up * h * 0.15f, Vector3.one, null, root);
+            ClayKit.Obj("TrunkBand", ClayKit.RoundedBox(new Vector3(tw * 1.12f, h * 0.03f, tw * 1.12f), tw * 0.2f, 3, 0f, 0), mBark, basePos + Vector3.up * h * 0.1f, Vector3.one, null, root);
+            for (int k = 0; k < 3; k++)
             {
-                float w = h * (0.62f - t * 0.12f);
-                ClayKit.Obj("Tier", ClayKit.Cone(), leaf, basePos + Vector3.up * h * (0.2f + t * 0.19f), new Vector3(w, h * 0.36f, w), null, root);
+                float a = (seed * 37 + k * 120) * Mathf.Deg2Rad;
+                ClayKit.Obj("Root", ClayKit.Lump(0.15f, k), trunk, basePos + new Vector3(Mathf.Cos(a) * tw * 0.75f, h * 0.015f, Mathf.Sin(a) * tw * 0.75f), new Vector3(tw * 1.1f, tw * 0.55f, tw * 0.7f), Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0), root);
             }
+            const int T = 5;
+            for (int t = 0; t < T; t++)
+            {
+                float w = h * (0.66f - t * 0.115f), y = h * (0.2f + t * 0.155f);
+                ClayKit.Obj("Tier", ClayKit.Cone(), t % 2 == 0 ? leaf : mDeep, basePos + Vector3.up * y, new Vector3(w, h * 0.32f, w), Quaternion.Euler(0, t * 37f, 0), root);
+                int n = 11 - t * 2;
+                for (int k = 0; k < n; k++)
+                {
+                    float a = (k * 360f / n + t * 19f + seed) * Mathf.Deg2Rad, s = w * (0.2f + ((k + t) % 3) * 0.025f);
+                    var p = basePos + new Vector3(Mathf.Cos(a) * w * 0.43f, y + h * 0.012f, Mathf.Sin(a) * w * 0.43f);
+                    ClayKit.Obj("Tuft", ClayKit.Lump(0.2f, (k + t) % 8), k % 2 == 0 ? mTip : leaf, p, new Vector3(s * 1.25f, s * 0.7f, s), Quaternion.Euler(0, -a * Mathf.Rad2Deg, -22f), root);
+                }
+            }
+            ClayKit.Obj("Tip", ClayKit.Lump(0.12f, seed % 8), mTip, basePos + Vector3.up * h * 1.11f, new Vector3(h * 0.07f, h * 0.11f, h * 0.07f), null, root);
         }
 
         static void MossRock(Vector3 basePos, float s, Material rock, Material moss, Transform parent, int seed)
