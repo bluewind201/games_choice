@@ -39,6 +39,8 @@ namespace ClayClimb
             var k = new ClimbKeys(); phaseT += dt;
             if (m.done) return k;
             if (pause > 0 && m.s == ClimbSim.S.Climb && m.NGrab() == 2 && Mathf.Min(m.HL.grip, m.HR.grip) > 35) { pause -= dt; phaseT = 0; k.z = holdL; k.x = holdR; k.u = !(IsTop(m.HL.g) || IsTop(m.HR.g)); return k; }   // pulls in close while looking for the next hold
+            // wind on the wall: with both hands on, wait for the gust to pass before letting go of one
+            if (m.WallWind && (m.warn > 0 || m.gust > 0) && m.s == ClimbSim.S.Climb && m.NGrab() == 2 && !IsTop(m.HL.g) && !IsTop(m.HR.g) && Mathf.Min(m.HL.grip, m.HR.grip) > 30) { phaseT = 0; k.z = holdL; k.x = holdR; k.u = true; return k; }
             if (m.s == ClimbSim.S.Ground) Ground(ref k);
             else if (m.s == ClimbSim.S.Rappel) Rap(ref k);
             else Climb(ref k, dt);

@@ -220,6 +220,7 @@ namespace ClayClimb
             Vector3 hwR = W(m.HR.x, m.HR.y, zNow + (OnWallKind(m.HR.g) || (m.HR.g == null && wall) ? reachZ : 0));
             if (OnLedgeLip(m.HL.g)) hwL.z = LedgeFront - 0.03f; if (OnLedgeLip(m.HR.g)) hwR.z = LedgeFront - 0.03f;
             if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
+            WindFx(m);
             StepRopes(m, dt, hwL, hwR);         // the physics engine moves the ropes; the hands hold them through pins
             Vector3 bodySag = Vector3.zero;
             if (onTrav) { hwL += Vector3.down * TravExtra(m.HL.x) * S; hwR += Vector3.down * TravExtra(m.HR.x) * S; bodySag = Vector3.down * TravExtra(m.B.x) * S; }
@@ -452,6 +453,39 @@ namespace ClayClimb
             else ch.Unpin(slot);
         }
         /// <summary>Hands grip the ropes through pins, the climber's weight loads the traverse rope, then the physics engine steps.</summary>
+        // ------------------------------------------------------------------ wind you can see
+        Transform[] windFx; float windShow;
+        /// <summary>Pale streaks sweep across the wall: thin and slow while a gust is on its way, thick and fast while it blows.</summary>
+        void WindFx(ClimbSim m)
+        {
+            if (!m.WallWind || rivalOf != null) return;
+            if (windFx == null || windFx.Length == 0 || windFx[0] == null)
+            {
+                var sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                var mat = new Material(sh) { color = new Color(1f, 1f, 0.96f) }; if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(1f, 1f, 0.96f));
+                windFx = new Transform[14];
+                for (int i = 0; i < windFx.Length; i++)
+                {
+                    var go = GameObject.CreatePrimitive(PrimitiveType.Sphere); go.name = "WindStreak"; go.hideFlags = HideFlags.DontSave;
+                    var col = go.GetComponent<Collider>(); if (col != null) { if (Application.isPlaying) Destroy(col); else DestroyImmediate(col); }
+                    var r = go.GetComponent<Renderer>(); r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                    go.transform.SetParent(transform, false); windFx[i] = go.transform;
+                }
+            }
+            float want = m.gust > 0 ? 1f : m.warn > 0 ? 0.35f : 0f; windShow = Mathf.MoveTowards(windShow, want, 0.06f);
+            Vector3 c = W(m.B.x, m.B.y - 20, -0.35f); const float span = 9f;
+            for (int i = 0; i < windFx.Length; i++)
+            {
+                var t = windFx[i]; if (windShow <= 0.01f) { t.localScale = Vector3.zero; continue; }
+                float ph = i * 0.6180339f % 1f, speed = 5f + 9f * windShow + (i % 3);
+                float u = ((m.t * speed + ph * span) % span + span) % span - span * 0.5f;
+                float y = (i - windFx.Length * 0.5f) * 0.42f + Mathf.Sin(m.t * 3f + i) * 0.08f + Mathf.Sin(u * 0.9f + i) * 0.12f;
+                float edge = Mathf.Clamp01((span * 0.5f - Mathf.Abs(u)) / 1.2f);
+                t.position = c + new Vector3(m.gustDir * u, y, -0.1f * (i % 4));
+                t.localScale = new Vector3((0.5f + 0.9f * windShow) * edge, 0.022f * windShow * (1 + i % 2), 0.02f);
+            }
+        }
+
         void StepRopes(ClimbSim m, float dt, Vector3 hwL, Vector3 hwR)
         {
             if (!m.classic) return;
@@ -642,6 +676,7 @@ namespace ClayClimb
                     if (pn == "P2" && m.x > 1240 && pr == "") pr = "↗ 누르고 Z·X";
                 }
                 if (m.OnRopeKind() == ClimbSim.GK.Trav && (m.warn > 0 || m.gust > 0)) pr = m.gust > 0 ? "바람! C로 다리 걸기" : "바람이 온다…";
+                if (m.WallWind && m.s == ClimbSim.S.Climb && (m.warn > 0 || m.gust > 0)) pr = m.gust > 0 ? "바람! 두 손으로 버티기" : "바람이 온다…";
                 if (pr != "")
                 {
                     Vector3 sp = camC.WorldToScreenPoint(W(m.B.x, m.B.y - 100, 0.9f));

@@ -33,6 +33,7 @@ namespace ClayClimb
             public float crimp = .24f, sloper = .09f, crumble = .06f;   // share of small, slippery and breaking holds
             public float footDensity = .8f;               // how many foot holds there are (fewer = more hanging on the arms)
             public int restEvery = 6;                     // a row of green rest holds every this many rows (0 = none)
+            public float wind;                            // gusts across the wall (0 = calm, 1 = strong): hold on with both hands until they pass
             public float ledge;                           // a shelf to stand on this far up the wall (share of the height, 0 = none): falls restart from it
             public static WallSpec Level(int n)
             {
@@ -54,14 +55,15 @@ namespace ClayClimb
             public static readonly int[][] StageSeedPool =
             {
                 new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 2, 3, 4, 5 },
-                new[] { 3, 2, 5, 1, 4 }, new[] { 3, 7, 8, 5, 4 }, new[] { 6, 7, 9, 2, 3 },
-                new[] { 3, 4, 7, 9, 12 }, new[] { 8, 4, 16, 21, 5 }, new[] { 4, 9, 10, 17, 19 },
+                new[] { 3, 2, 5, 4, 1 }, new[] { 7, 3, 8, 5, 2 }, new[] { 7, 15, 14, 8, 4 },
+                new[] { 7, 6, 8, 9, 2 }, new[] { 4, 8, 16, 20, 3 }, new[] { 4, 22, 6, 2, 7 },
             };
             /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
             public static WallSpec Stage(int n, int variant = 0)
             {
                 n = n < 1 ? 1 : n > 9 ? 9 : n; var w = Level((n - 1) / 3 + 1);
                 w.stage = n; w.height = StageHeights[(n - 1) % 3]; var pool = StageSeedPool[n - 1]; w.seed = pool[(variant % pool.Length + pool.Length) % pool.Length];
+                w.wind = n >= 7 ? 1f : n >= 4 ? .6f : 0f;   // the wind starts on the normal rock and blows harder on the hard rock
                 if ((n - 1) % 3 == 2) w.ledge = .5f;   // the high walls have a shelf half way up
                 return w;
             }
@@ -138,6 +140,9 @@ namespace ClayClimb
         public int hearts; public float t; public string msg = ""; public float msgT; public bool done; public string section;
         public int cpPl; public float cpX; public readonly List<Pop> pops = new List<Pop>();
         public float gustT, gust, warn; public int gustDir = 1;
+        /// <summary>A wall with wind: a gust is on its way (warning) or blowing.</summary>
+        public bool WallWind => !classic && wallSpec != null && wallSpec.wind > 0;
+        public bool WallGust => WallWind && gust > 0 && s == S.Climb && OnRopeKind() == null;
         // counters for tests and the HUD
         public int hurts, restarts, grabs, misses;
 
@@ -467,6 +472,7 @@ namespace ClayClimb
             else if (planted) { gs = .35f; damp = 5; }
             if (hook) damp = Mathf.Max(damp, 3);
             if (OnRopeKind() == GK.Trav && gust > 0) v.x += gustDir * (hook ? 140 : 520) * dt;
+            if (WallGust && n > 0) v.x += gustDir * (n == 2 ? 160 : 640) * wallSpec.wind * dt;   // a gust on the wall: one hand swings wide, two hands hold
             if (HeldRope(0)) v.x += WindF() * (lockT != null ? .7f : 1) * dt; // wind pushes the hanging climber
             v.y += GRAV * gs * dt; v.x *= Mathf.Max(0, 1 - damp * dt); v.y *= Mathf.Max(0, 1 - damp * .6f * dt);
             float prevY = B.y, px0 = B.x;
@@ -532,6 +538,7 @@ namespace ClayClimb
                 if (h.g.kind == GK.Hold && h.g.h.t == HT.Rest && n == 2 && (planted || grounded)) rate = -16;
                 if (h.g.kind == GK.Trav && rate > 0) rate *= travGripScale;
                 if (lockT != null && !held.u) rate = Mathf.Min(rate, -4);
+                if (WallGust && n == 1 && rate > 0) rate *= 1 + 1.2f * wallSpec.wind;   // hanging by one hand in a gust tires fast
                 h.grip = Mathf.Min(100, h.grip - rate * dt);
                 if (h.grip <= 0) { h.grip = 0; Release(left, "손 풀림!", 1); }
             }
@@ -655,7 +662,7 @@ namespace ClayClimb
             for (int i = pops.Count - 1; i >= 0; i--) { var p = pops[i]; p.t -= dt * .8f; p.y -= dt * 30; if (p.t <= 0) pops.RemoveAt(i); else pops[i] = p; }
             // wind schedule
             gustT -= dt; if (gust > 0) gust -= dt; else if (gustT <= 0 && !(warn > 0)) { warn = 1; gustDir = Rnd() < .5 ? -1 : 1; }
-            if (warn > 0) { warn -= dt; if (warn <= 0) { gust = 1.6f; gustT = 3 + (float)Rnd() * 2; } }
+            if (warn > 0) { warn -= dt; if (warn <= 0) { gust = 1.6f; gustT = (classic ? 3 : 6) + (float)Rnd() * (classic ? 2 : 3); } }
             if (s == S.Ground)
             {
                 var p = PL[pl]; int mx = (held.r ? 1 : 0) - (held.l ? 1 : 0); if (mx != 0) face = mx;
