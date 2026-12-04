@@ -54,6 +54,8 @@ namespace ClayClimb
         {
             new Wall{x1=410,x2=760,y1=700,y2=1290}, new Wall{x1=2820,x2=3060,y1=650,y2=1140,hasOver=true,over0=770,over1=935},
         };
+        // feel values the course can change while playing (see ClimbTuning)
+        public float handSpeed = 1f, pullSpeed = 120f, swingPump = 520f, travGripScale = 0.8f;
         public const float SWING_MAX = 1.2f;   // about 69 degrees
         public const float RAP_X = 2080, RAP_Y1 = 330, RAP_Y2 = 1150, TR_X1 = 2240, TR_X2 = 2740, TR_Y = 1040;
 
@@ -305,7 +307,7 @@ namespace ClayClimb
                 if (h.g != null) { var p = GPos(h.g); h.x = p.x; h.y = p.y; continue; }
                 // the cursor stays where you put it in the world; it only follows the body when out of reach
                 var sh = Shoulder(left); if (!h.hasW) { h.wx = sh.x + h.ox; h.wy = sh.y + h.oy; h.hasW = true; }
-                if (!a.none) { float hv = air ? HAND_V_AIR : HAND_V; h.wx += a.x * hv * dt; h.wy += a.y * hv * dt; }
+                if (!a.none) { float hv = (air ? HAND_V_AIR : HAND_V) * handSpeed; h.wx += a.x * hv * dt; h.wy += a.y * hv * dt; }
                 { float dx = h.wx - sh.x, dy = h.wy - sh.y, l = Hyp(dx, dy); if (l > REACH) { h.wx = sh.x + dx * REACH / l; h.wy = sh.y + dy * REACH / l; } }
                 float shk = spd0 > 180 ? Mathf.Min(9, (spd0 - 180) * .03f) : 0; // fast swinging = shaky hand
                 h.x = h.wx + Mathf.Sin(t * 41 + (left ? 0 : 2)) * shk; h.y = h.wy + Mathf.Cos(t * 37 + (left ? 1 : 3)) * shk;
@@ -330,8 +332,8 @@ namespace ClayClimb
             if (NGrab() == 2)
             {
                 float amin = feet.Count > 0 ? 8 : ARM_MIN;
-                if (held.u && lockT == null) arm = Mathf.Max(amin, arm - 120 * dt); else if (arm < amin) arm = Mathf.Min(amin, arm + 120 * dt);
-                if (held.d) arm = Mathf.Min(ARM_MAX, arm + 120 * dt);
+                if (held.u && lockT == null) arm = Mathf.Max(amin, arm - pullSpeed * dt); else if (arm < amin) arm = Mathf.Min(amin, arm + pullSpeed * dt);
+                if (held.d) arm = Mathf.Min(ARM_MAX, arm + pullSpeed * dt);
             }
             else if (NGrab() == 1) arm = Mathf.Min(ARM_MAX, Mathf.Max(arm, feet.Count > 0 ? 8 : ARM_MIN) + (lockT != null ? 0 : feet.Count > 0 ? 8 : 20) * dt);
             else arm = Mathf.Min(ARM_MAX, arm + 200 * dt);
@@ -340,7 +342,7 @@ namespace ClayClimb
             if (both)
             {
                 if (planted) { gs = .35f; damp = 5; }
-                float pump = planted ? 160 : (OnRopeKind() == GK.Rope ? 520 : 620);
+                float pump = planted ? 160 : (OnRopeKind() == GK.Rope ? swingPump : 620);
                 // added for Unity: a rope cannot be pumped over the top. The push fades as the rope nears level,
                 // and past that the swing is braked, so the climber never goes round the anchor.
                 if (!planted && OnRopeKind() == GK.Rope)
@@ -417,6 +419,7 @@ namespace ClayClimb
                 float load = (n == 2 ? .5f : 1) * (planted ? .35f : lockT != null ? .15f : hook ? .3f : 1) * (grounded ? .2f : 1) * (1 + spd / 700);
                 float rate = h.g.q * (1.2f + load * 7 + bend * (planted ? 1.5f : 4));
                 if (h.g.kind == GK.Hold && h.g.h.t == HT.Rest && n == 2 && (planted || grounded)) rate = -16;
+                if (h.g.kind == GK.Trav && rate > 0) rate *= travGripScale;
                 if (lockT != null && !held.u) rate = Mathf.Min(rate, -4);
                 h.grip = Mathf.Min(100, h.grip - rate * dt);
                 if (h.grip <= 0) { h.grip = 0; Release(left, "손 풀림!", 1); }

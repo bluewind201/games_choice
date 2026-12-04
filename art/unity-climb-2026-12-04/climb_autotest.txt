@@ -1,4 +1,4 @@
-[전체 (출발→정상)] passed=True time=83.9s heartsLeft=5 hurts=0 restarts=0 grabs=82 misses=0
+[전체 (출발→정상)] passed=True time=64.2s heartsLeft=5 hurts=0 restarts=0 grabs=62 misses=0
        0.0s x=  122 y= 1256 hearts=5 | ↑ 누른 채 Z(왼손)·X(오른손)로 벽을 잡아요
        1.9s x=  557 y= 1256 hearts=5 | 양손으로 ↑ 당기고 → 한 손 떼고 방향키로 손을 홀드에 맞춰 다시 누르기
        8.3s x=  541 y=  965 hearts=5 | 힘껏 점프! 방향키로 손을 홀드에 맞추고 Z·X
@@ -7,13 +7,13 @@
       29.6s x= 1860 y=  286 hearts=5 | 오른쪽 끝에서 ↓ 하강
       30.4s x= 2046 y=  286 hearts=5 | C 브레이크 · ↑ 누른 시간만큼 세게 벽 차기 (너무 세면 쾅!)
       37.2s x= 2110 y= 1106 hearts=5 | 오른쪽 줄에 매달려 건너기
-      78.0s x= 2735 y= 1106 hearts=5 | 중간에 발 디딜 곳 없는 오버행이 있어요
-      78.8s x= 2937 y= 1106 hearts=5 | 오버행: 양손으로 ←→ 흔들고 C 점프!
-      81.7s x= 2984 y= 1008 hearts=5 | 힘껏 점프! 방향키로 손을 홀드에 맞추고 Z·X
-      83.3s x= 3000 y=  606 hearts=5 | 깃발까지 걸어가요
-      83.9s x= 3151 y=  606 hearts=5 | 정상 도착!
+      58.3s x= 2746 y= 1106 hearts=5 | 중간에 발 디딜 곳 없는 오버행이 있어요
+      59.1s x= 2938 y= 1106 hearts=5 | 오버행: 양손으로 ←→ 흔들고 C 점프!
+      62.0s x= 2984 y= 1008 hearts=5 | 힘껏 점프! 방향키로 손을 홀드에 맞추고 Z·X
+      63.5s x= 3000 y=  606 hearts=5 | 깃발까지 걸어가요
+      64.2s x= 3151 y=  606 hearts=5 | 정상 도착!
 [밧줄] passed=True time=10.1s heartsLeft=5 hurts=0 restarts=0 grabs=10 misses=0
 [그네] passed=True time=5.5s heartsLeft=5 hurts=0 restarts=0 grabs=2 misses=0
 [하강] passed=True time=7.4s heartsLeft=5 hurts=0 restarts=0 grabs=0 misses=0
-[줄 건너기] passed=True time=78.0s heartsLeft=4 hurts=1 restarts=0 grabs=89 misses=0
+[줄 건너기] passed=True time=18.4s heartsLeft=5 hurts=0 restarts=0 grabs=25 misses=0
 [오버행 암벽] passed=True time=5.0s heartsLeft=5 hurts=0 restarts=0 grabs=6 misses=0

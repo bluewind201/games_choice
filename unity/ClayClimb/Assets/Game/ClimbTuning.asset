@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cb4ddcb9f4e5fc45975364ce2360e0d, type: 3}
+  m_Name: ClimbTuning
+  m_EditorClassIdentifier: Assembly-CSharp::ClayClimb.ClimbTuning
+  handSpeed: 1
+  pullSpeed: 120
+  footStepTime: 0.16
+  ledgeClimbTime: 0.65
+  swingPump: 520
+  ropeStiffness: 70
+  ropeDamping: 2.5
+  ropeTailGravity: 14
+  travSag: 0.3
+  travSpring: 42
+  travDamping: 4.5
+  travStepKick: 1.1
+  travLegSwing: 16
+  travGripScale: 0.8
+  camNear: 0.6
+  camSwing: 0.86
+  camMid: 0.72

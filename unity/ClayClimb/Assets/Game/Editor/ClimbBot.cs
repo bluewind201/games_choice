@@ -22,7 +22,7 @@ namespace ClayClimb.EditorTools
         static bool IsHold(ClimbSim.Grab g) => g != null && g.kind == ClimbSim.GK.Hold;
         static bool IsTop(ClimbSim.Grab g) => g != null && (g.kind == ClimbSim.GK.Edge || (g.kind == ClimbSim.GK.Hold && g.h.t == ClimbSim.HT.Top));
 
-        public static float WAITG = 3f;
+        public static float WAITG = 0f;
         public ClimbKeys Keys(float dt)
         {
             var k = new ClimbKeys(); phaseT += dt;
@@ -302,9 +302,9 @@ namespace ClayClimb.EditorTools
             if (n == 0) return;
             bool windy = m.warn > 0 || m.gust > 0;
             cKey = windy;
-            if (n == 1 && travEnd && m.HL.g != null)
+            if (n == 1 && travEnd)
             {
-                if (m.B.x >= 2738 || (m.B.x > 2733 && m.v.x <= 0)) holdL = false;
+                if (m.B.x >= 2738 || (m.B.x > 2733 && m.v.x <= 0)) holdL = holdR = false;
                 return;
             }
             if (n == 1)
@@ -312,10 +312,10 @@ namespace ClayClimb.EditorTools
                 bool freeLeft = m.HL.g == null; var o = freeLeft ? m.HR : m.HL; var op = m.GPos(o.g); var sh = m.Shoulder(freeLeft);
                 float tx = Mathf.Min(op.x + 34, 2738); var t = new Vector2(tx, ClimbSim.RopeY(tx));
                 if (Hyp(t.x - sh.x, t.y - sh.y) > ClimbSim.REACH - 6) { tx = Mathf.Min(op.x + 16, 2738); t = new Vector2(tx, ClimbSim.RopeY(tx)); }
-                if (MoveHand(ref k, freeLeft, t, 9)) phaseT = 0;
+                if (MoveHand(ref k, freeLeft, t, tx >= 2738 ? 3 : 9)) phaseT = 0;
                 return;
             }
-            if (m.HL.x >= 2733) { holdR = false; travEnd = true; return; }   // left hand on the far end: drop the right, swing under, let go
+            if (Mathf.Max(m.HL.x, m.HR.x) >= 2733) { if (m.HL.x < m.HR.x) holdL = false; else holdR = false; travEnd = true; return; }   // left hand on the far end: drop the right, swing under, let go
             if (windy) return;
             if (m.arm > ClimbSim.ARM_MIN + 1.5f && phaseT < 1.0f) { k.u = true; return; }
             if (m.HL.x < m.HR.x) holdL = false; else holdR = false; phaseT = 0;

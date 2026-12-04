@@ -178,6 +178,12 @@ namespace ClayClimb.EditorTools
 
             // ---- ropes and what they hang from
             cc.rope0 = CRope("Rope0", mRope, world); cc.rope1 = CRope("SwingRope", mRope, world);
+            Transform[] Pieces(string name, int count) { var arr = new Transform[count]; for (int i = 0; i < count; i++) arr[i] = CRope(name, mRope, world); return arr; }
+            cc.rope0Segs = Pieces("Rope0Piece", 16); cc.rope1Segs = Pieces("SwingRopePiece", 14); cc.rapSegs = Pieces("RappelRopePiece", 12);
+            const string tunePath = "Assets/Game/ClimbTuning.asset";
+            var tune = AssetDatabase.LoadAssetAtPath<ClimbTuning>(tunePath);
+            if (tune == null) { tune = ScriptableObject.CreateInstance<ClimbTuning>(); AssetDatabase.CreateAsset(tune, tunePath); }
+            cc.tuning = tune;
             cc.rapTop = CRope("RappelRopeTop", mRope, world); cc.rapBottom = CRope("RappelRopeBottom", mRope, world);
             // beam for the wind-blown rope
             CBox("Beam", 950, 280, 1030, 292, ZP - 0.07f, ZP + 0.07f, mWood, world, 0.04f, 0.01f, 41);
@@ -207,7 +213,8 @@ namespace ClayClimb.EditorTools
             // traverse rope with a post at each end
             {
                 Vector3 prev = CW(ClimbSim.TR_X1, ClimbSim.RopeY(ClimbSim.TR_X1), ZP);
-                for (int i = 1; i <= 25; i++) { float x = Mathf.Lerp(ClimbSim.TR_X1, ClimbSim.TR_X2, i / 25f); var q = CW(x, ClimbSim.RopeY(x), ZP); CSeg(CRope("TravRope", mRope, world), prev, q, 0.07f); prev = q; }
+                cc.travSegs = new Transform[26];
+                for (int i = 1; i <= 26; i++) { float x = Mathf.Lerp(ClimbSim.TR_X1, ClimbSim.TR_X2, i / 26f); var q = CW(x, ClimbSim.RopeY(x), ZP); cc.travSegs[i - 1] = CRope("TravRope", mRope, world); CSeg(cc.travSegs[i - 1], prev, q, 0.07f); prev = q; }
                 CBox("PostA", 2226, 1026, 2242, 1150, ZP + 0.1f, ZP + 0.26f, mWood, world, 0.05f, 0.01f, 51);
                 CBox("PostB", 2738, 1026, 2754, 1150, ZP + 0.1f, ZP + 0.26f, mWood, world, 0.05f, 0.01f, 52);
             }
