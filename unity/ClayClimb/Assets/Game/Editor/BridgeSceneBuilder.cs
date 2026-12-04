@@ -397,6 +397,7 @@ namespace ClayClimb.EditorTools
             follow.Snap(0f);
             HeartsCanvas(cam, climber);
 
+            LodgeTalk();
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
@@ -643,6 +644,7 @@ namespace ClayClimb.EditorTools
             if (camOffset.HasValue) follow.offset = camOffset.Value;
             follow.Snap(0f);
             var cam = follow.GetComponent<Camera>();
+            var talk = Object.FindFirstObjectByType<NpcSpot>(); if (talk != null) talk.Pose(0f);
             const int w = 1600, h = 900;
             var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             cam.targetTexture = rt;

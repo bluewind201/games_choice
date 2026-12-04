@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -75,7 +76,7 @@ namespace ClayClimb.EditorTools
 
         /// <summary>A computer climber: another body driven by the same pose code, with the hero's motions.</summary>
         /// <summary>An NPC who stands at a place on the mountain (same body and motions as the rival, but on its feet, with a speech sign over its head).</summary>
-        static void SpawnNpcSpot(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name, Vector3 at)
+        static void SpawnNpcSpot(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name, Vector3 at, string[] lines)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(glb);
             if (prefab == null) { Debug.LogError("[ClayClimb] npc body not found: " + glb); return; }
@@ -89,14 +90,68 @@ namespace ClayClimb.EditorTools
             foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
             var go = new GameObject("NpcSpot"); go.transform.SetParent(root.transform); go.transform.position = at;
             var spot = go.AddComponent<NpcSpot>(); spot.course = cc; spot.model = model.transform; spot.parts = parts; spot.npcName = name; cc.npc = spot;
-            // speech sign: a clay board over the head with the words on it
-            var mBoard = ClayKit.Mat("NpcBoard", new Color(0.98f, 0.95f, 0.86f));
-            var b = new GameObject("Speech").transform; b.SetParent(go.transform, false); b.localPosition = new Vector3(-0.2f, 2.4f, 0f);
-            ClayKit.Obj("Board", ClayKit.RoundedBox(new Vector3(3.5f, 1.3f, 0.08f), 0.12f, 4, 0.02f, 85), mBoard, b.position, Vector3.one, null, b);
-            var tg = new GameObject("Words"); tg.transform.SetParent(b, false); tg.transform.localPosition = new Vector3(0, 0, -0.06f);
-            var tm = tg.AddComponent<TextMesh>(); tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 60; tm.characterSize = 0.035f; tm.color = new Color(0.16f, 0.1f, 0.05f);
-            tm.font = Font.CreateDynamicFontFromOSFont("Malgun Gothic", 60); tg.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
-            spot.bubble = b; spot.bubbleText = tm;
+            spot.lines = lines;
+            spot.bubble = SpeechBubble(go.transform, new Vector3(-0.55f, 2.55f, 0f), 1f, spot);
+        }
+        /// <summary>A round clay speech bubble with a tail: who is speaking on top, the words in the middle, the key that goes on at the bottom.</summary>
+        static Transform SpeechBubble(Transform parent, Vector3 localPos, float scale, NpcSpot spot)
+        {
+            var mB = ClayKit.Mat("SpeechBubble", new Color(1f, 0.99f, 0.94f), 0.2f, 0.15f, new Color(0.3f, 0.29f, 0.26f));
+            var b = new GameObject("Speech").transform; b.SetParent(parent, false); b.localPosition = localPos;
+            ClayKit.Obj("Body", ClayKit.Lump(0.02f, 3), mB, b.position, new Vector3(4.3f, 1.9f, 0.16f), null, b);
+            ClayKit.Obj("Tail", ClayKit.Lump(0.04f, 4), mB, b.position + new Vector3(0.75f, -0.9f, 0.02f), new Vector3(0.36f, 0.6f, 0.1f), Quaternion.Euler(0, 0, 28), b);
+            var font = Font.CreateDynamicFontFromOSFont("Malgun Gothic", 60);
+            TextMesh T(string n, Vector3 at, float size, Color c, FontStyle st)
+            {
+                var tg = new GameObject(n); tg.transform.SetParent(b, false); tg.transform.localPosition = at;
+                var tm = tg.AddComponent<TextMesh>(); tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 60; tm.characterSize = size; tm.color = c; tm.fontStyle = st;
+                tm.font = font; tg.GetComponent<MeshRenderer>().sharedMaterial = font.material; return tm;
+            }
+            spot.nameText = T("Name", new Vector3(0, 0.62f, -0.12f), 0.03f, new Color(0.75f, 0.32f, 0.12f), FontStyle.Bold);
+            spot.bubbleText = T("Words", new Vector3(0, -0.04f, -0.12f), 0.041f, new Color(0.16f, 0.1f, 0.05f), FontStyle.Normal);
+            spot.hintText = T("Hint", new Vector3(0.9f, -0.68f, -0.12f), 0.026f, new Color(0.45f, 0.4f, 0.34f), FontStyle.Normal);
+            b.localScale = Vector3.one * scale;
+            return b;
+        }
+        /// <summary>The lodge at the far end of the rope bridge: Sunja stands at her stall; once the hero has crossed she speaks and sends them up to the first wall.</summary>
+        static void LodgeTalk()
+        {
+            var merchant = GameObject.Find("Merchant"); var climber = Object.FindFirstObjectByType<Climber>();
+            if (merchant == null || climber == null) { Debug.LogError("[ClayClimb] lodge talk: no merchant or climber in the bridge scene"); return; }
+            var old = GameObject.Find("LodgeTalk"); if (old != null) Object.DestroyImmediate(old);
+            var go = new GameObject("LodgeTalk"); go.transform.SetParent(merchant.transform.parent); go.transform.position = merchant.transform.position;
+            var spot = go.AddComponent<NpcSpot>(); spot.climber = climber; spot.npcName = "순자 할머니";
+            spot.lines = new[] { "아이고, 그 흔들다리를 건너왔구나!", "정상으로 가는 길은 저 위 바위벽뿐이란다.", "내가 먼저 올라가 있을 테니 따라와 보렴." };
+            var mark = merchant.transform.parent.Find("Bubble"); spot.idleMark = mark;
+            spot.bubble = SpeechBubble(go.transform, new Vector3(0f, 3.3f, 0f), 1.6f, spot);
+            spot.Pose(0f);
+        }
+        /// <summary>Only the talk at the lodge again (after changing its words or its bubble), and a still of it.</summary>
+        public static void LodgeLink() { var sc = EditorSceneManager.OpenScene(ScenePath); LodgeTalk(); EditorSceneManager.SaveScene(sc); Shot("journey_01_lodge_talk", c => { c.x = 32.5f; c.finished = true; }); }
+        const string RaceS2 = "Assets/Scenes/Race_S2.unity";
+        /// <summary>Everything the way up needs: the nine walls, the race on wall 2, Sunja's talk at the lodge, and the list of scenes in order.</summary>
+        public static void BuildJourney()
+        {
+            for (int i = 1; i <= 9; i++) BuildQuestScene(ClimbSim.WallSpec.Stage(i), StageScene(i));
+            BuildQuestScene(ClimbSim.WallSpec.Stage(2), RaceS2, true);
+            var sc = EditorSceneManager.OpenScene(ScenePath); LodgeTalk(); EditorSceneManager.SaveScene(sc);
+            var list = new List<EditorBuildSettingsScene>();
+            foreach (var n in Journey.Order) list.Add(new EditorBuildSettingsScene("Assets/Scenes/" + n + ".unity", true));
+            list.Add(new EditorBuildSettingsScene("Assets/Scenes/ClimbCourse.unity", true));
+            EditorBuildSettings.scenes = list.ToArray(); AssetDatabase.SaveAssets();
+            JourneyLook();
+        }
+        /// <summary>Stills of the three places where Sunja speaks.</summary>
+        public static void JourneyLook()
+        {
+            Shot("journey_01_lodge_talk", c => { c.x = 32.5f; c.finished = true; });
+            foreach (int st in new[] { 1, 3 })
+            {
+                EditorSceneManager.OpenScene(StageScene(st));
+                var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = new ClimbSim(ClimbSim.WallSpec.Stage(st));
+                cc.sim.Warp(cc.sim.goalPl, cc.sim.goalX + 70); ClimbShot(cc, "journey_0" + (st == 1 ? 2 : 3) + "_wall" + st + "_top");
+            }
+            Debug.Log("[ClayClimb] JOURNEYLOOK done");
         }
         static void SpawnRival(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name)
         {
@@ -402,14 +457,30 @@ namespace ClayClimb.EditorTools
             cc.sim = sim;
             if (race) { SpawnRival(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니"); cc.rival.Pose(0f); }
             else if (spec != null && spec.stage > 0)
-            {   // someone waits at the top: a small place to stop between two walls
+            {   // the top of a wall is a place to stop: someone waits there, and where the difficulty changes there is a shelter
                 float ty = sim.PL[sim.goalPl].y, nx = sim.goalX + 170;
-                SpawnNpcSpot(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니", CW(nx, ty, ZP + 0.15f));
-                // a log to sit on, a pile of wishing stones, a lantern post
+                bool shelter = spec.stage == 3 || spec.stage == 6;
+                string[] say = spec.stage == 1 ? new[] { "잘 올라왔구나! 처음치고는 제법인걸.", "그런데 젊은 사람이 나보다 앞서 가면 내 맨발 기록이 무너지지!", "다음 벽은 나랑 누가 빠른지 겨뤄 보자꾸나.", "지면 기운이 하나 빠지니 단단히 잡으렴." }
+                             : spec.stage == 3 ? new[] { "아이고 숨차라. 여기가 중간 쉼터란다.", "기운이 다 빠지면 이 쉼터에서 다시 시작하게 돼.", "위쪽 벽은 바람이 세단다. 바람이 올 땐 두 손으로 꼭 버티렴.", "나는 여기서 쉬어 가련다. 조심히 다녀오너라!" } : null;
+                if (say != null) SpawnNpcSpot(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니", CW(nx, ty, ZP + 0.15f), say);
+                // a log to sit on and a pile of wishing stones
                 ClayKit.Obj("Bench", ClayKit.RoundedBox(new Vector3(1.1f, 0.22f, 0.3f), 0.1f, 4, 0.03f, 81), mWood, CW(nx + 150, ty, ZP + 1.3f) + Vector3.up * 0.2f, Vector3.one, Quaternion.Euler(0, 12, 0), world);
                 foreach (float bx in new[] { -0.4f, 0.4f }) ClayKit.Obj("BenchLeg", ClayKit.RoundedBox(new Vector3(0.14f, 0.2f, 0.24f), 0.05f, 3, 0.02f, 82), mWood, CW(nx + 150, ty, ZP + 1.3f) + new Vector3(bx, 0.08f, 0), Vector3.one, Quaternion.Euler(0, 12, 0), world);
                 for (int i = 0; i < 5; i++) ClayKit.Obj("Cairn", lump(90 + i, 0.2f), mRock, CW(nx + 300, ty, ZP + 0.9f) + Vector3.up * (0.09f + i * 0.14f), new Vector3(0.42f - i * 0.065f, 0.16f, 0.36f - i * 0.055f), Quaternion.Euler(0, i * 47, 0), world);
-                cc.npc.Pose(0f);
+                if (shelter)
+                {   // the big shelter: a lodge with lit windows, stone lanterns and a fire. Out of hearts brings the climber back here.
+                    var mStone = ClayKit.Mat("Stone", new Color(0.66f, 0.66f, 0.68f), 0.22f);
+                    var mLamp = ClayKit.Mat("LanternGlow", new Color(1f, 0.85f, 0.55f), 0.4f, 0f, new Color(2.6f, 1.6f, 0.6f));
+                    var mFire = ClayKit.Mat("Campfire", new Color(1f, 0.55f, 0.15f), 0.4f, 0f, new Color(3.2f, 1.3f, 0.3f));
+                    Cabin(CW(nx + 110, ty, ZP + 4.2f), mWood, mTrunk, mLamp, world);
+                    foreach (int sgn in new[] { 1, -1 }) Lantern(CW(nx + 110, ty, ZP + 2.6f) + Vector3.right * sgn * 1.3f, mStone, mLamp, world);
+                    Vector3 fp = CW(nx + 270, ty, ZP + 2.2f);
+                    for (int i = 0; i < 6; i++) ClayKit.Obj("FireStone", lump(120 + i, 0.2f), mRock, fp + Quaternion.Euler(0, i * 60, 0) * Vector3.forward * 0.3f + Vector3.up * 0.05f, Vector3.one * 0.17f, null, world);
+                    for (int i = 0; i < 3; i++) ClayKit.Obj("FireLog", ClayKit.RoundedBox(new Vector3(0.42f, 0.09f, 0.09f), 0.04f, 3, 0.02f, 130 + i), mTrunk, fp + Vector3.up * 0.1f, Vector3.one, Quaternion.Euler(0, i * 60, 12), world);
+                    ClayKit.Obj("Flame", lump(126, 0.3f), mFire, fp + Vector3.up * 0.3f, new Vector3(0.24f, 0.42f, 0.24f), null, world);
+                    ClayKit.Obj("Flame", lump(127, 0.3f), mFire, fp + new Vector3(0.07f, 0.2f, -0.05f), new Vector3(0.16f, 0.26f, 0.16f), null, world);
+                }
+                if (cc.npc != null) cc.npc.Pose(0f);
             }
             cc.Pose(0f);
             cc.ClearRopes();      // the rope physics bodies are made when the scene runs, not saved in it

@@ -77,6 +77,22 @@ namespace ClayClimb
         }
         void OnDestroy() { if (Application.isPlaying && rivalOf == null) Physics.simulationMode = SimulationMode.FixedUpdate; }
 
+        int journeyRestarts; bool journeyInit;
+        /// <summary>Hearts travel with the hero from place to place; out of hearts sends them back to the last shelter; at the flag Enter goes on. True = the scene is being left.</summary>
+        bool JourneyTick(Keyboard k)
+        {
+            if (!Application.isPlaying) return false;
+            var m = Sim;
+            if (!journeyInit) { journeyInit = true; journeyRestarts = m.restarts; if (Journey.hearts > 0) m.hearts = Journey.hearts; }
+            if (m.restarts != journeyRestarts)
+            {
+                journeyRestarts = m.restarts; string was = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                Journey.BackToShelter(); if (Journey.ShelterFor(was) != was && System.Array.IndexOf(Journey.Order, was) >= 0) return true;
+            }
+            Journey.hearts = m.hearts;
+            if (m.done && npc == null && Journey.HasNext && k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) { Journey.Next(); return true; }
+            return false;
+        }
         void Update()
         {
             var k = Keyboard.current;
@@ -86,7 +102,8 @@ namespace ClayClimb
                 for (float left = Mathf.Min(Time.deltaTime, 0.05f); left > 1e-6f; left -= 1f / 120f) { float h = Mathf.Min(1f / 120f, left); rm.Step(h, BrainKeys(h)); }
                 return;
             }
-            if (k != null && k.rKey.wasPressedThisFrame) { sim = NewSim(); visOff = Vector3.zero; raceWinner = 0; if (rival != null) rival.sim = null; }
+            if (k != null && k.rKey.wasPressedThisFrame) { sim = NewSim(); visOff = Vector3.zero; raceWinner = 0; if (rival != null) rival.sim = null; journeyInit = false; }
+            if (JourneyTick(k)) return;
             if (rival != null && Sim.restarts != lastRestarts) { lastRestarts = Sim.restarts; raceWinner = 0; rival.sim = null; }   // out of hearts: the race starts over too
             if (rival != null && raceWinner == 0) { raceWinner = Sim.done ? 1 : rival.Sim.done ? 2 : 0; if (raceWinner == 2) Sim.LoseRace(rival.climberName); }
             if (!useKeyboard || k == null) return;
@@ -712,7 +729,7 @@ namespace ClayClimb
                 Bar(new Rect(Wd * 0.14f, Hh * 0.13f, Wd * 0.72f, 50), new Color(0.12f, 0.08f, 0.05f, .8f));
                 GUI.Label(new Rect(Wd * 0.14f, Hh * 0.13f, Wd * 0.72f, 50), m.msg, big);
             }
-            if (m.done) Shadow(new Rect(0, Hh * 0.13f + 56, Wd, 30), "기록 " + Mathf.FloorToInt(m.t / 60) + ":" + Mathf.FloorToInt(m.t % 60).ToString("00") + " · 남은 하트 " + m.hearts + " · R 다시", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
+            if (m.done) Shadow(new Rect(0, Hh * 0.13f + 56, Wd, 30), "기록 " + Mathf.FloorToInt(m.t / 60) + ":" + Mathf.FloorToInt(m.t % 60).ToString("00") + " · 남은 하트 " + m.hearts + (npc == null && Journey.HasNext ? " · Enter 다음 길로" : " · R 다시"), new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             Shadow(new Rect(20, Hh - 36, Wd - 40, 30), "Z 왼손 · X 오른손 (누르는 동안만 잡음)   방향키: 뗀 손 움직이기 / 양손일 때 ↑당기기 ↓펴기 ←→흔들기   C 점프·다리 감기·브레이크   R 처음부터", small);
         }
         void Bar(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = o; }
