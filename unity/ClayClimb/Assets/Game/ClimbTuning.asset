@@ -15,7 +15,7 @@ MonoBehaviour:
   handSpeed: 1
   pullSpeed: 120
   footStepTime: 0.16
-  ledgeClimbTime: 0.65
+  ledgeClimbTime: 1.1
   swingPump: 520
   ropeSegMass: 0.12
   ropeDamping: 0.5

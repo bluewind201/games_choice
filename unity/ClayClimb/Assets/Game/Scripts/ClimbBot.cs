@@ -66,7 +66,7 @@ namespace ClayClimb
                 if (m.x < cx - 3) k.r = true; else if (m.x > cx + 3) k.l = true; else
                 {   // reach up: each hand takes its own hold (after a moment of no luck, whichever hold a hand finds)
                     k.u = true; groundT += 1f / 120f;
-                    if (m.pl != 0 && groundT < 0.15f) { }   // just climbed onto the shelf: hands open first: a grab is a fresh press
+                    if (m.pl != 0 && groundT < 1.3f) { }   // just climbed onto the shelf: hands open first: a grab is a fresh press
                     else if (IsHold(m.HL.tgt) && (m.HL.tgt.h == startA || groundT > 1.2f)) holdL = true;
                     else if (IsHold(m.HR.tgt) && m.HR.tgt.h == startB) holdR = true;
                 }

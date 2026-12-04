@@ -13,7 +13,7 @@ namespace ClayClimb
         [Tooltip("뗀 손이 움직이는 빠르기 배율")] public float handSpeed = 1f;
         [Tooltip("양손으로 몸을 끌어올리는 빠르기")] public float pullSpeed = 120f;
         [Tooltip("발 하나를 옮기는 데 걸리는 시간(초)")] public float footStepTime = 0.16f;
-        [Tooltip("정상에서 턱을 넘어 올라서는 시간(초)")] public float ledgeClimbTime = 0.65f;
+        [Tooltip("정상에서 턱을 넘어 올라서는 시간(초)")] public float ledgeClimbTime = 1.1f;
 
         [Header("밧줄 공통 (물리엔진: 마디 강체 + 관절)")]
         [Tooltip("좌우로 흔드는 힘 (스윙 가속도)")] public float swingPump = 520f;

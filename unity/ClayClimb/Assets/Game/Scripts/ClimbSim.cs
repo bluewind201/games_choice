@@ -56,8 +56,8 @@ namespace ClayClimb
             public static readonly int[][] StageSeedPool =
             {
                 new[] { 1, 2, 4, 5, 3 }, new[] { 1, 2, 3, 4, 5 }, new[] { 1, 2, 3, 4, 5 },
-                new[] { 3, 2, 5, 4, 1 }, new[] { 7, 3, 8, 5, 2 }, new[] { 7, 15, 14, 8, 4 },
-                new[] { 7, 1, 3, 2, 5 }, new[] { 8, 13, 6, 18, 10 }, new[] { 4, 9, 5, 2, 3 },
+                new[] { 3, 2, 5, 4, 1 }, new[] { 7, 3, 8, 5, 2 }, new[] { 7, 8, 3, 2, 4 },
+                new[] { 7, 1, 3, 2, 5 }, new[] { 8, 13, 6, 18, 10 }, new[] { 4, 25, 3, 2, 12 },
             };
             /// <summary>variant picks another proven wall of the same stage (a retry or a second mountain does not repeat the same holds).</summary>
             public static WallSpec Stage(int n, int variant = 0)
