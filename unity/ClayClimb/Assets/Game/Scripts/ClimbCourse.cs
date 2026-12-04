@@ -29,8 +29,11 @@ namespace ClayClimb
         float camD = 0.6f, camSide = 1f, pushX, tiltNow;
         public bool useKeyboard = true;
 
+        [Header("Quest: a generated wall (off = the first full course)")]
+        public bool wallMode; public ClimbSim.WallSpec wall;
         public ClimbSim sim;
-        public ClimbSim Sim { get { if (sim == null) sim = new ClimbSim(); return sim; } }
+        ClimbSim NewSim() => wallMode && wall != null ? new ClimbSim(wall) : new ClimbSim();
+        public ClimbSim Sim { get { if (sim == null) sim = NewSim(); return sim; } }
 
         // look
         public const float WallGap = 0.34f;   // body stands this far in front of a wall face
@@ -49,13 +52,13 @@ namespace ClayClimb
         ClimbTuning T { get { if (tuning == null) tuning = ScriptableObject.CreateInstance<ClimbTuning>(); return tuning; } }
         GUIStyle big, small, popStyle; Texture2D white;
 
-        void Awake() { sim = new ClimbSim(); if (Application.isPlaying) Physics.simulationMode = SimulationMode.Script; }   // ropes are stepped from Pose()
+        void Awake() { sim = NewSim(); if (Application.isPlaying) Physics.simulationMode = SimulationMode.Script; }   // ropes are stepped from Pose()
         void OnDestroy() { if (Application.isPlaying) Physics.simulationMode = SimulationMode.FixedUpdate; }
 
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && k.rKey.wasPressedThisFrame) { sim = new ClimbSim(); visOff = Vector3.zero; }
+            if (k != null && k.rKey.wasPressedThisFrame) { sim = NewSim(); visOff = Vector3.zero; }
             if (!useKeyboard || k == null) return;
             var keys = new ClimbKeys
             {
@@ -79,6 +82,7 @@ namespace ClayClimb
         float WantZ()
         {
             var m = Sim;
+            if (!m.classic) return m.s == ClimbSim.S.Ground && m.pl > 0 ? 0.9f : 0f;
             if (m.s == ClimbSim.S.Ground) return PlatZ(m.pl);
             if (m.B.x < 800 && m.B.y > 690) return 0f;
             if (m.B.x > 2800 && m.B.y < 640) return 1.8f;
@@ -215,13 +219,13 @@ namespace ClayClimb
                 // keep the body out of the rock: beside a cliff face that stands in the hero's lane, the body is drawn
                 // a body's half width away from it (the rules still use the sim position)
                 float push = 0f;
-                if (zNow > 0.5f && zNow < 1.3f)
+                if (m.classic && zNow > 0.5f && zNow < 1.3f)
                 {
                     const float rad = 0.31f;
                     float bx = (cSim + visOff).x, byPx = m.B.y - 10;
                     for (int i = 1; i <= 4; i++)
                     {
-                        var k = ClimbSim.BLOCKS[i]; if (byPx < k[1] + 6) continue;
+                        var k = m.BLOCKS[i]; if (byPx < k[1] + 6) continue;
                         float x1 = k[0] * S, x2 = k[2] * S, mid = (x1 + x2) * 0.5f;
                         if (bx > x1 - rad && bx <= mid) push = x1 - rad - bx;
                         else if (bx < x2 + rad && bx > mid) push = x2 + rad - bx;
@@ -309,7 +313,7 @@ namespace ClayClimb
 
             // ---- ropes, holds, markers
             if (m.HL.g != null && m.HR.g == null) lastHandLeft = true; else if (m.HR.g != null && m.HL.g == null) lastHandLeft = false;
-            hang[0].Draw(rope0Segs, 0.07f); hang[1].Draw(rope1Segs, 0.07f); chRap.Draw(rapSegs, 0.06f); chTrav.Draw(travSegs, 0.07f);
+            if (hang[0] != null) { hang[0].Draw(rope0Segs, 0.07f); hang[1].Draw(rope1Segs, 0.07f); chRap.Draw(rapSegs, 0.06f); chTrav.Draw(travSegs, 0.07f); }
             Seg(rope0, Vector3.zero, Vector3.zero, 0); Seg(rope1, Vector3.zero, Vector3.zero, 0); Seg(rapTop, Vector3.zero, Vector3.zero, 0); Seg(rapBottom, Vector3.zero, Vector3.zero, 0);
             if (holds != null && holdBase != null)
                 for (int i = 0; i < holds.Length && i < m.HOLDS.Count; i++)
@@ -326,7 +330,8 @@ namespace ClayClimb
             {
                 // closer on the walls and ropes, wider where the player has to see the far side of a gap
                 float wantD = T.camNear, wantSide = 1f; Vector3 tgt = W(m.B.x, m.B.y - 10, 0.9f);
-                if (m.B.x > 1250 && m.B.x < 1860 && m.B.y < 700) wantD = T.camSwing;
+                if (!m.classic) { }
+                else if (m.B.x > 1250 && m.B.x < 1860 && m.B.y < 700) wantD = T.camSwing;
                 else if (m.s == ClimbSim.S.Rappel) { wantD = T.camMid; wantSide = -1.6f;   // look from the right, so the cliff edge does not hide the hero
                     tgt += Vector3.down * 0.9f; }
                 else if (m.B.x > 2190 && m.B.x < 2790) wantD = T.camMid;
@@ -397,6 +402,7 @@ namespace ClayClimb
         /// <summary>Hands grip the ropes through pins, the climber's weight loads the traverse rope, then the physics engine steps.</summary>
         void StepRopes(ClimbSim m, float dt, Vector3 hwL, Vector3 hwR)
         {
+            if (!m.classic) return;
             if (physRoot == null) BuildRopes(m);
             bool reset = ropeSim != m; ropeSim = m;
             if (reset)
@@ -569,7 +575,7 @@ namespace ClayClimb
                 string pr = "";
                 if (m.s == ClimbSim.S.Ground && !m.done)
                 {
-                    string pn = ClimbSim.PL[m.pl].n;
+                    string pn = m.classic ? m.PL[m.pl].n : "";
                     if (m.HL.tgt != null || m.HR.tgt != null) pr = "Z·X 눌러 잡기";
                     if (pn == "P3" && m.x >= 2035) pr = "↓ 하강";
                     if (pn == "P2" && m.x > 1240 && pr == "") pr = "↗ 누르고 Z·X";

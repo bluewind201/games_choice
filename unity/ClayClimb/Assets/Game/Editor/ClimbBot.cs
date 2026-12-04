@@ -36,6 +36,12 @@ namespace ClayClimb.EditorTools
         void Ground(ref ClimbKeys k)
         {
             holdL = holdR = false; cKey = false; swingPhase = 0; wallTgt = null; wallMover = -1; kickRock = null; charging = false; travEnd = false; phaseT = 0;
+            if (!m.classic)
+            {   // a single generated wall: walk under its middle, reach up, and at the top walk to the flag
+                float cx = (m.WALLS[0].x1 + m.WALLS[0].x2) * 0.5f - 24;
+                if (m.pl != 0) k.r = true; else if (m.x < cx - 5) k.r = true; else if (m.x > cx + 5) k.l = true; else { k.u = true; if (IsHold(m.HL.tgt)) holdL = true; }
+                return;
+            }
             switch (m.pl)
             {
                 case 0: if (m.x < 556) k.r = true; else if (m.x > 566) k.l = true; else { k.u = true; if (IsHold(m.HL.tgt)) holdL = true; } break;
@@ -71,7 +77,7 @@ namespace ClayClimb.EditorTools
             if (m.HR.g == null && holdR && m.HR.win <= 0) holdR = false;
             if (n != lastN) { phaseT = 0; lastN = n; }
             float bx = m.B.x;
-            if (m.OnRopeKind() == ClimbSim.GK.Trav || (bx > 2225 && bx < 2765 && m.B.y > 950 && n == 0)) Trav(ref k, n);
+            if (m.OnRopeKind() == ClimbSim.GK.Trav || (m.classic && bx > 2225 && bx < 2765 && m.B.y > 950 && n == 0)) Trav(ref k, n);
             else if (swingPhase > 0) Swing(ref k, dt, n);
             else if (m.HeldRope(0)) Rope0(ref k, n);
             else Wall(ref k, n);
@@ -102,7 +108,7 @@ namespace ClayClimb.EditorTools
                 float sc = -hd.y - pen - 0.15f * Mathf.Abs(hd.x - m.B.x);
                 if (sc > bs) { bs = sc; best = new Vector2(hd.x, hd.y); tol = hd.t == ClimbSim.HT.Crimp ? 5.5f : hd.t == ClimbSim.HT.Jug ? 8f : 10f; }
             }
-            foreach (var p in ClimbSim.PL)
+            foreach (var p in m.PL)
             {
                 if (p.n == "P0" || p.n == "P4" || p.n == "P5") continue;
                 var e = new Vector2(Mathf.Clamp(sh.x, p.a - 8, p.b + 8), p.y + 2);

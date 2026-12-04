@@ -35,8 +35,16 @@ namespace ClayClimb.EditorTools
         }
 
         [MenuItem("ClayClimb/5. Build climb course scene")]
-        public static void BuildClimb()
+        public static void BuildClimb() => BuildQuestScene(null, ClimbScene);
+
+        public static string WallScene(int level) => $"Assets/Scenes/Wall_L{level}.unity";
+        /// <summary>Three rock wall quests of rising difficulty, made from numbers (ClimbSim.WallSpec).</summary>
+        [MenuItem("ClayClimb/8. Build wall quests (3 levels)")]
+        public static void BuildWalls() { for (int i = 1; i <= 3; i++) BuildQuestScene(ClimbSim.WallSpec.Level(i), WallScene(i)); }
+
+        static void BuildQuestScene(ClimbSim.WallSpec spec, string scenePath)
         {
+            bool classicScene = spec == null;
             Directory.CreateDirectory(MatDir);
             ClayKit.Begin();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -101,6 +109,8 @@ namespace ClayClimb.EditorTools
             ClayKit.Coat = 0.2f;
 
             // ---- rock masses (same outline as the tested layout, pushed back and forth in depth)
+            if (classicScene)
+            {
             CBox("Ground", -700, 1300, 1010, 1750, -7f, G, mCliff, world, 0.25f, 0.03f, 1);
             CBox("GroundBack", -700, 1300, 400, 1750, G, ZB, mCliff, world, 0.25f, 0.03f, 10);
             CBox("Block1", 400, 700, 1010, 1750, G, ZB, mCliff, world, 0.3f, 0.04f, 2);
@@ -111,12 +121,16 @@ namespace ClayClimb.EditorTools
             CBox("Block6", 2820, 650, 3500, 1160, ZP + G, ZB, mCliff, world, 0.3f, 0.04f, 7);
             CBox("Bed1", 1280, 1420, 1840, 1750, ZF - 4, ZB, mCliff2, world, 0.1f, 0.02f, 8);
             CBox("Bed2", 2210, 1300, 2760, 1750, ZF - 4, ZB, mCliff2, world, 0.1f, 0.02f, 9);
+            }
             // strata bands: thin darker layers wrapped around each mass
             void Band(float x1, float x2, float y, float z0, int seed) =>
                 CBox("Strata", x1 - 3, y, x2 + 3, y + 16, z0 - 0.04f, ZB, mCliff2, world, 0.08f, 0.03f, seed);
+            if (classicScene)
+            {
             for (int y = 840; y < 1300; y += 170) Band(1010, 1300, y - 320 + (y % 3) * 20, ZF, y);
             for (int y = 520; y < 1300; y += 190) { Band(1010, 1300, y, ZF, y + 1); Band(1820, 2080, y + 40, ZF, y + 2); }
             Band(2740, 3500, 1230, ZF, 31); Band(2080, 2230, 1240, ZF, 32); Band(400, 1010, 1420, G, 33);
+            }
             // tops: ochre soil caps with grass tufts and trees set back from the path
             void Cap(float x1, float x2, float y, float z0, float z1, int seed, float pathZ, bool plants = true, float treeX2 = 1e9f)
             {
@@ -141,9 +155,12 @@ namespace ClayClimb.EditorTools
                     else ClayKit.Obj("Bush", lump(60 + i % 5, 0.25f), i % 2 == 0 ? mGrass : mMoss, p + Vector3.up * 0.12f, new Vector3(0.5f + R() * 0.4f, 0.3f + R() * 0.2f, 0.5f + R() * 0.3f), Quaternion.Euler(0, R() * 360, 0), world);
                 }
             }
+            if (classicScene)
+            {
             Cap(-700, 1010, 1300, -7f, G, 11, 0f, false); Cap(-700, 400, 1300, G, ZB, 18, 0f);
             Cap(400, 1010, 700, G, ZB, 12, ZP, true, 870); Cap(1010, 1300, 300, ZF, ZB, 13, ZP); Cap(1820, 2080, 330, ZF, ZB, 14, ZP);
             Cap(2080, 2230, 1150, ZF, ZB, 15, ZP, true, 0); Cap(2740, 3500, 1150, ZF, ZP + G, 16, ZP); Cap(2820, 3500, 650, ZP + G, ZB, 17, 1.8f);
+            }
             // water in the two gaps
             void Water(float x1, float x2, float y, int seed)
             {
@@ -151,17 +168,37 @@ namespace ClayClimb.EditorTools
                 var w = ClayKit.Obj("Water", ClayKit.WaterSheet(seed), mRiver, (a + b) * 0.5f, new Vector3(b.x - a.x, 1f, b.z - a.z), null, world);
                 w.AddComponent<WaterFlow>().speed = new Vector2(0.01f, -0.08f);
             }
+            if (classicScene)
+            {
             Water(1290, 1830, 1380, 1); Water(2220, 2750, 1260, 2);
+            }
 
             // ---- climbing faces
+            if (classicScene)
+            {
             CBox("WallA", 410, 696, 760, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
             CBox("WallB", 2820, 646, 3060, 1142, ZP + G - 0.05f, ZP + G + 0.2f, mPanel, world, 0.05f, 0.02f, 22);
             CBox("Overhang", 2816, 770, 3064, 935, ZP + G - 0.11f, ZP + G + 0.2f, mOver, world, 0.05f, 0.04f, 23);
+            }
 
             // ---- the course object
             var root = new GameObject("ClimbCourse");
             var cc = root.AddComponent<ClimbCourse>();
-            var sim = new ClimbSim();
+            var sim = classicScene ? new ClimbSim() : new ClimbSim(spec);
+            cc.wallMode = !classicScene; cc.wall = spec;
+            if (!classicScene)
+            {   // one wall: ground in front, the rock mass with the climbing panel, the top with the flag
+                float wx1 = sim.WALLS[0].x1, wx2 = sim.WALLS[0].x2, topY = sim.WALLS[0].y1, gx = sim.goalX;
+                CBox("Ground", -700, 1300, wx2 + 250, 1750, -7f, G, mCliff, world, 0.25f, 0.03f, 1);
+                CBox("GroundBack", -700, 1300, wx1 - 10, 1750, G, ZB, mCliff, world, 0.25f, 0.03f, 10);
+                CBox("Block1", wx1 - 10, topY, wx2 + 250, 1750, G, ZB, mCliff, world, 0.3f, 0.04f, 2);
+                for (float y = topY + 150; y < 1300; y += 180) Band(wx2 + 6, wx2 + 250, y, G, (int)y);   // beside the climbing panel, never across it
+                Cap(-700, wx2 + 250, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f);
+                Cap(wx1 - 10, wx2 + 250, topY, G, ZB, 12, ZP, true, wx2 + 60);
+                CBox("WallA", wx1, topY - 4, wx2, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
+                CBox("FlagPole", gx + 46, topY - 110, gx + 53, topY, ZP + 0.3f, ZP + 0.38f, mWood, world, 0.03f, 0f, 61);
+                ClayKit.Obj("Flag", ClayKit.RoundedBox(new Vector3(0.6f, 0.36f, 0.04f), 0.015f, 2, 0.02f, 62), mFlag, CW(gx + 80, topY - 84, ZP + 0.34f), Vector3.one, Quaternion.Euler(0, 0, -4), world);
+            }
             var holdRoot = new GameObject("Holds").transform; holdRoot.SetParent(world);
             cc.holds = new Transform[sim.HOLDS.Count];
             for (int i = 0; i < sim.HOLDS.Count; i++)
@@ -177,13 +214,18 @@ namespace ClayClimb.EditorTools
             }
 
             // ---- ropes and what they hang from
+            if (classicScene)
+            {
             cc.rope0 = CRope("Rope0", mRope, world); cc.rope1 = CRope("SwingRope", mRope, world);
             Transform[] Pieces(string name, int count) { var arr = new Transform[count]; for (int i = 0; i < count; i++) arr[i] = CRope(name, mRope, world); return arr; }
             cc.rope0Segs = Pieces("Rope0Piece", 16); cc.rope1Segs = Pieces("SwingRopePiece", 18); cc.rapSegs = Pieces("RappelRopePiece", 40);
+            }
             const string tunePath = "Assets/Game/ClimbTuning.asset";
             var tune = AssetDatabase.LoadAssetAtPath<ClimbTuning>(tunePath);
             if (tune == null) { tune = ScriptableObject.CreateInstance<ClimbTuning>(); AssetDatabase.CreateAsset(tune, tunePath); }
             cc.tuning = tune;
+            if (classicScene)
+            {
             cc.rapTop = CRope("RappelRopeTop", mRope, world); cc.rapBottom = CRope("RappelRopeBottom", mRope, world);
             // beam for the wind-blown rope
             CBox("Beam", 950, 280, 1030, 292, ZP - 0.07f, ZP + 0.07f, mWood, world, 0.04f, 0.01f, 41);
@@ -221,6 +263,7 @@ namespace ClayClimb.EditorTools
             // summit flag
             CBox("FlagPole", 3196, 540, 3203, 650, 1.8f + 0.3f, 1.8f + 0.38f, mWood, world, 0.03f, 0f, 61);
             ClayKit.Obj("Flag", ClayKit.RoundedBox(new Vector3(0.6f, 0.36f, 0.04f), 0.015f, 2, 0.02f, 62), mFlag, CW(3230, 566, 2.14f), Vector3.one, Quaternion.Euler(0, 0, -4), world);
+            }
             // start sign
             Signpost(CW(60, 1300, -0.9f), mWood, world);
 
@@ -266,12 +309,12 @@ namespace ClayClimb.EditorTools
             cc.Pose(0f);
             cc.ClearRopes();      // the rope physics bodies are made when the scene runs, not saved in it
 
-            EditorSceneManager.SaveScene(scene, ClimbScene);
+            EditorSceneManager.SaveScene(scene, scenePath);
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            if (!list.Exists(s => s.path == ClimbScene)) list.Add(new EditorBuildSettingsScene(ClimbScene, true));
+            if (!list.Exists(s => s.path == scenePath)) list.Add(new EditorBuildSettingsScene(scenePath, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
-            Debug.Log($"[ClayClimb] Climb course built: {ClimbScene} holds={sim.HOLDS.Count}");
+            Debug.Log($"[ClayClimb] Climb course built: {scenePath} holds={sim.HOLDS.Count}");
         }
 
         static Vector3 Bez(Vector3 a, Vector3 b, Vector3 c, float t) => Vector3.Lerp(Vector3.Lerp(a, b, t), Vector3.Lerp(b, c, t), t);
@@ -326,9 +369,11 @@ namespace ClayClimb.EditorTools
             string dir = "D:/Unity/video_frames";
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             Directory.CreateDirectory(dir); Directory.CreateDirectory(ClimbOut);
-            EditorSceneManager.OpenScene(ClimbScene);
+            // CLIMB_LEVEL=1..3 records that wall quest instead of the full course
+            int level; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_LEVEL"), out level);
+            EditorSceneManager.OpenScene(level > 0 ? WallScene(level) : ClimbScene);
             var cc = Object.FindFirstObjectByType<ClimbCourse>();
-            var m = cc.sim = new ClimbSim();
+            var m = cc.sim = level > 0 ? new ClimbSim(ClimbSim.WallSpec.Level(level)) : new ClimbSim();
             // CLIMB_FROM=1..5 records from that section only (quick looks while tuning)
             int from; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_FROM"), out from);
             if (from > 0) m.Warp(from, new float[] { 0, 500, 1100, 1900, 2100, 2800 }[from]);

@@ -20,6 +20,32 @@ namespace ClayClimb
         public class Face { public float x, y1, y2; public bool solidLeft; }
         public class Wall { public float x1, x2, y1, y2; public bool hasOver; public float over0, over1; }
         public enum HT { Jug, Crimp, Sloper, Rest, Crumble, Top, Foot }
+
+        /// <summary>
+        /// A rock wall quest described by numbers: the same recipe makes an easy first wall or a tall mean one.
+        /// </summary>
+        [System.Serializable]
+        public class WallSpec
+        {
+            public int level = 1, seed = 7;
+            public float height = 590, width = 350;       // sim pixels (87 px = 1 m)
+            public float rowGap = 56, colGap = 74;        // distance between hand holds: wider = longer reaches
+            public float crimp = .24f, sloper = .09f, crumble = .06f;   // share of small, slippery and breaking holds
+            public float footDensity = .8f;               // how many foot holds there are (fewer = more hanging on the arms)
+            public int restEvery = 6;                     // a row of green rest holds every this many rows (0 = none)
+            public static WallSpec Level(int n)
+            {
+                switch (n)
+                {
+                    case 1: return new WallSpec { level = 1, seed = 3, height = 590, rowGap = 56, colGap = 74, crimp = .18f, sloper = .06f, crumble = .04f, footDensity = .85f, restEvery = 6 };
+                    case 2: return new WallSpec { level = 2, seed = 4, height = 950, rowGap = 56, colGap = 76, crimp = .26f, sloper = .10f, crumble = .08f, footDensity = .7f, restEvery = 7 };
+                    default: return new WallSpec { level = 3, seed = 31, height = 1400, rowGap = 58, colGap = 78, crimp = .30f, sloper = .12f, crumble = .10f, footDensity = .55f, restEvery = 9 };
+                }
+            }
+        }
+        /// <summary>true = the first hand-built course with all six sections; false = one generated quest.</summary>
+        public bool classic = true; public WallSpec wallSpec;
+        public int goalPl = 6; public float goalX = 3150, startX = 120;
         public class Hold { public float x, y; public HT t; public float tm; public bool broken; }
         public enum GK { Hold, Rope, Trav, Edge }
         public class Grab { public GK kind; public Hold h; public int ri; public float r; public Plat pl; public float x, y, q, d; }
@@ -35,22 +61,22 @@ namespace ClayClimb
         public struct Pop { public float x, y, t; public string m; public bool bad; }
         public enum S { Ground, Climb, Rappel }
 
-        public static readonly Plat[] PL =
+        public Plat[] PL =
         {
             new Plat{n="P0",y=1300,a=20,b=760}, new Plat{n="P1",y=700,a=420,b=990}, new Plat{n="P2",y=300,a=1015,b=1295},
             new Plat{n="P3",y=330,a=1820,b=2075}, new Plat{n="P4",y=1150,a=2085,b=2228}, new Plat{n="P5",y=1150,a=2745,b=3050},
             new Plat{n="P6",y=650,a=2830,b=3280},
         };
-        public static readonly float[][] BLOCKS =
+        public float[][] BLOCKS =
         {
             new float[]{400,700,1010,1400}, new float[]{1010,300,1300,1400}, new float[]{1820,330,2080,1400},
             new float[]{2080,1150,2230,1400}, new float[]{2740,1150,3300,1400}, new float[]{2820,650,3300,1150},
         };
-        public static readonly Face[] FACES =
+        public Face[] FACES =
         {
             new Face{x=1300,y1=300,y2=1450,solidLeft=true}, new Face{x=1820,y1=330,y2=1450}, new Face{x=1010,y1=300,y2=700},
         };
-        public static readonly Wall[] WALLS =
+        public Wall[] WALLS =
         {
             new Wall{x1=410,x2=760,y1=700,y2=1290}, new Wall{x1=2820,x2=3060,y1=650,y2=1140,hasOver=true,over0=770,over1=935},
         };
@@ -60,12 +86,12 @@ namespace ClayClimb
         public const float RAP_X = 2080, RAP_Y1 = 330, RAP_Y2 = 1150, TR_X1 = 2240, TR_X2 = 2740, TR_Y = 1040;
 
         public readonly List<Hold> HOLDS = new List<Hold>();
-        public readonly Rope[] ROPES =
+        public Rope[] ROPES =
         {
             new Rope{ax=962,ay=290,L=415,Lc=250,wind=true,face=1004},
             new Rope{ax=1500,ay=40,L=340,Lc=220,parkX=1288,parkY=250,parked=true},
         };
-        public readonly Rock[] ROCKS = { new Rock{y=590,h=22,p=40}, new Rock{y=800,h=26,p=70}, new Rock{y=1005,h=24,p=55} };
+        public Rock[] ROCKS = { new Rock{y=590,h=22,p=40}, new Rock{y=800,h=26,p=70}, new Rock{y=1005,h=24,p=55} };
 
         static float Q(Grab g) => g.kind == GK.Rope ? 1.15f : g.kind != GK.Hold ? 1f : QH(g.h.t);
         static float QH(HT t) { switch (t) { case HT.Crimp: return 1.9f; case HT.Sloper: return 1.3f; case HT.Rest: return .3f; case HT.Top: return .8f; default: return 1f; } }
@@ -86,6 +112,34 @@ namespace ClayClimb
 
         ClimbKeys held, prev; readonly List<char> edges = new List<char>();
 
+        public ClimbSim(WallSpec w)
+        {
+            classic = false; wallSpec = w; seed = w.seed;
+            float wx1 = 410, wx2 = wx1 + w.width, topY = 1290 - w.height;
+            PL = new[] { new Plat { n = "P0", y = 1300, a = 20, b = wx2 }, new Plat { n = "T1", y = topY, a = wx1 + 10, b = wx2 + 230 } };
+            BLOCKS = new[] { new float[] { wx1 - 10, topY, wx2 + 250, 1400 } };
+            FACES = new Face[0]; WALLS = new[] { new Wall { x1 = wx1, x2 = wx2, y1 = topY, y2 = 1290 } };
+            ROPES = new Rope[0]; ROCKS = new Rock[0];
+            goalPl = 1; goalX = wx2 + 140; startX = 120;
+            int row = 0;
+            for (float y = 1192; y > topY + 40; y -= w.rowGap, row++)
+                for (float hx = wx1 + 38 + (row % 2) * w.colGap * .5f; hx < wx2 - 20; hx += w.colGap)
+                {
+                    double r = Rnd(); HT t = r < w.crimp ? HT.Crimp : r < w.crimp + w.sloper ? HT.Sloper : r < w.crimp + w.sloper + w.crumble ? HT.Crumble : HT.Jug;
+                    if (w.restEvery > 0 && row % w.restEvery == w.restEvery - 2 && hx > wx1 + w.width * .25f && hx < wx1 + w.width * .78f) t = HT.Rest;
+                    if (row == 0) t = HT.Jug;
+                    double ox = (Rnd() - .5) * 14, oy = (Rnd() - .5) * 12;
+                    H((float)(hx + ox), (float)(y + oy), t);
+                }
+            for (float hx = wx1 + 82; hx < wx2 - 40; hx += 96) H(hx, topY + 8, HT.Top);
+            for (float y = 1270; y > topY + 40; y -= 34)
+                for (double hx = wx1 + 20; hx < wx2 - 10; hx += 58 + ((y / 34.0) % 3) * 7)
+                    if (Rnd() < w.footDensity) { double ox = Rnd() * 20, oy = Rnd() * 10; H((float)(hx + ox), (float)(y + oy), HT.Foot); }
+            seedStart = w.seed;
+            Reset();
+            Say("↑ 누른 채 Z(왼손)·X(오른손)로 벽을 잡아요", 3);
+        }
+        long seedStart = 7;
         public ClimbSim()
         {
             // wall A (staggered grid, mixed hold types)
@@ -132,13 +186,13 @@ namespace ClayClimb
         Hand Hd(bool left) => left ? HL : HR;
         bool HeldHand(Hand h) => h.left ? held.z : held.x;
 
-        void ResetRopes() { ROPES[0].th = 0; ROPES[0].om = 0; ROPES[1].parked = true; ROPES[1].th = 0; ROPES[1].om = 0; }
+        void ResetRopes() { if (!classic) return; ROPES[0].th = 0; ROPES[0].om = 0; ROPES[1].parked = true; ROPES[1].th = 0; ROPES[1].om = 0; }
         public void Reset()
         {
-            seed = 7; foreach (var h in HOLDS) { h.broken = false; h.tm = 0; }
-            hearts = 5; t = 0; msg = ""; msgT = 0; done = false; section = "출발"; cpPl = 0; cpX = 120; pops.Clear();
+            seed = seedStart; foreach (var h in HOLDS) { h.broken = false; h.tm = 0; }
+            hearts = 5; t = 0; msg = ""; msgT = 0; done = false; section = "출발"; cpPl = 0; cpX = startX; pops.Clear();
             gustT = 3; gust = 0; warn = 0; ResetRopes();
-            s = S.Ground; pl = 0; x = 120; B = new Vector2(120, 1256); v = Vector2.zero; face = 1; walk = 0; arm = ARM_MAX;
+            s = S.Ground; pl = 0; x = startX; B = new Vector2(startX, PL[0].y - 44); v = Vector2.zero; face = 1; walk = 0; arm = ARM_MAX;
             HL = new Hand { left = true }; HR = new Hand { left = false };
             feet.Clear(); lockT = null; hook = false; fallY = null; grounded = true; rap = null;
             foreach (var r in ROCKS) r.hit = false;
@@ -189,7 +243,7 @@ namespace ClayClimb
                 float d = Hyp(c.x - px, c.y - py), r = Hyp(c.x - R.ax, c.y - R.ay);
                 if (d <= rad && r > (ri != 0 ? 60 : 14)) o.Add(new Grab { kind = GK.Rope, ri = ri, r = r, x = c.x, y = c.y, d = d });
             }
-            for (float sx = TR_X1; sx < TR_X2; sx += 20)
+            for (float sx = TR_X1; classic && sx < TR_X2; sx += 20)
             {
                 var c = ClosestOnSeg(px, py, sx, RopeY(sx), sx + 20, RopeY(sx + 20)); float d = Hyp(c.x - px, c.y - py);
                 if (d <= rad) { o.Add(new Grab { kind = GK.Trav, x = c.x, y = c.y, d = d }); break; }
@@ -400,7 +454,7 @@ namespace ClayClimb
                     if (hit > 260 && NGrab() > 0) { foreach (bool sd in Sides) if (Hd(sd).g != null) Hd(sd).grip -= Mathf.Min(30, hit * .05f); PopUp(B.x, B.y - 60, "쿵! 절벽에 부딪힘", true); }
                 }
             }
-            if (NGrab() == 0 && B.x > 2046 && B.x < 2090 && B.y < 330 && B.y > 90) { B.x = 2046; v.x = Mathf.Min(0, v.x); }
+            if (classic && NGrab() == 0 && B.x > 2046 && B.x < 2090 && B.y < 330 && B.y > 90) { B.x = 2046; v.x = Mathf.Min(0, v.x); }
             // ground
             grounded = false;
             for (int i = 0; i < PL.Length; i++)
@@ -450,7 +504,7 @@ namespace ClayClimb
         }
         void Mantle(int pi, float px)
         {
-            var p = PL[pi]; s = S.Ground; pl = pi; x = Mathf.Max(p.a, Mathf.Min(p.b, px + (pi == 2 ? 30 : 0))); B = new Vector2(x, p.y - 44); v = Vector2.zero;
+            var p = PL[pi]; s = S.Ground; pl = pi; x = Mathf.Max(p.a, Mathf.Min(p.b, px + (classic && pi == 2 ? 30 : 0))); B = new Vector2(x, p.y - 44); v = Vector2.zero;
             HL.g = null; HR.g = null; lockT = null; hook = false; fallY = null; arm = ARM_MAX;
             PopUp(x, p.y - 90, "올라섰다!"); Arrive(pi);
         }
@@ -460,12 +514,12 @@ namespace ClayClimb
             if (h > 190) { if (Hurt("쿵! 높은 데서 떨어졌어요")) return; Respawn(); return; }
             // added for Unity: back on the swing's cliff, the rope is hooked back within reach
             // (in the browser test it stayed out over the gap and the only way on was to fall in)
-            if (pl == 2 && !HeldRope(1)) { ROPES[1].parked = true; ROPES[1].th = 0; ROPES[1].om = 0; }
+            if (classic && pl == 2 && !HeldRope(1)) { ROPES[1].parked = true; ROPES[1].th = 0; ROPES[1].om = 0; }
             Arrive(pl);
         }
         void Arrive(int pi)
         {
-            string n = PL[pi].n; if (pi > cpPl) { cpPl = pi; cpX = x; }
+            string n = classic ? PL[pi].n : pi == goalPl ? "P6" : ""; if (pi > cpPl) { cpPl = pi; cpX = x; }
             string a = null, b = null;
             switch (n)
             {
@@ -562,14 +616,14 @@ namespace ClayClimb
                             return;
                         }
                     }
-                    if (e == 'd' && p.n == "P3" && x >= 2035 && s == S.Ground)
+                    if (e == 'd' && classic && p.n == "P3" && x >= 2035 && s == S.Ground)
                     {
                         s = S.Rappel; rap = new Rappel { y = RAP_Y1 + 20 }; section = "밧줄 하강";
                         Say("C 브레이크 · ↑ 누른 시간만큼 세게 벽 차기 (너무 세면 쾅!)", 2.6f);
                     }
                     if (e == 'c' && s == S.Ground) { s = S.Climb; v = new Vector2(0, -460); fallY = B.y; B.y -= 2; SetOff(true); SetOff(false); }
                 }
-                if (p.n == "P6" && x >= 3150 && !done && s == S.Ground) { done = true; Say("정상 도착!", 99); }
+                if ((classic ? p.n == "P6" && x >= 3150 : pl == goalPl && x >= goalX) && !done && s == S.Ground) { done = true; Say("정상 도착!", 99); }
             }
             else if (s == S.Climb) UpdClimb(dt);
             else if (s == S.Rappel) UpdRappel(dt);
