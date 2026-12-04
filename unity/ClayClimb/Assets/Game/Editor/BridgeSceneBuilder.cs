@@ -67,14 +67,14 @@ namespace ClayClimb.EditorTools
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1f, 0.91f, 0.78f);
-            sun.intensity = 1.75f;
+            sun.intensity = 2.0f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.62f;
+            sun.shadowStrength = 0.8f;
             sun.transform.rotation = Quaternion.Euler(46f, 112f, 0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.90f, 0.85f, 0.78f);
-            RenderSettings.ambientEquatorColor = new Color(0.80f, 0.69f, 0.56f);
-            RenderSettings.ambientGroundColor = new Color(0.48f, 0.36f, 0.27f);
+            RenderSettings.ambientSkyColor = new Color(0.78f, 0.76f, 0.74f);
+            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.56f, 0.47f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.26f, 0.22f);
             RenderSettings.fog = false;
             RenderSettings.skybox = CreamSky();
 
@@ -295,6 +295,8 @@ namespace ClayClimb.EditorTools
                 bushes++;
             }
 
+            Backdrop(world, -IW, LX + IW);
+
             // ---- bridge ----
             var bridgeGo = new GameObject("RopeBridge");
             var bridge = bridgeGo.AddComponent<RopeBridge>();
@@ -426,30 +428,41 @@ namespace ClayClimb.EditorTools
 
         static void Maple(Vector3 basePos, float h, Material[] leaf, Material trunk, Transform parent, int seed, System.Func<float> R)
         {
-            // round, full crown: petal clumps spread over a dome, each tipped outward so the leaves drip down the sides
+            // hand-rolled clay maple: a forked trunk and a puffy crown of rolled balls,
+            // lighter balls on top where the light lands, darker ones tucked underneath
             var root = new GameObject("Maple").transform; root.SetParent(parent); root.position = basePos;
             var m = leaf[seed % 3];
-            ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(h * 0.1f, h * 0.55f, h * 0.1f), h * 0.04f, 3, 0.01f, 0), trunk, basePos + Vector3.up * h * 0.27f, Vector3.one, null, root);
-            float cr = h * 0.42f;
-            var c = basePos + Vector3.up * h * 0.72f;
-            ClayKit.Obj("Core", ClayKit.Lump(0.12f, seed % 6), m, c + Vector3.down * cr * 0.1f, new Vector3(cr * 1.25f, cr * 1.05f, cr * 1.25f), null, root);
-            const int K = 9;
-            float spin = R() * 6.28f;
-            for (int i = 0; i < K; i++)
+            var col = m.GetColor("_BaseColor");
+            var mLight = ClayKit.Mat(m.name + "Light", Color.Lerp(col, new Color(1f, 0.93f, 0.62f), 0.3f), 0.3f, 0.5f);
+            var mDark = ClayKit.Mat(m.name + "Dark", new Color(col.r * 0.74f, col.g * 0.66f, col.b * 0.62f), 0.3f, 0.6f);
+            float tw = h * 0.13f;
+            ClayKit.Obj("Trunk", ClayKit.RoundedBox(new Vector3(tw, h * 0.5f, tw), tw * 0.45f, 4, 0.02f, seed % 5), trunk, basePos + Vector3.up * h * 0.25f, Vector3.one, null, root);
+            ClayKit.Obj("TrunkFoot", ClayKit.Lump(0.15f, seed % 6), trunk, basePos + Vector3.up * h * 0.03f, new Vector3(tw * 1.9f, tw * 0.9f, tw * 1.9f), null, root);
+            float spin = R() * 360f;
+            foreach (int sgn in new[] { 1, -1 })
+                ClayKit.Obj("Branch", ClayKit.RoundedBox(new Vector3(tw * 0.6f, h * 0.26f, tw * 0.6f), tw * 0.25f, 3, 0.02f, 1), trunk,
+                    basePos + Vector3.up * h * 0.5f + Quaternion.Euler(0, spin, 0) * new Vector3(sgn * h * 0.07f, 0, 0), Vector3.one, Quaternion.Euler(0, spin, 0) * Quaternion.Euler(0, 0, -sgn * 32f), root);
+            float cr = h * 0.36f;                                   // crown radius
+            var c = basePos + Vector3.up * h * 0.7f;
+            ClayKit.Obj("Crown", ClayKit.Lump(0.16f, seed % 6), m, c, new Vector3(cr * 1.75f, cr * 1.5f, cr * 1.75f), Quaternion.Euler(0, spin, 0), root);
+            const int K = 8;
+            for (int i = 0; i < K; i++)                             // ring of balls around the middle, drooping a little
             {
-                // points on the upper 3/4 of a sphere (golden spiral)
-                float yN = 1f - (i + 0.5f) / K * 1.45f;
-                float rr = Mathf.Sqrt(Mathf.Max(0f, 1f - yN * yN));
-                float a = spin + i * 2.39996f;
-                var n = new Vector3(Mathf.Cos(a) * rr, yN, Mathf.Sin(a) * rr);
-                var up = Vector3.Slerp(Vector3.up, n, 0.8f).normalized;
-                var rot = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0, R() * 360f, 0);
-                float size = cr * (i == 0 ? 1.1f : 1.0f + R() * 0.15f);
-                ClayKit.Obj("Tier", ClayKit.MapleTier(10 + i % 3, (seed * 7 + i) % 10), m, c + n * cr * 0.7f - up * size * 0.1f,
-                    new Vector3(size * 0.95f, size * 0.55f, size * 0.95f), rot, root);
-                ClayKit.Obj("Tier", ClayKit.MapleTier(8 + i % 2, (seed * 7 + i + 5) % 10), m, c + n * cr * 0.7f + up * size * 0.08f,
-                    new Vector3(size * 0.6f, size * 0.4f, size * 0.6f), rot * Quaternion.Euler(0, 20f, 0), root);
+                float a = (spin + i * 360f / K + R() * 18f) * Mathf.Deg2Rad;
+                float up = (i % 2 == 0 ? -0.22f : 0.12f) + (R() - 0.5f) * 0.15f;
+                float d = cr * (0.95f + R() * 0.25f);
+                var mat = up < 0 ? (i % 4 == 0 ? mDark : m) : (i % 3 == 0 ? mLight : m);
+                ClayKit.Obj("Puff", ClayKit.Lump(0.2f, (seed + i) % 8), mat, c + new Vector3(Mathf.Cos(a) * cr * 0.72f, up * cr, Mathf.Sin(a) * cr * 0.72f),
+                    new Vector3(d, d * 0.85f, d), Quaternion.Euler(R() * 40f, R() * 360f, 0), root);
             }
+            for (int i = 0; i < 4; i++)                             // top balls
+            {
+                float a = (spin + 40f + i * 90f) * Mathf.Deg2Rad;
+                float d = cr * (0.8f + R() * 0.2f);
+                ClayKit.Obj("PuffTop", ClayKit.Lump(0.2f, (seed + i + 3) % 8), i % 2 == 0 ? mLight : m, c + new Vector3(Mathf.Cos(a) * cr * 0.38f, cr * 0.55f, Mathf.Sin(a) * cr * 0.38f),
+                    new Vector3(d, d * 0.8f, d), Quaternion.Euler(0, R() * 360f, 0), root);
+            }
+            ClayKit.Obj("PuffCap", ClayKit.Lump(0.2f, seed % 8), mLight, c + Vector3.up * cr * 0.82f, Vector3.one * cr * 0.7f, null, root);
         }
 
         static void Cabin(Vector3 p, Material wood, Material dark, Material glow, Transform parent)

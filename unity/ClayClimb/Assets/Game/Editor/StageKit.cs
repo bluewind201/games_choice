@@ -130,5 +130,78 @@ namespace ClayClimb.EditorTools
             EditorUtility.SetDirty(m);
             return m;
         }
+
+        /// <summary>
+        /// Far scenery under and behind the stage: the quarter-view camera looks down, so the backdrop is
+        /// a layer of autumn hills far below with a sea of cream clouds drifting between them and the islands.
+        /// Colours fade toward the backdrop cream with distance instead of using fog.
+        /// </summary>
+        static void Backdrop(Transform parent, float x0, float x1)
+        {
+            var root = new GameObject("Backdrop").transform; root.SetParent(parent);
+            var rnd = new System.Random(77);
+            float R() => (float)rnd.NextDouble();
+            var cream = new Color(0.955f, 0.89f, 0.77f);
+            float coatWas = ClayKit.Coat; ClayKit.Coat = 0f;   // far scenery stays matte so it does not compete with the stage
+            Color Fade(Color c, float t) => Color.Lerp(c, cream, t);
+            Color[] hillCols = { new Color(0.80f, 0.52f, 0.22f), new Color(0.72f, 0.36f, 0.18f), new Color(0.56f, 0.56f, 0.24f), new Color(0.86f, 0.66f, 0.28f) };
+            Color[] treeCols = { new Color(0.86f, 0.25f, 0.14f), new Color(0.95f, 0.52f, 0.12f), new Color(0.97f, 0.76f, 0.18f), new Color(0.20f, 0.45f, 0.24f) };
+            var hillMats = new Material[3, 4]; var treeMats = new Material[3, 4];
+            for (int band = 0; band < 3; band++)
+                for (int k = 0; k < 4; k++)
+                {
+                    float t = 0.52f + band * 0.14f;
+                    hillMats[band, k] = ClayKit.Mat($"BackHill{band}_{k}", Fade(hillCols[k], t), 0.25f, 0.5f, null, 10f);
+                    treeMats[band, k] = ClayKit.Mat($"BackTree{band}_{k}", Fade(treeCols[k], t), 0.3f, 0.4f);
+                }
+            var mCloud = ClayKit.Mat("BackCloud", new Color(1f, 0.975f, 0.93f), 0.3f, 0.3f);
+            var mCloudShade = ClayKit.Mat("BackCloudShade", new Color(0.97f, 0.90f, 0.80f), 0.3f, 0.3f);
+            var mLake = ClayKit.WaterMat("BackLake", new Color(0.36f, 0.72f, 0.80f, 0.95f));
+            void NoShadow(GameObject g) { var r = g.GetComponent<MeshRenderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+
+            // rolling hills, three depth bands (near / middle / far), each paler than the last
+            for (int i = 0; i < 70; i++)
+            {
+                float x = x0 - 45f + R() * (x1 - x0 + 110f), z = -30f + R() * 135f;
+                int band = z < 20f ? 0 : z < 60f ? 1 : 2;
+                float w = 20f + R() * 22f, ht = 12f + R() * 10f, yTop = -47f + R() * 8f + band * 3f;
+                var hill = ClayKit.Obj("Hill", ClayKit.Lump(0.22f, i % 8), hillMats[band, i % 4], new Vector3(x, yTop - ht * 0.5f, z), new Vector3(w, ht, w * (0.8f + R() * 0.4f)), Quaternion.Euler(0, R() * 360f, 0), root);
+                NoShadow(hill);
+                int trees = 5 + (int)(R() * 7);
+                for (int k = 0; k < trees; k++)
+                {
+                    float a = R() * 6.283f, d = R() * w * 0.3f, s = 2.6f + R() * 2.4f;
+                    var tp = new Vector3(x + Mathf.Cos(a) * d, yTop - d * d / w * 0.9f + s * 0.25f, z + Mathf.Sin(a) * d);
+                    int tc = (i + k) % 4;
+                    var t = ClayKit.Obj("HillTree", ClayKit.Lump(0.2f, k % 8), treeMats[band, tc], tp, tc == 3 ? new Vector3(s * 0.7f, s * 1.5f, s * 0.7f) : new Vector3(s, s * 0.85f, s), Quaternion.Euler(0, R() * 360f, 0), root);
+                    NoShadow(t);
+                }
+            }
+            // a winding river on the valley floor, glinting between the hills
+            for (int i = 0; i < 26; i++)
+            {
+                float t = i / 25f;
+                var p = new Vector3(Mathf.Lerp(x0 - 30f, x1 + 40f, t), -55.2f, 22f + Mathf.Sin(t * 9f) * 14f + t * 30f);
+                NoShadow(ClayKit.Obj("ValleyRiver", ClayKit.Lump(0.1f, i % 4), mLake, p, new Vector3(15f, 0.6f, 8f), Quaternion.Euler(0, Mathf.Cos(t * 9f) * 40f, 0), root));
+            }
+            var mFloor = ClayKit.Mat("BackFloor", Fade(new Color(0.78f, 0.60f, 0.30f), 0.6f), 0.25f, 0.8f, null, 30f);
+            NoShadow(ClayKit.Obj("ValleyFloor", ClayKit.RoundedBox(new Vector3(420f, 2f, 320f), 0.5f, 2, 0f, 0), mFloor, new Vector3((x0 + x1) * 0.5f, -57f, 40f), Vector3.one, null, root));
+
+            // sea of clouds: flat-bottomed puffs in loose rows between the valley and the islands
+            for (int i = 0; i < 30; i++)
+            {
+                float x = x0 - 35f + R() * (x1 - x0 + 90f), z = -22f + R() * 110f, y = -34f + R() * 12f;
+                // leave the air right under the bridge open so the drop still reads
+                float s = 6f + R() * 6f;
+                int puffs = 3 + (int)(R() * 3);
+                for (int k = 0; k < puffs; k++)
+                {
+                    float ks = s * (0.55f + R() * 0.5f);
+                    var cp = new Vector3(x + (k - puffs * 0.5f) * s * 0.42f, y + ks * 0.14f, z + (R() - 0.5f) * s * 0.3f);
+                    NoShadow(ClayKit.Obj("Cloud", ClayKit.Lump(0.14f, (i + k) % 8), k % 3 == 2 ? mCloudShade : mCloud, cp, new Vector3(ks, ks * 0.5f, ks * 0.8f), Quaternion.Euler(0, R() * 360f, 0), root));
+                }
+            }
+            ClayKit.Coat = coatWas;
+        }
     }
 }

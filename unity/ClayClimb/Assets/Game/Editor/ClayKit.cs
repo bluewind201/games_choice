@@ -16,7 +16,9 @@ namespace ClayClimb.EditorTools
     {
         public const string Dir = "Assets/Game/Clay";
         static readonly Dictionary<string, Mesh> meshCache = new Dictionary<string, Mesh>();
-        static Texture2D clayNormal;
+        static Texture2D clayNormal, clayMottle;
+        /// <summary>How strong the thin glossy varnish over the matte clay is (0 = none).</summary>
+        public static float Coat = 0.42f;
 
         public static void Begin()
         {
@@ -24,6 +26,51 @@ namespace ClayClimb.EditorTools
             Directory.CreateDirectory(Dir + "/Meshes");
             meshCache.Clear();
             clayNormal = ClayNormalMap();
+            clayMottle = ClayMottleMap();
+        }
+
+        /// <summary>Tileable light/dark blotches, multiplied over the clay colour so no surface is one flat colour.</summary>
+        static Texture2D ClayMottleMap()
+        {
+            string path = Dir + "/ClayMottle.png";
+            const int N = 256;
+            var h = new float[N * N];
+            var rnd = new System.Random(9);
+            float total = 0f;
+            for (int o = 0; o < 4; o++)
+            {
+                int cells = 3 << o;
+                float amp = 1f / (1 << o); total += amp;
+                var lat = new float[cells * cells];
+                for (int i = 0; i < lat.Length; i++) lat[i] = (float)rnd.NextDouble();
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float fx = x * cells / (float)N, fy = y * cells / (float)N;
+                        int x0 = (int)fx, y0 = (int)fy;
+                        float tx = Smooth(fx - x0), ty = Smooth(fy - y0);
+                        float a = lat[(y0 % cells) * cells + x0 % cells], b = lat[(y0 % cells) * cells + (x0 + 1) % cells];
+                        float c = lat[((y0 + 1) % cells) * cells + x0 % cells], d = lat[((y0 + 1) % cells) * cells + (x0 + 1) % cells];
+                        h[y * N + x] += amp * Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+                    }
+            }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true);
+            var px = new Color32[N * N];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float v = Mathf.Clamp01((h[i] / total - 0.5f) * 2.2f + 0.5f);   // 0..1 blotches
+                // dark blotches lean warm and saturated, light ones lean pale: like kneaded clay
+                var c = Color.Lerp(new Color(0.74f, 0.70f, 0.66f), new Color(1f, 1f, 0.98f), v);
+                px[i] = c;
+            }
+            tex.SetPixels32(px);
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         // ---------------------------------------------------------------- materials
@@ -33,9 +80,11 @@ namespace ClayClimb.EditorTools
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
-                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                m = new Material(Shader.Find("Universal Render Pipeline/Complex Lit"));
                 AssetDatabase.CreateAsset(m, path);
             }
+            var complex = Shader.Find("Universal Render Pipeline/Complex Lit");
+            if (complex != null && m.shader != complex) m.shader = complex;
             // clay look: matte (0.2 - 0.35) unless the material glows
             if (!emission.HasValue) smooth = Mathf.Clamp(smooth, 0.2f, 0.35f);
             m.SetColor("_BaseColor", c);
@@ -52,7 +101,14 @@ namespace ClayClimb.EditorTools
             else m.DisableKeyword("_NORMALMAP");
             // without an emission colour: a faint warm glow of the clay's own colour, so shadows stay soft and warm
             // (stands in for light scattering inside the clay)
-            var glow = emission ?? new Color(c.r * 0.075f, c.g * 0.055f, c.b * 0.04f);
+            var glow = emission ?? new Color(c.r * 0.04f, c.g * 0.028f, c.b * 0.02f);
+            // kneaded-clay blotches over the colour, and a thin clear varnish on top: matte body, glossy skin
+            if (clayMottle != null) m.SetTexture("_BaseMap", clayMottle);
+            bool coat = !emission.HasValue && Coat > 0f;
+            m.SetFloat("_ClearCoat", coat ? 1f : 0f);
+            m.SetFloat("_ClearCoatMask", Coat);
+            m.SetFloat("_ClearCoatSmoothness", 0.82f);
+            if (coat) m.EnableKeyword("_CLEARCOAT"); else m.DisableKeyword("_CLEARCOAT");
             m.SetColor("_EmissionColor", glow);
             m.EnableKeyword("_EMISSION");
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
