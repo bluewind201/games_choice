@@ -133,6 +133,13 @@ namespace ClayClimb
             float u = (w.over1 - y) / (w.over1 - w.over0); return u < 0f || u > 1f ? 0f : 0.08f + 0.3f * u;
         }
         float leanNow;
+        /// <summary>A hand on a hold lies over the top of the lump, in front of the rock, not in the middle of it.</summary>
+        Vector3 OnTopOfHold(ClimbSim m, ClimbSim.Hand h, Vector3 at)
+        {
+            var g = h.g; if (g == null || g.kind != ClimbSim.GK.Hold || OnLedgeLip(g)) return at;
+            float r = g.h.t == ClimbSim.HT.Crimp ? 6 : g.h.t == ClimbSim.HT.Rest ? 11 : g.h.t == ClimbSim.HT.Sloper ? 7 : 9;
+            at.y += r * S * T.handOnHoldUp; at.z -= T.handOnHoldOut; return at;
+        }
         bool OnLedgeLip(ClimbSim.Grab g)
         {
             var m = Sim; if (g == null || m.classic || m.ledgePl < 0) return false; var lp = m.PL[m.ledgePl];
@@ -231,6 +238,7 @@ namespace ClayClimb
             if (OnWallKind(m.HL.g) && OverOut(m, m.HL.y) > 0f) hwL.z = WallGap - 0.06f - OverOut(m, m.HL.y);
             if (OnWallKind(m.HR.g) && OverOut(m, m.HR.y) > 0f) hwR.z = WallGap - 0.06f - OverOut(m, m.HR.y);
             if (OnLedgeLip(m.HL.g)) hwL.z = LedgeFront - 0.03f; if (OnLedgeLip(m.HR.g)) hwR.z = LedgeFront - 0.03f;
+            hwL = OnTopOfHold(m, m.HL, hwL); hwR = OnTopOfHold(m, m.HR, hwR);
             if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
             WindFx(m);
             StepRopes(m, dt, hwL, hwR);         // the physics engine moves the ropes; the hands hold them through pins
