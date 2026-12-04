@@ -42,7 +42,37 @@ namespace ClayClimb.EditorTools
         [MenuItem("ClayClimb/8. Build wall quests (3 levels)")]
         public static void BuildWalls() { for (int i = 1; i <= 3; i++) BuildQuestScene(ClimbSim.WallSpec.Level(i), WallScene(i)); }
 
-        static void BuildQuestScene(ClimbSim.WallSpec spec, string scenePath)
+        public static string RaceScene(int level) => $"Assets/Scenes/Race_L{level}.unity";
+        /// <summary>The easy wall with a second climber (the merchant grandmother) racing the hero up it.</summary>
+        [MenuItem("ClayClimb/9. Build wall race (grandmother, easy wall)")]
+        public static void BuildRace() => BuildQuestScene(ClimbSim.WallSpec.Level(1), RaceScene(1), true);
+
+        /// <summary>A computer climber: another body driven by the same pose code, with the hero's motions.</summary>
+        static void SpawnRival(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(glb);
+            if (prefab == null) { Debug.LogError("[ClayClimb] rival body not found: " + glb); return; }
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            model.name = "RivalModel"; model.transform.SetParent(root.transform, true);
+            foreach (var legacy in model.GetComponentsInChildren<Animation>()) Object.DestroyImmediate(legacy);
+            foreach (var an in model.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(an);
+            var parts = model.AddComponent<CharacterParts>(); parts.characterId = name;
+            if (heroParts != null) foreach (var mo in heroParts.motions) parts.motions.Add(new CharacterParts.Motion { action = mo.action, clip = mo.clip, start = mo.start, speed = mo.speed, loop = mo.loop });
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            var go = new GameObject("Rival"); go.transform.SetParent(root.transform);
+            var rc = go.AddComponent<ClimbCourse>();
+            rc.wallMode = true; rc.wall = cc.wall; rc.tuning = cc.tuning; rc.useKeyboard = false; rc.rivalOf = cc; rc.climberName = name; cc.rival = rc;
+            rc.model = model.transform; rc.parts = parts;
+            Transform F(string n) => HeroKit.Find(model.transform, n);
+            rc.hips = F("Hips");
+            rc.armL = F("LeftArm"); rc.foreL = F("LeftForeArm"); rc.handL = F("LeftHand");
+            rc.armR = F("RightArm"); rc.foreR = F("RightForeArm"); rc.handR = F("RightHand");
+            rc.upLegL = F("LeftUpLeg"); rc.legL = F("LeftLeg"); rc.footL = F("LeftFoot");
+            rc.upLegR = F("RightUpLeg"); rc.legR = F("RightLeg"); rc.footR = F("RightFoot");
+        }
+
+        static void BuildQuestScene(ClimbSim.WallSpec spec, string scenePath, bool race = false)
         {
             bool classicScene = spec == null;
             Directory.CreateDirectory(MatDir);
@@ -306,6 +336,7 @@ namespace ClayClimb.EditorTools
             camGo.AddComponent<AudioListener>();
             cc.cam = camGo.transform;
             cc.sim = sim;
+            if (race) { SpawnRival(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니"); cc.rival.Pose(0f); }
             cc.Pose(0f);
             cc.ClearRopes();      // the rope physics bodies are made when the scene runs, not saved in it
 
@@ -371,13 +402,17 @@ namespace ClayClimb.EditorTools
             Directory.CreateDirectory(dir); Directory.CreateDirectory(ClimbOut);
             // CLIMB_LEVEL=1..3 records that wall quest instead of the full course
             int level; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_LEVEL"), out level);
-            EditorSceneManager.OpenScene(level > 0 ? WallScene(level) : ClimbScene);
-            var cc = Object.FindFirstObjectByType<ClimbCourse>();
+            // CLIMB_RACE=1 records the race on that level's wall
+            bool race = System.Environment.GetEnvironmentVariable("CLIMB_RACE") == "1"; if (race && level == 0) level = 1;
+            EditorSceneManager.OpenScene(race ? RaceScene(level) : level > 0 ? WallScene(level) : ClimbScene);
+            ClimbCourse cc = null; foreach (var c in Object.FindObjectsByType<ClimbCourse>(FindObjectsSortMode.None)) if (c.rivalOf == null) cc = c;
             var m = cc.sim = level > 0 ? new ClimbSim(ClimbSim.WallSpec.Level(level)) : new ClimbSim();
+            var rv = race ? cc.rival : null; ClimbSim rm = null;
+            if (rv != null) { rv.sim = null; rm = rv.Sim; }
             // CLIMB_FROM=1..5 records from that section only (quick looks while tuning)
             int from; int.TryParse(System.Environment.GetEnvironmentVariable("CLIMB_FROM"), out from);
             if (from > 0) m.Warp(from, new float[] { 0, 500, 1100, 1900, 2100, 2800 }[from]);
-            var bot = new ClimbBot(m);
+            var bot = new ClimbBot(m); if (race) bot.laneX = 600;
             var cam = cc.cam.GetComponent<Camera>();
             var waters = Object.FindObjectsByType<WaterFlow>(FindObjectsSortMode.None);
             const float dt = 1f / 120f; const int W = 1280, H = 720;
@@ -385,14 +420,15 @@ namespace ClayClimb.EditorTools
             var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
             var stills = new System.Collections.Generic.HashSet<string>();
             void Still(string name) { if (!stills.Add(name)) return; cam.targetTexture = null; ClimbShot(cc, name); }
-            int frame = 0, endHold = 0; cc.Pose(0f);
+            int frame = 0, endHold = 0; cc.Pose(0f); if (rv != null) rv.Pose(0f);
             for (int f = 0; f < 120 * 240 && endHold < 60; f++)
             {
                 m.Step(dt, bot.Keys(dt));
-                if (m.done) endHold++;
+                if (rm != null) { if (!rm.done) rm.Step(dt, rv.BrainKeys(dt)); if (cc.raceWinner == 0) cc.raceWinner = m.done ? 1 : rm.done ? 2 : 0; }
+                if (rm != null ? m.done && rm.done : m.done) endHold++;
                 if (from > 0 && m.s == ClimbSim.S.Ground && m.pl > from) endHold++;
                 if (f % 4 != 3) continue;
-                cc.Pose(1f / 30f);
+                cc.Pose(1f / 30f); if (rv != null) rv.Pose(1f / 30f);
                 foreach (var wf in waters) wf.GetComponent<Renderer>().sharedMaterial.SetTextureOffset("_BaseMap", wf.speed * m.t);
                 cam.targetTexture = rt; cam.Render(); if (frame == 0) cam.Render();
                 RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
@@ -414,7 +450,7 @@ namespace ClayClimb.EditorTools
             foreach (var wf in waters) wf.GetComponent<Renderer>().sharedMaterial.SetTextureOffset("_BaseMap", Vector2.zero);
             cam.targetTexture = null; RenderTexture.active = null;
             Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
-            Debug.Log($"[ClayClimb] CLIMBVIDEO frames={frame} done={m.done} time={m.t:0.0} hearts={m.hearts}");
+            Debug.Log($"[ClayClimb] CLIMBVIDEO frames={frame} done={m.done} time={m.t:0.0} hearts={m.hearts}" + (rm != null ? $" rival done={rm.done} time={rm.t:0.0} hurts={rm.hurts} winner={cc.raceWinner}" : ""));
         }
 
         /// <summary>Stills of the empty course from a few spots (no play), to check the look.</summary>

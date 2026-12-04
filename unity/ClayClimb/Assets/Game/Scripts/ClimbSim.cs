@@ -47,6 +47,12 @@ namespace ClayClimb
         public bool classic = true; public WallSpec wallSpec;
         public int goalPl = 6; public float goalX = 3150, startX = 120;
         public class Hold { public float x, y; public HT t; public float tm; public bool broken; }
+        /// <summary>Another climber on the same wall (a race): a hold one of them has in hand is not free for the other.</summary>
+        public ClimbSim rival;
+        public bool Holding(Hold h) => (HL != null && HL.g != null && HL.g.h == h) || (HR != null && HR.g != null && HR.g.h == h);
+        public bool Taken(Hold h) => rival != null && rival.Holding(h);
+        /// <summary>Both climbers use the very same holds, so a hold that crumbles for one is gone for the other too.</summary>
+        public void ShareWall(ClimbSim other) { HOLDS.Clear(); HOLDS.AddRange(other.HOLDS); rival = other; other.rival = this; }
         public enum GK { Hold, Rope, Trav, Edge }
         public class Grab { public GK kind; public Hold h; public int ri; public float r; public Plat pl; public float x, y, q, d; }
         public class Rope { public float ax, ay, L, Lc, th, om; public bool wind; public float face; public float parkX, parkY; public bool parked; }
@@ -236,7 +242,7 @@ namespace ClayClimb
         List<Grab> Candidates(float px, float py, float rad)
         {
             var o = new List<Grab>();
-            foreach (var h in HOLDS) { if (h.t == HT.Foot || h.broken) continue; float d = Hyp(h.x - px, h.y - py); if (d <= rad) o.Add(new Grab { kind = GK.Hold, h = h, x = h.x, y = h.y, d = d }); }
+            foreach (var h in HOLDS) { if (h.t == HT.Foot || h.broken || Taken(h)) continue; float d = Hyp(h.x - px, h.y - py); if (d <= rad) o.Add(new Grab { kind = GK.Hold, h = h, x = h.x, y = h.y, d = d }); }
             for (int ri = 0; ri < ROPES.Length; ri++)
             {
                 var R = ROPES[ri]; var tp = RTip(R); var c = ClosestOnSeg(px, py, R.ax, R.ay, tp.x, tp.y);

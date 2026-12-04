@@ -32,7 +32,25 @@ namespace ClayClimb
         [Header("Quest: a generated wall (off = the first full course)")]
         public bool wallMode; public ClimbSim.WallSpec wall;
         public ClimbSim sim;
-        ClimbSim NewSim() => wallMode && wall != null ? new ClimbSim(wall) : new ClimbSim();
+        [Header("Race: a second climber on the same wall")]
+        public ClimbCourse rival;          // on the player's course: the computer climber racing it
+        public ClimbCourse rivalOf;        // on the computer climber: whose wall it shares
+        public string climberName = "";
+        public float rivalLane = 530f;     // where the computer climber starts up the wall (sim x)
+        public float rivalThink = 0.8f;    // seconds it looks around after each grip: bigger = slower climber
+        ClimbBot brain; ClimbSim brainFor;
+        public int raceWinner;             // 0 = still going, 1 = the player, 2 = the rival
+        ClimbSim NewSim()
+        {
+            if (rivalOf != null) { var r = new ClimbSim(rivalOf.wall); r.ShareWall(rivalOf.Sim); r.startX = 60; r.Reset(); return r; }
+            return wallMode && wall != null ? new ClimbSim(wall) : new ClimbSim();
+        }
+        /// <summary>The computer climber's keys for one sim step.</summary>
+        public ClimbKeys BrainKeys(float dt)
+        {
+            var m = Sim; if (brain == null || brainFor != m) { brain = new ClimbBot(m) { laneX = rivalLane, think = rivalThink, careful = true }; brainFor = m; }
+            return brain.Keys(dt);
+        }
         public ClimbSim Sim { get { if (sim == null) sim = NewSim(); return sim; } }
 
         // look
@@ -52,13 +70,24 @@ namespace ClayClimb
         ClimbTuning T { get { if (tuning == null) tuning = ScriptableObject.CreateInstance<ClimbTuning>(); return tuning; } }
         GUIStyle big, small, popStyle; Texture2D white;
 
-        void Awake() { sim = NewSim(); if (Application.isPlaying) Physics.simulationMode = SimulationMode.Script; }   // ropes are stepped from Pose()
-        void OnDestroy() { if (Application.isPlaying) Physics.simulationMode = SimulationMode.FixedUpdate; }
+        void Awake()
+        {
+            if (rivalOf != null) { sim = null; return; }      // made on first use, once the player's wall exists
+            sim = NewSim(); if (Application.isPlaying) Physics.simulationMode = SimulationMode.Script;   // ropes are stepped from Pose()
+        }
+        void OnDestroy() { if (Application.isPlaying && rivalOf == null) Physics.simulationMode = SimulationMode.FixedUpdate; }
 
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && k.rKey.wasPressedThisFrame) { sim = NewSim(); visOff = Vector3.zero; }
+            if (rivalOf != null)
+            {   // the computer climber plays with the same seven keys
+                var rm = Sim; rm.handSpeed = T.handSpeed; rm.pullSpeed = T.pullSpeed;
+                for (float left = Mathf.Min(Time.deltaTime, 0.05f); left > 1e-6f; left -= 1f / 120f) { float h = Mathf.Min(1f / 120f, left); rm.Step(h, BrainKeys(h)); }
+                return;
+            }
+            if (k != null && k.rKey.wasPressedThisFrame) { sim = NewSim(); visOff = Vector3.zero; raceWinner = 0; if (rival != null) rival.sim = null; }
+            if (rival != null && raceWinner == 0) raceWinner = Sim.done ? 1 : rival.Sim.done ? 2 : 0;
             if (!useKeyboard || k == null) return;
             var keys = new ClimbKeys
             {
@@ -330,7 +359,15 @@ namespace ClayClimb
             {
                 // closer on the walls and ropes, wider where the player has to see the far side of a gap
                 float wantD = T.camNear, wantSide = 1f; Vector3 tgt = W(m.B.x, m.B.y - 10, 0.9f);
-                if (!m.classic) { }
+                if (!m.classic)
+                {   // a race: keep the other climber in the picture while the two are near each other
+                    if (rival != null && rival.model != null)
+                    {
+                        var o = rival.Sim; float gap = Mathf.Abs(o.B.y - m.B.y), near = Mathf.Clamp01(1.4f - gap / 220f);
+                        tgt = W(Mathf.Lerp(m.B.x, (m.B.x + o.B.x) * 0.5f, near), Mathf.Lerp(m.B.y, (m.B.y + o.B.y) * 0.5f, near * 0.6f) - 10, 0.9f);
+                        wantD = T.camNear * Mathf.Lerp(1f, 1.25f, near);
+                    }
+                }
                 else if (m.B.x > 1250 && m.B.x < 1860 && m.B.y < 700) wantD = T.camSwing;
                 else if (m.s == ClimbSim.S.Rappel) { wantD = T.camMid; wantSide = -1.6f;   // look from the right, so the cliff edge does not hide the hero
                     tgt += Vector3.down * 0.9f; }
@@ -532,6 +569,7 @@ namespace ClayClimb
         // ------------------------------------------------------------------ HUD
         void OnGUI()
         {
+            if (rivalOf != null) return;
             var m = Sim;
             if (big == null)
             {
@@ -562,6 +600,14 @@ namespace ClayClimb
                 Bar(new Rect(x0 + w * ClimbSim.KICK_SLAM, y0, w * (1 - ClimbSim.KICK_SLAM), 16), new Color(1f, 0.35f, 0.24f, .55f));
                 Bar(new Rect(x0, y0 + 3, w * m.rap.charge, 10), m.rap.charge > ClimbSim.KICK_SLAM ? new Color(1f, 0.3f, 0.16f) : new Color(0.95f, 0.8f, 0.5f));
                 Shadow(new Rect(x0, y0 - 24, 700, 24), "벽 차기 힘 (↑ 누른 시간) · 초록=바위 넘김 · 빨강=너무 세서 쾅", small);
+            }
+            if (rival != null)
+            {   // race: how far up the wall each climber is
+                var o = rival.Sim; float y0 = m.PL[0].y - 44, y1 = m.PL[1].y - 44;
+                float pm = Mathf.Clamp01((y0 - m.B.y) / (y0 - y1)), po = Mathf.Clamp01((y0 - o.B.y) / (y0 - y1));
+                Meter(Wd - 300, 30, 270, pm, "나", new Color(0.29f, 0.64f, 1f), false);
+                Meter(Wd - 300, 76, 270, po, rival.climberName, new Color(0.93f, 0.45f, 0.5f), po > pm + 0.15f);
+                if (raceWinner != 0) Shadow(new Rect(0, Hh * 0.2f, Wd, 50), raceWinner == 1 ? "먼저 올랐어요! 승리!" : rival.climberName + "가 먼저 올랐어요", big);
             }
             var camC = cam != null ? cam.GetComponent<Camera>() : Camera.main;
             if (camC != null)

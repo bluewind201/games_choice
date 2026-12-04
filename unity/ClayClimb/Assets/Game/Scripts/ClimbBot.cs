@@ -1,9 +1,9 @@
 using UnityEngine;
 
-namespace ClayClimb.EditorTools
+namespace ClayClimb
 {
     /// <summary>
-    /// Test player for the climbing course: plays with the same seven keys a person has
+    /// Computer player for the climbing course (the test runner, and the brain of a rival climber): plays with the same seven keys a person has
     /// (no reading ahead, no cheating), so a full run proves every section can be finished.
     /// </summary>
     public class ClimbBot
@@ -15,6 +15,17 @@ namespace ClayClimb.EditorTools
         Vector2? wallTgt; float wallTol, wallCurY = 99999; int wallMover = -1;
         ClimbSim.Rock kickRock; bool charging, travEnd;
         public ClimbBot(ClimbSim sim) { m = sim; }
+        /// <summary>Where on a generated wall this climber starts up (sim x). Null = the middle.</summary>
+        public float? laneX;
+        /// <summary>Seconds this climber looks around after each new grip before the next move (0 = a flawless machine).</summary>
+        public float think;
+        /// <summary>Jumps only when there is truly no other move.</summary>
+        public bool careful;
+        float pause; long rs = 12345; ClimbSim.Hold pickHold, tgtHold;
+        float Rnd() { rs = rs * 16807 % 2147483647; return rs / 2147483647f; }
+        // a move that did not work out is not tried again for a while, so the climber looks for another way instead of repeating it
+        readonly System.Collections.Generic.Dictionary<ClimbSim.Hold, float> ban = new System.Collections.Generic.Dictionary<ClimbSim.Hold, float>();
+        bool Banned(ClimbSim.Hold h) => ban.TryGetValue(h, out float until) && m.t < until;
         public System.Action<string> Log;
 
         static float Hyp(float a, float b) => Mathf.Sqrt(a * a + b * b);
@@ -27,6 +38,7 @@ namespace ClayClimb.EditorTools
         {
             var k = new ClimbKeys(); phaseT += dt;
             if (m.done) return k;
+            if (pause > 0 && m.s == ClimbSim.S.Climb && m.NGrab() == 2 && Mathf.Min(m.HL.grip, m.HR.grip) > 35) { pause -= dt; k.z = holdL; k.x = holdR; if (m.feet.Count == 0 && m.arm > ClimbSim.ARM_MIN + 1.5f) k.u = true; return k; }
             if (m.s == ClimbSim.S.Ground) Ground(ref k);
             else if (m.s == ClimbSim.S.Rappel) Rap(ref k);
             else Climb(ref k, dt);
@@ -38,8 +50,15 @@ namespace ClayClimb.EditorTools
             holdL = holdR = false; cKey = false; swingPhase = 0; wallTgt = null; wallMover = -1; kickRock = null; charging = false; travEnd = false; phaseT = 0;
             if (!m.classic)
             {   // a single generated wall: walk under its middle, reach up, and at the top walk to the flag
-                float cx = (m.WALLS[0].x1 + m.WALLS[0].x2) * 0.5f - 24;
-                if (m.pl != 0) k.r = true; else if (m.x < cx - 5) k.r = true; else if (m.x > cx + 5) k.l = true; else { k.u = true; if (IsHold(m.HL.tgt)) holdL = true; }
+                if (m.pl != 0) { k.r = true; return; }
+                if (standX == null) standX = StartSpot(laneX ?? (m.WALLS[0].x1 + m.WALLS[0].x2) * 0.5f - 24);
+                float cx = standX.Value;
+                if (m.x < cx - 3) k.r = true; else if (m.x > cx + 3) k.l = true; else
+                {   // reach up: each hand takes its own hold (after a moment of no luck, whichever hold a hand finds)
+                    k.u = true; groundT += 1f / 120f;
+                    if (IsHold(m.HL.tgt) && (m.HL.tgt.h == startA || groundT > 1.2f)) holdL = true;
+                    else if (IsHold(m.HR.tgt) && m.HR.tgt.h == startB) holdR = true;
+                }
                 return;
             }
             switch (m.pl)
@@ -52,6 +71,26 @@ namespace ClayClimb.EditorTools
                 case 5: if (m.x < 2936) k.r = true; else if (m.x > 2946) k.l = true; else { k.u = true; if (IsHold(m.HL.tgt)) holdL = true; } break;
                 default: k.r = true; break;
             }
+        }
+
+        float? standX; ClimbSim.Hold startA, startB; float groundT, stuckT;
+        /// <summary>A place to stand under the wall from which each hand has its own hold in reach, as near the wanted spot as there is one.</summary>
+        float StartSpot(float want)
+        {
+            var w = m.WALLS[0]; float best = want, bd = 1e9f, sy = m.PL[0].y - 64; startA = startB = null; groundT = 0;
+            for (float x = w.x1 + 14; x <= w.x2 - 14; x += 3)
+            {
+                ClimbSim.Hold a = null, b = null;
+                foreach (var hd in m.HOLDS)
+                {
+                    if (hd.t == ClimbSim.HT.Foot || hd.t == ClimbSim.HT.Crumble || hd.t == ClimbSim.HT.Sloper || hd.broken || m.Taken(hd) || Banned(hd)) continue;
+                    if (hd.x <= x + 6 && Hyp(hd.x - (x - 8), hd.y - sy) < ClimbSim.REACH - 12 && (a == null || hd.y < a.y)) a = hd;
+                    if (hd.x > x + 6 && Hyp(hd.x - (x + 8), hd.y - sy) < ClimbSim.REACH - 12 && (b == null || hd.y < b.y)) b = hd;
+                }
+                if (a == null || b == null) continue;
+                float d = Mathf.Abs(x - want) + 0.8f * Mathf.Abs((x - a.x) - (b.x - x)); if (d < bd) { bd = d; best = x; startA = a; startB = b; }
+            }
+            return best;
         }
 
         /// <summary>Steers the free hand to a point and presses its key when it is on it. True once it holds.</summary>
@@ -72,10 +111,10 @@ namespace ClayClimb.EditorTools
 
         void Climb(ref ClimbKeys k, float dt)
         {
-            int n = m.NGrab();
+            int n = m.NGrab(); standX = null;
             if (m.HL.g == null && holdL && m.HL.win <= 0) holdL = false;   // lost the grip: let the key go
             if (m.HR.g == null && holdR && m.HR.win <= 0) holdR = false;
-            if (n != lastN) { phaseT = 0; lastN = n; }
+            if (n != lastN) { phaseT = 0; if (n == 2 && lastN == 1 && think > 0) pause = think * (0.4f + 1.2f * Rnd()); lastN = n; }
             float bx = m.B.x;
             if (m.OnRopeKind() == ClimbSim.GK.Trav || (m.classic && bx > 2225 && bx < 2765 && m.B.y > 950 && n == 0)) Trav(ref k, n);
             else if (swingPhase > 0) Swing(ref k, dt, n);
@@ -94,10 +133,10 @@ namespace ClayClimb.EditorTools
             float armPred = m.feet.Count > 0 ? Mathf.Max(m.arm, 8) + 6 : Mathf.Max(m.arm, ClimbSim.ARM_MIN) + 12;
             var sh = h.g != null && o.g != null ? new Vector2(op.x + (left ? -16 : 16), op.y + armPred) : m.Shoulder(left);
             float minGrip = Mathf.Min(m.HL.grip, m.HR.grip);
-            Vector2? best = null; float bs = -1e9f;
+            Vector2? best = null; float bs = -1e9f; pickHold = null;
             foreach (var hd in m.HOLDS)
             {
-                if (hd.t == ClimbSim.HT.Foot || hd.broken || hd.t == ClimbSim.HT.Crumble) continue;
+                if (hd.t == ClimbSim.HT.Foot || hd.broken || hd.t == ClimbSim.HT.Crumble || m.Taken(hd) || Banned(hd)) continue;
                 if (o.g != null && o.g.kind == ClimbSim.GK.Hold && o.g.h == hd) continue;
                 if (Hyp(hd.x - sh.x, hd.y - sh.y) > ClimbSim.REACH - 7) continue;
                 if (hd.y > op.y + (relaxed ? 70 : 12)) continue;
@@ -106,7 +145,7 @@ namespace ClayClimb.EditorTools
                 if (left && hd.x > op.x + 40) continue; if (!left && hd.x < op.x - 40) continue;
                 float pen = hd.t == ClimbSim.HT.Crimp ? 30 : hd.t == ClimbSim.HT.Sloper ? 60 : hd.t == ClimbSim.HT.Rest ? (minGrip < 60 ? -25 : 0) : hd.t == ClimbSim.HT.Top ? -40 : 0;
                 float sc = -hd.y - pen - 0.15f * Mathf.Abs(hd.x - m.B.x);
-                if (sc > bs) { bs = sc; best = new Vector2(hd.x, hd.y); tol = hd.t == ClimbSim.HT.Crimp ? 5.5f : hd.t == ClimbSim.HT.Jug ? 8f : 10f; }
+                if (sc > bs) { bs = sc; best = new Vector2(hd.x, hd.y); pickHold = hd; tol = hd.t == ClimbSim.HT.Crimp ? 5.5f : hd.t == ClimbSim.HT.Jug ? 8f : 10f; }
             }
             foreach (var p in m.PL)
             {
@@ -115,7 +154,7 @@ namespace ClayClimb.EditorTools
                 if (Hyp(e.x - sh.x, e.y - sh.y) > ClimbSim.REACH - 7) continue;
                 if (e.y > op.y + (relaxed ? 70 : 12) || e.y > curY - 12) continue;
                 float sc = -e.y + 40;
-                if (sc > bs) { bs = sc; best = e; tol = 10f; }
+                if (sc > bs) { bs = sc; best = e; pickHold = null; tol = 10f; }
             }
             return best;
         }
@@ -137,21 +176,29 @@ namespace ClayClimb.EditorTools
                 {
                     var t = Pick(left, false, out float tol);
                     if (t == null) continue;
-                    wallTgt = t; wallTol = tol; wallMover = left ? 0 : 1; if (left) holdL = false; else holdR = false; phaseT = 0; return;
+                    wallTgt = t; tgtHold = pickHold; wallTol = tol; wallMover = left ? 0 : 1; if (left) holdL = false; else holdR = false; phaseT = 0; return;
                 }
-                // nothing in reach (overhang): jump for it
+                // nothing in reach (overhang): jump for it. A careful climber first tries the moves it had given up on
+                if (careful && ban.Count > 0 && m.arm <= amin + 1.5f) { ban.Clear(); return; }
                 k.u = true;
                 if (m.arm <= amin + 1.5f || phaseT > 1.3f) { k.c = true; phaseT = 0; Log?.Invoke($"dyno t={m.t:0.0} B=({m.B.x:0},{m.B.y:0}) arm={m.arm:0} L=({m.HL.x:0},{m.HL.y:0}) R=({m.HR.x:0},{m.HR.y:0}) feet={m.feet.Count}"); }
                 return;
             }
             // one hand on: bring the free hand to its hold
             bool freeLeft = m.HL.g == null;
-            if (wallTgt == null || wallMover != (freeLeft ? 0 : 1) || Hyp(wallTgt.Value.x - m.Shoulder(freeLeft).x, wallTgt.Value.y - m.Shoulder(freeLeft).y) > ClimbSim.REACH - 2)
+            if (wallTgt == null || wallMover != (freeLeft ? 0 : 1) || (tgtHold != null && (m.Taken(tgtHold) || tgtHold.broken)) || Hyp(wallTgt.Value.x - m.Shoulder(freeLeft).x, wallTgt.Value.y - m.Shoulder(freeLeft).y) > ClimbSim.REACH - 2)
             {
+                if (wallTgt != null && tgtHold != null && wallMover == (freeLeft ? 0 : 1)) ban[tgtHold] = m.t + 8f;
                 var t = Pick(freeLeft, false, out float tol) ?? Pick(freeLeft, true, out tol);
-                wallTgt = t; wallTol = tol; wallMover = freeLeft ? 0 : 1;
+                wallTgt = t; tgtHold = pickHold; wallTol = tol; wallMover = freeLeft ? 0 : 1;
             }
-            if (wallTgt == null) return;
+            if (wallTgt == null)
+            {   // nothing for the free hand. At the foot of the wall: step back down and start somewhere else
+                stuckT += 1f / 120f;
+                if (stuckT > 1f && m.B.y > m.PL[0].y - 70) { var hg = (freeLeft ? m.HR : m.HL).g; if (hg != null && hg.kind == ClimbSim.GK.Hold) ban[hg.h] = m.t + 20f; holdL = holdR = false; stuckT = 0; }
+                return;
+            }
+            stuckT = 0;
             if (MoveHand(ref k, freeLeft, wallTgt.Value, wallTol)) { wallTgt = null; phaseT = 0; }
         }
 
@@ -163,7 +210,7 @@ namespace ClayClimb.EditorTools
                 var h = left ? m.HL : m.HR; var sh = m.Shoulder(left);
                 foreach (var hd in m.HOLDS)
                 {
-                    if (hd.t == ClimbSim.HT.Foot || hd.broken || hd.t == ClimbSim.HT.Crumble || hd.t == ClimbSim.HT.Sloper) continue;
+                    if (hd.t == ClimbSim.HT.Foot || hd.broken || hd.t == ClimbSim.HT.Crumble || hd.t == ClimbSim.HT.Sloper || m.Taken(hd)) continue;
                     if (hd.y > m.B.y - 10) continue;
                     if (Hyp(hd.x - sh.x, hd.y - sh.y) > ClimbSim.REACH + 45) continue;
                     float d = Hyp(hd.x - h.x, hd.y - h.y) + (hd.t == ClimbSim.HT.Crimp ? 25 : 0) + (hd.y - m.B.y) * 0.25f;
