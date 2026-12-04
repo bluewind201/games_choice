@@ -18,7 +18,7 @@ namespace ClayClimb.EditorTools
         static readonly Dictionary<string, Mesh> meshCache = new Dictionary<string, Mesh>();
         static Texture2D clayNormal, clayMottle;
         /// <summary>How strong the thin glossy varnish over the matte clay is (0 = none).</summary>
-        public static float Coat = 0.42f;
+        public static float Coat = 0.2f;
 
         public static void Begin()
         {
@@ -107,7 +107,7 @@ namespace ClayClimb.EditorTools
             bool coat = !emission.HasValue && Coat > 0f;
             m.SetFloat("_ClearCoat", coat ? 1f : 0f);
             m.SetFloat("_ClearCoatMask", Coat);
-            m.SetFloat("_ClearCoatSmoothness", 0.82f);
+            m.SetFloat("_ClearCoatSmoothness", 0.7f);
             if (coat) m.EnableKeyword("_CLEARCOAT"); else m.DisableKeyword("_CLEARCOAT");
             m.SetColor("_EmissionColor", glow);
             m.EnableKeyword("_EMISSION");

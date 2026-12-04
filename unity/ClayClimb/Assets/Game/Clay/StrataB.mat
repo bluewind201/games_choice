@@ -110,8 +110,8 @@ Material:
     - _BlendOp: 0
     - _BumpScale: 0.9
     - _ClearCoat: 1
-    - _ClearCoatMask: 0.42
-    - _ClearCoatSmoothness: 0.82
+    - _ClearCoatMask: 0.2
+    - _ClearCoatSmoothness: 0.7
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1

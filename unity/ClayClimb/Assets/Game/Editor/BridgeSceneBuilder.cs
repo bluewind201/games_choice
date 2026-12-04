@@ -156,6 +156,7 @@ namespace ClayClimb.EditorTools
                 }
                 ClayKit.Obj("Root1", ClayKit.RoundedBox(new Vector3(IW - 2.2f, 7f, ID - 2.4f), 1.4f, 5, 0.35f, 4), mStrataC, new Vector3(cx, y - 3.0f, 0), Vector3.one, null, isl);
                 ClayKit.Obj("Root2", ClayKit.RoundedBox(new Vector3(IW - 4.6f, 8f, ID - 5.0f), 1.6f, 5, 0.5f, 5), mStrataC, new Vector3(cx, y - 8.5f, 0), Vector3.one, null, isl);
+                ClayKit.Obj("Root3", ClayKit.RoundedBox(new Vector3(IW - 5.4f, 16f, ID - 6.0f), 1.6f, 5, 0.6f, 6), mStrataC, new Vector3(cx, y - 17f, 0), Vector3.one, null, isl);
 
                 // stone path tiles from the island back edge to the bridge
                 float x0 = leftIsl ? -IW + 0.5f : LX + 0.6f, x1 = leftIsl ? -0.6f : LX + IW - 0.5f;
