@@ -137,7 +137,7 @@ namespace ClayClimb.EditorTools
         /// distance instead of using fog, and everything here is matte and casts no shadow.
         /// </summary>
         static void Backdrop(Transform parent, float x0, float x1, float iw, float id, float high,
-            Material[] leaf, Material pine, Material trunk, Material rock, Material moss, Material grass)
+            Material[] leaf, Material pine, Material trunk, Material rock, Material moss, Material grass, Material top)
         {
             var root = new GameObject("Backdrop").transform; root.SetParent(parent);
             var rnd = new System.Random(77);
@@ -348,6 +348,83 @@ namespace ClayClimb.EditorTools
                         else ClayKit.Obj("Bush", ClayKit.Lump(0.3f, lows % 8), lows % 5 == 1 ? leaf[lows % 3] : (lows % 2 == 0 ? grass : moss), new Vector3(x, g + s * 0.22f, z), new Vector3(s * 1.3f, s * 0.8f, s * 1.1f), Quaternion.Euler(0, R() * 360f, 0), root);
                         lows++;
                     }
+                }
+            }
+
+            // ---- soften the rectangular outline: soil mounds straddle the edges of the play areas, a second
+            // looser ring melts into the mountainside, grass grows over the seam
+            var mBlend = ClayKit.Mat("GroundBlend", Color.Lerp(top.GetColor("_BaseColor"), mGround.GetColor("_BaseColor"), 0.5f), 0.24f);
+            for (int k = 0; k < 2; k++)
+            {
+                float w = rx1[k] - rx0[k], per = 2f * (w + id);
+                int n = 0;
+                for (float t = 0f; t < per; t += 0.75f, n++)
+                {
+                    Vector2 p, nrm;
+                    if (t < w) { p = new Vector2(rx0[k] + t, -id * 0.5f); nrm = new Vector2(0, -1); }
+                    else if (t < w + id) { p = new Vector2(rx1[k], -id * 0.5f + (t - w)); nrm = new Vector2(1, 0); }
+                    else if (t < 2 * w + id) { p = new Vector2(rx1[k] - (t - w - id), id * 0.5f); nrm = new Vector2(0, 1); }
+                    else { p = new Vector2(rx0[k], id * 0.5f - (t - 2 * w - id)); nrm = new Vector2(-1, 0); }
+                    if (Mathf.Abs(nrm.x) > 0.5f && Mathf.Abs(p.y) < 1.9f) continue;                    // bridge head and the path's far end
+                    if (k == 0 && nrm.y < -0.5f && p.x > -5.4f && p.x < -1.4f) continue;              // creek mouth and waterfall
+                    if (k == 0 && nrm.x < -0.5f && p.y > -4.2f && p.y < -1.0f) continue;              // creek source
+                    var q = p + nrm * (0.15f + R() * 0.55f);
+                    float s = 1.5f + R() * 1.3f;
+                    ClayKit.Obj("RimMound", ClayKit.Lump(0.22f, n % 8), top, new Vector3(q.x, peak[k] - 0.27f - R() * 0.05f, q.y), new Vector3(s, 0.58f + R() * 0.1f, s * (0.8f + R() * 0.4f)), Quaternion.Euler(0, R() * 360f, 0), root);
+                    var q2 = p + nrm * (1.3f + R() * 1.8f) + new Vector2(nrm.y, -nrm.x) * (R() - 0.5f);
+                    float s2 = 2.0f + R() * 1.6f, y2 = Mathf.Min(peak[k] - 0.45f, Ground(q2.x, q2.y) + 0.1f);
+                    if (Ground(q2.x, q2.y) > peak[k] - 3f)
+                        ClayKit.Obj("RimSoil", ClayKit.Lump(0.25f, (n + 3) % 8), n % 2 == 0 ? mBlend : top, new Vector3(q2.x, y2, q2.y), new Vector3(s2, 0.7f + R() * 0.3f, s2 * 0.85f), Quaternion.Euler((R() - 0.5f) * 14f, R() * 360f, (R() - 0.5f) * 14f), root);
+                    if (n % 2 == 0)
+                    {
+                        var q3 = p + nrm * (R() * 0.7f);
+                        float gs = 0.3f + R() * 0.3f;
+                        ClayKit.Obj("RimGrass", ClayKit.Lump(0.3f, n % 8), n % 4 == 0 ? grass : moss, new Vector3(q3.x, peak[k] + gs * 0.12f, q3.y), new Vector3(gs * 1.4f, gs * 0.7f, gs * 1.1f), Quaternion.Euler(0, R() * 360f, 0), root);
+                    }
+                }
+            }
+
+            // ---- the gorge walls beside the bridge: hanging vines, pines leaning out of the rock, thin falls
+            var mFallThin = ClayKit.WaterMat("WaterfallMat", new Color(0.30f, 0.72f, 0.84f, 0.95f));
+            for (int k = 0; k < 2; k++)
+            {
+                float sgn = k == 0 ? 1f : -1f;                                         // which way the wall faces
+                float WallX(float y) => (k == 0 ? rx1[0] : rx0[1]) + sgn * (peak[k] - 0.15f - y) / 4.4f;
+                for (int i = 0; i < 26; i++)                                           // vines: strings of leaf beads
+                {
+                    float z = -15f + R() * 34f;
+                    if (Mathf.Abs(z) < 1.3f) continue;
+                    float yTop = peak[k] - 0.6f - R() * 9f; int beads = 7 + (int)(R() * 9);
+                    for (int b = 0; b < beads; b++)
+                    {
+                        float y = yTop - b * 0.42f, bs = 0.34f + R() * 0.18f;
+                        ClayKit.Obj("Vine", ClayKit.Lump(0.3f, (i + b) % 8), b % 3 == 0 ? grass : moss, new Vector3(WallX(y) + sgn * 0.12f, y, z + Mathf.Sin(b * 0.8f + i) * 0.14f),
+                            new Vector3(bs * 0.6f, bs, bs * 1.1f), Quaternion.Euler(0, R() * 360f, 0), root);
+                    }
+                }
+                for (int i = 0; i < 12; i++)                                           // pines growing out of the wall
+                {
+                    float z = i % 3 == 0 ? -4f - R() * 10f : 2.2f + R() * 14f;
+                    float y = (z < 0 ? -9f : -3.5f) - R() * 16f + peak[k], h = 2.6f + R() * 1.6f;
+                    var bp = new Vector3(WallX(y) - sgn * 0.2f, y, z);
+                    ClayKit.Obj("Ledge", ClayKit.Lump(0.3f, i % 8), i % 2 == 0 ? rock : mOutA, bp + new Vector3(sgn * 0.3f, -0.25f, 0), new Vector3(2.2f, 0.9f, 2.4f), Quaternion.Euler(0, R() * 360f, 0), root);
+                    Pine(bp, h, pine, trunk, root);
+                    var pr = root.GetChild(root.childCount - 1);
+                    pr.rotation = Quaternion.Euler((R() - 0.5f) * 14f, 0, -sgn * (24f + R() * 16f));
+                }
+                for (int i = 0; i < 2; i++)                                            // thin waterfalls down the wall
+                {
+                    float z = i == 0 ? 6.5f + k * 3f : -8.5f - k * 2f, yTop = peak[k] - 1.5f, len = 20f;
+                    var d = new Vector3(sgn * 0.222f, -0.975f, 0f); var nrm3 = new Vector3(sgn * 0.975f, 0.222f, 0f);
+                    var topP = new Vector3(WallX(yTop), yTop, z);
+                    var fall = ClayKit.Obj("WallFall", ClayKit.WaterSheet(3), mFallThin, topP + d * len * 0.5f + nrm3 * 0.45f, new Vector3(1.0f, 1f, len), Quaternion.LookRotation(-d, nrm3), root);
+                    fall.AddComponent<ClayClimb.WaterFlow>().speed = new Vector2(0f, 0.5f);
+                    for (int f = 0; f < 5; f++)
+                    {
+                        ClayKit.Obj("WallFallFoam", ClayKit.Lump(0.3f, f), mFoam, topP + nrm3 * 0.5f + new Vector3(0, (f % 2) * 0.2f, (f - 2) * 0.25f), new Vector3(0.5f, 0.35f, 0.45f), null, root);
+                        ClayKit.Obj("WallFallFoam", ClayKit.Lump(0.3f, f + 2), mFoam, topP + d * len + nrm3 * 0.6f + new Vector3(0, (f % 2) * 0.3f, (f - 2) * 0.4f), new Vector3(0.9f, 0.6f, 0.8f), null, root);
+                    }
+                    ClayKit.Obj("WallFallRock", ClayKit.Lump(0.3f, i + 4), rock, topP + new Vector3(-sgn * 0.3f, 0.5f, 0), new Vector3(2.4f, 1.2f, 2.6f), null, root);
                 }
             }
         }

@@ -293,7 +293,7 @@ namespace ClayClimb.EditorTools
                 bushes++;
             }
 
-            Backdrop(world, -IW, LX + IW, IW, ID, HIGH, leafMats, mPineDark, mTrunk, mRock, mMoss, mGrass);
+            Backdrop(world, -IW, LX + IW, IW, ID, HIGH, leafMats, mPineDark, mTrunk, mRock, mMoss, mGrass, mTop);
 
             // ---- bridge ----
             var bridgeGo = new GameObject("RopeBridge");
