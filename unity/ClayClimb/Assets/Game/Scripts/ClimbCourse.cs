@@ -77,22 +77,25 @@ namespace ClayClimb
         }
         void OnDestroy() { if (Application.isPlaying && rivalOf == null) Physics.simulationMode = SimulationMode.FixedUpdate; }
 
-        int journeyRestarts; bool journeyInit;
-        /// <summary>Hearts travel with the hero from place to place; out of hearts sends them back to the last shelter; at the flag Enter goes on. True = the scene is being left.</summary>
+        int journeyRestarts; bool journeyInit; float doneFor;
+        /// <summary>Hearts and the clock travel with the hero from place to place; out of hearts sends them back to the last shelter; at the flag Enter goes on. True = the scene is being left.</summary>
         bool JourneyTick(Keyboard k)
         {
             if (!Application.isPlaying) return false;
             var m = Sim;
             if (!journeyInit) { journeyInit = true; journeyRestarts = m.restarts; if (Journey.hearts > 0) m.hearts = Journey.hearts; }
-            if (m.restarts != journeyRestarts)
-            {
-                journeyRestarts = m.restarts; string was = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-                Journey.BackToShelter(); if (Journey.ShelterFor(was) != was && System.Array.IndexOf(Journey.Order, was) >= 0) return true;
-            }
+            if (m.restarts != journeyRestarts) { journeyRestarts = m.restarts; if (Journey.BackToShelter()) return true; }
             Journey.hearts = m.hearts;
-            if (m.done && npc == null && Journey.HasNext && k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) { Journey.Next(); return true; }
+            if (!m.done) { Journey.time += Time.deltaTime; doneFor = 0; return false; }
+            doneFor += Time.deltaTime;
+            bool go = (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) || (Journey.auto && doneFor > 0.6f);
+            if (!go || !Journey.OnTheWay) return false;
+            if (npc == null && Journey.HasNext) { Journey.Next(); return true; }
+            if (Journey.AtSummit && (npc == null || (npc.ended && npc.endedFor > 0.5f)) && !Journey.auto) { Journey.Restart(); return true; }
             return false;
         }
+        /// <summary>The whole mountain is climbed: the last talk is over at the top of the last wall.</summary>
+        public bool SummitDone => Sim.done && Application.isPlaying && Journey.AtSummit && (npc == null || npc.ended);
         void Update()
         {
             var k = Keyboard.current;
@@ -261,6 +264,7 @@ namespace ClayClimb
             if (m.s == ClimbSim.S.Rappel) { hwL = W(m.B.x - 14, m.B.y - 34, zNow); hwR = W(m.B.x + 2, m.B.y + 8, zNow); }
             WindFx(m);
             if (npc != null) npc.Pose(dt);
+            StepProps(m, dt);                   // loose things: broken rock, pebbles, flags and lanterns in the wind, whatever the hero walks into
             StepRopes(m, dt, hwL, hwR);         // the physics engine moves the ropes; the hands hold them through pins
             Vector3 bodySag = Vector3.zero;
             if (onTrav) { hwL += Vector3.down * TravExtra(m.HL.x) * S; hwR += Vector3.down * TravExtra(m.HR.x) * S; bodySag = Vector3.down * TravExtra(m.B.x) * S; }
@@ -526,6 +530,75 @@ namespace ClayClimb
             }
         }
 
+        // ------------------------------------------------------------------ loose things (physics engine)
+        [Tooltip("바람에 날리는 것들 (깃발 조각, 매달린 등불)")] public Rigidbody[] windBodies;
+        Rigidbody bumper; bool[] brokenSeen; ClimbSim propSim; object lastGL, lastGR; float propT;
+        readonly System.Collections.Generic.List<GameObject> debris = new System.Collections.Generic.List<GameObject>();
+        readonly System.Collections.Generic.List<float> debrisDie = new System.Collections.Generic.List<float>();
+        static Mesh pebbleMesh;
+        /// <summary>
+        /// Everything that is not part of the climbing rules is left to the physics engine: a hold that breaks falls as rubble,
+        /// pebbles come loose under a grabbing hand, flags and lanterns swing in the gusts, and the hero's body pushes whatever stands in the way.
+        /// </summary>
+        void StepProps(ClimbSim m, float dt)
+        {
+            if (rivalOf != null || dt <= 0f || holdBase == null) return;
+            propT += dt;
+            if (!m.classic && model != null)
+            {   // the hero as a solid body among the loose things
+                Vector3 at = model.position + Vector3.up * 0.55f;
+                if (bumper == null)
+                {
+                    var go = new GameObject("HeroBumper") { hideFlags = HideFlags.DontSave }; go.transform.position = at;
+                    bumper = go.AddComponent<Rigidbody>(); bumper.isKinematic = true;
+                    var c = go.AddComponent<CapsuleCollider>(); c.radius = 0.2f; c.height = 1.1f;
+                }
+                bumper.MovePosition(at);
+            }
+            if (brokenSeen == null || brokenSeen.Length != m.HOLDS.Count || propSim != m)
+            {
+                brokenSeen = new bool[m.HOLDS.Count]; propSim = m; lastGL = m.HL.g; lastGR = m.HR.g;
+                for (int i = 0; i < brokenSeen.Length; i++) brokenSeen[i] = m.HOLDS[i].broken;
+            }
+            for (int i = 0; i < brokenSeen.Length && i < holds.Length; i++)
+                if (m.HOLDS[i].broken && !brokenSeen[i]) { brokenSeen[i] = true; if (holds[i] != null) Rubble(holdBase[i], 7, 0.075f, holds[i].GetComponentInChildren<Renderer>().sharedMaterial, 1.5f); }
+            if (m.HL.g != null && !ReferenceEquals(m.HL.g, lastGL) && OnWallKind(m.HL.g)) Rubble(W(m.HL.x, m.HL.y + 6, WallGap - 0.12f - OverOut(m, m.HL.y)), 2, 0.028f, null, 0.5f);
+            if (m.HR.g != null && !ReferenceEquals(m.HR.g, lastGR) && OnWallKind(m.HR.g)) Rubble(W(m.HR.x, m.HR.y + 6, WallGap - 0.12f - OverOut(m, m.HR.y)), 2, 0.028f, null, 0.5f);
+            lastGL = m.HL.g; lastGR = m.HR.g;
+            if (windBodies != null)
+            {   // a steady breeze, and the gusts of the windy walls
+                float push = 0.5f + 0.25f * Mathf.Sin(propT * 1.7f);
+                if (m.WallWind) push = m.gust > 0 ? 5f * m.gustDir : m.warn > 0 ? 1.6f * m.gustDir : push;
+                for (int i = 0; i < windBodies.Length; i++)
+                    if (windBodies[i] != null) windBodies[i].AddForce(new Vector3(push, 0, Mathf.Sin(propT * 9f + i * 1.3f) * 0.5f * Mathf.Abs(push)) * windBodies[i].mass * 6f);
+            }
+            for (int i = debris.Count - 1; i >= 0; i--)
+                if (propT > debrisDie[i] || debris[i] == null) { if (debris[i] != null) { if (Application.isPlaying) Destroy(debris[i]); else DestroyImmediate(debris[i]); } debris.RemoveAt(i); debrisDie.RemoveAt(i); }
+            if (m.classic) return;   // there the ropes step the physics engine
+            var old = Physics.simulationMode; if (old != SimulationMode.Script) Physics.simulationMode = SimulationMode.Script;
+            int steps = Mathf.Clamp(Mathf.RoundToInt(dt * 120f), 1, 6);
+            for (int st = 0; st < steps; st++) Physics.Simulate(dt / steps);
+            if (!Application.isPlaying) Physics.simulationMode = old;
+        }
+        /// <summary>Bits of rock that come off the wall and fall, bounce and roll by themselves.</summary>
+        void Rubble(Vector3 at, int count, float size, Material mat, float speed)
+        {
+            if (debris.Count > 70) return;
+            if (pebbleMesh == null) { var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere); pebbleMesh = tmp.GetComponent<MeshFilter>().sharedMesh; if (Application.isPlaying) Destroy(tmp); else DestroyImmediate(tmp); }
+            if (mat == null && holds != null) foreach (var h in holds) if (h != null) { mat = h.GetComponentInChildren<Renderer>().sharedMaterial; break; }
+            for (int i = 0; i < count; i++)
+            {
+                var go = new GameObject("Rubble") { hideFlags = HideFlags.DontSave };
+                float a = i * 2.4f + propT * 13f; Vector3 dir = new Vector3(Mathf.Cos(a) * 0.7f, 0.5f + 0.5f * Mathf.Sin(a * 1.7f), -0.6f - 0.3f * Mathf.Cos(a * 2.3f));
+                go.transform.position = at + dir * size * 0.6f;
+                go.transform.localScale = new Vector3(1f, 0.7f, 0.85f) * size * (0.7f + 0.6f * Mathf.Abs(Mathf.Sin(a * 3.1f)));
+                go.AddComponent<MeshFilter>().sharedMesh = pebbleMesh; go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                go.AddComponent<SphereCollider>();
+                var rb = go.AddComponent<Rigidbody>(); rb.mass = 0.05f; rb.linearVelocity = dir * speed; rb.angularVelocity = dir * 9f;
+                debris.Add(go); debrisDie.Add(propT + 5f);
+            }
+        }
+
         void StepRopes(ClimbSim m, float dt, Vector3 hwL, Vector3 hwR)
         {
             if (!m.classic) return;
@@ -728,6 +801,11 @@ namespace ClayClimb
             {
                 Bar(new Rect(Wd * 0.14f, Hh * 0.13f, Wd * 0.72f, 50), new Color(0.12f, 0.08f, 0.05f, .8f));
                 GUI.Label(new Rect(Wd * 0.14f, Hh * 0.13f, Wd * 0.72f, 50), m.msg, big);
+            }
+            if (SummitDone)
+            {
+                Shadow(new Rect(0, Hh * 0.34f, Wd, 60), "한국 산 정상 정복!", big);
+                Shadow(new Rect(0, Hh * 0.34f + 60, Wd, 30), "걸린 시간 " + Journey.Clock(Journey.time) + " · 남은 하트 " + m.hearts + " · Enter 처음부터", small);
             }
             if (m.done) Shadow(new Rect(0, Hh * 0.13f + 56, Wd, 30), "기록 " + Mathf.FloorToInt(m.t / 60) + ":" + Mathf.FloorToInt(m.t % 60).ToString("00") + " · 남은 하트 " + m.hearts + (npc == null && Journey.HasNext ? " · Enter 다음 길로" : " · R 다시"), new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             Shadow(new Rect(20, Hh - 36, Wd - 40, 30), "Z 왼손 · X 오른손 (누르는 동안만 잡음)   방향키: 뗀 손 움직이기 / 양손일 때 ↑당기기 ↓펴기 ←→흔들기   C 점프·다리 감기·브레이크   R 처음부터", small);

@@ -76,6 +76,67 @@ namespace ClayClimb.EditorTools
 
         /// <summary>A computer climber: another body driven by the same pose code, with the hero's motions.</summary>
         /// <summary>An NPC who stands at a place on the mountain (same body and motions as the rival, but on its feet, with a speech sign over its head).</summary>
+        const string SunjaGlb = "Assets/Game/Characters/Sunja/sunja_idle.glb", MaleGlb = "Assets/Game/Characters/Hero/male/hero_idle.glb";   // MaleGlb stands in for the NPCs that have no body yet
+        // ------------------------------------------------------------------ bodies from Meshy take the place of the stand-ins
+        const string MeshyDir = "Assets/Game/Props/Meshy";
+        static string InboxDir => System.Environment.GetEnvironmentVariable("LETSGO_INBOX") ?? "D:/Dev_project/Let's_Go_MiniGame/art/meshy-inbox";
+        /// <summary>Copies every .glb from the inbox folder into the project. A stand-in whose name has a file there is replaced when the scenes are built.</summary>
+        public static void ImportInbox()
+        {
+            if (!Directory.Exists(InboxDir)) { Debug.Log("[ClayClimb] inbox not found: " + InboxDir); return; }
+            Directory.CreateDirectory(MeshyDir); int n = 0, all = 0;
+            foreach (var f in Directory.GetFiles(InboxDir, "*.glb", SearchOption.AllDirectories))
+            {
+                string to = MeshyDir + "/" + Path.GetFileName(f).ToLowerInvariant(); all++;
+                if (File.Exists(to) && File.GetLastWriteTimeUtc(f) <= File.GetLastWriteTimeUtc(to)) continue;
+                File.Copy(f, to, true); n++;
+            }
+            if (n > 0) AssetDatabase.Refresh();
+            Debug.Log($"[ClayClimb] INBOX {all} models in the inbox, {n} new or changed");
+        }
+        static bool Has(string asset) => AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshyDir}/{asset}.glb") != null;
+        /// <summary>rock_hold_jug → rock_hold_jug_a / _b / _c by turns when those exist, else the plain name.</summary>
+        static string Pick(string name, int i)
+        {
+            int n = 0; while (n < 6 && Has(name + "_" + (char)('a' + n))) n++;
+            return n > 0 ? name + "_" + (char)('a' + i % n) : name;
+        }
+        static Bounds BoundsOf(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); return b;
+        }
+        /// <summary>If a model with this name came from Meshy it takes the stand-in's place: same spot, same size (fitted to the stand-in's largest side), standing on the same ground.</summary>
+        static GameObject Swap(string asset, GameObject standIn, bool onGround = true)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshyDir}/{asset}.glb");
+            if (prefab == null || standIn == null) return standIn;
+            Bounds pb = BoundsOf(standIn);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            go.name = standIn.name; go.transform.SetParent(standIn.transform.parent, true);
+            Bounds gb = BoundsOf(go); float gs = Mathf.Max(gb.size.x, Mathf.Max(gb.size.y, gb.size.z)), ps = Mathf.Max(pb.size.x, Mathf.Max(pb.size.y, pb.size.z));
+            if (gs > 1e-5f) go.transform.localScale *= ps / gs;
+            gb = BoundsOf(go); Vector3 shift = pb.center - gb.center; if (onGround) shift.y = pb.min.y - gb.min.y;
+            go.transform.position += shift;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            Object.DestroyImmediate(standIn);
+            return go;
+        }
+        /// <summary>Someone who only stands there and cheers (the summit).</summary>
+        static void Bystander(GameObject root, CharacterParts heroParts, string glb, string name, Vector3 at, float yaw)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(glb); if (prefab == null) return;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            model.name = "Bystander_" + name; model.transform.SetParent(root.transform, true);
+            foreach (var legacy in model.GetComponentsInChildren<Animation>()) Object.DestroyImmediate(legacy);
+            foreach (var an in model.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(an);
+            var mo = heroParts != null ? heroParts.Get("cheer") : null;
+            if (mo != null && mo.clip != null) mo.clip.SampleAnimation(model, mo.start + 0.4f);
+            model.transform.position = at; model.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+        }
         static void SpawnNpcSpot(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name, Vector3 at, string[] lines)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(glb);
@@ -128,16 +189,21 @@ namespace ClayClimb.EditorTools
         }
         /// <summary>Only the talk at the lodge again (after changing its words or its bubble), and a still of it.</summary>
         public static void LodgeLink() { var sc = EditorSceneManager.OpenScene(ScenePath); LodgeTalk(); EditorSceneManager.SaveScene(sc); Shot("journey_01_lodge_talk", c => { c.x = 32.5f; c.finished = true; }); }
-        const string RaceS2 = "Assets/Scenes/Race_S2.unity";
-        /// <summary>Everything the way up needs: the nine walls, the race on wall 2, Sunja's talk at the lodge, and the list of scenes in order.</summary>
+        /// <summary>Plays the whole way by itself in the editor's play mode and writes what happened to D:/Unity/journey_play.log (run without -quit).</summary>
+        public static void JourneyPlayTest() => JourneyPlay.Begin();
+        static string RaceStage(int n) => $"Assets/Scenes/Race_S{n}.unity";
+        /// <summary>Everything the way up needs: models from the inbox, the rope course, the nine walls, the three races, Sunja's talk at the lodge, and the list of scenes in order.</summary>
         public static void BuildJourney()
         {
+            ImportInbox();
+            BuildQuestScene(null, ClimbScene);
             for (int i = 1; i <= 9; i++) BuildQuestScene(ClimbSim.WallSpec.Stage(i), StageScene(i));
-            BuildQuestScene(ClimbSim.WallSpec.Stage(2), RaceS2, true);
+            BuildQuestScene(ClimbSim.WallSpec.Stage(2), RaceStage(2), true);
+            BuildQuestScene(ClimbSim.WallSpec.Stage(5), RaceStage(5), true, MaleGlb, "준표");
+            BuildQuestScene(ClimbSim.WallSpec.Stage(8), RaceStage(8), true, MaleGlb, "강 대원");
             var sc = EditorSceneManager.OpenScene(ScenePath); LodgeTalk(); EditorSceneManager.SaveScene(sc);
             var list = new List<EditorBuildSettingsScene>();
             foreach (var n in Journey.Order) list.Add(new EditorBuildSettingsScene("Assets/Scenes/" + n + ".unity", true));
-            list.Add(new EditorBuildSettingsScene("Assets/Scenes/ClimbCourse.unity", true));
             EditorBuildSettings.scenes = list.ToArray(); AssetDatabase.SaveAssets();
             JourneyLook();
         }
@@ -145,11 +211,11 @@ namespace ClayClimb.EditorTools
         public static void JourneyLook()
         {
             Shot("journey_01_lodge_talk", c => { c.x = 32.5f; c.finished = true; });
-            foreach (int st in new[] { 1, 3 })
+            foreach (int st in new[] { 1, 3, 4, 6, 7, 9 })
             {
                 EditorSceneManager.OpenScene(StageScene(st));
                 var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = new ClimbSim(ClimbSim.WallSpec.Stage(st));
-                cc.sim.Warp(cc.sim.goalPl, cc.sim.goalX + 70); ClimbShot(cc, "journey_0" + (st == 1 ? 2 : 3) + "_wall" + st + "_top");
+                cc.sim.Warp(cc.sim.goalPl, cc.sim.goalX + 70); ClimbShot(cc, "journey_top_wall" + st);
             }
             Debug.Log("[ClayClimb] JOURNEYLOOK done");
         }
@@ -177,7 +243,7 @@ namespace ClayClimb.EditorTools
             rc.upLegR = F("RightUpLeg"); rc.legR = F("RightLeg"); rc.footR = F("RightFoot");
         }
 
-        static void BuildQuestScene(ClimbSim.WallSpec spec, string scenePath, bool race = false)
+        static void BuildQuestScene(ClimbSim.WallSpec spec, string scenePath, bool race = false, string rivalGlb = null, string rivalName = null)
         {
             bool classicScene = spec == null;
             Directory.CreateDirectory(MatDir);
@@ -321,6 +387,11 @@ namespace ClayClimb.EditorTools
             var cc = root.AddComponent<ClimbCourse>();
             var sim = classicScene ? new ClimbSim() : new ClimbSim(spec);
             cc.wallMode = !classicScene; cc.wall = spec;
+            var windList = new List<Rigidbody>();
+            void Col(string n, float x1, float yTop, float x2, float yBot, float z0, float z1)
+            {
+                Vector3 a = CW(x1, yBot, z0), b = CW(x2, yTop, z1); var go = new GameObject(n); go.transform.SetParent(world); go.transform.position = (a + b) * 0.5f; go.AddComponent<BoxCollider>().size = b - a;
+            }
             if (!classicScene)
             {   // one wall: ground in front, the rock mass with the climbing panel, the top with the flag
                 float wx1 = sim.WALLS[0].x1, wx2 = sim.WALLS[0].x2, topY = sim.WALLS[0].y1, gx = sim.goalX;
@@ -344,7 +415,31 @@ namespace ClayClimb.EditorTools
                     CBox("LedgeMoss", lp.a - 8, lp.y - 3, lp.b + 8, lp.y + 3, -0.14f, G + 0.05f, mGrass, world, 0.03f, 0.02f, 72);
                 }
                 CBox("FlagPole", gx + 46, topY - 110, gx + 53, topY, ZP + 0.3f, ZP + 0.38f, mWood, world, 0.03f, 0f, 61);
-                ClayKit.Obj("Flag", ClayKit.RoundedBox(new Vector3(0.6f, 0.36f, 0.04f), 0.015f, 2, 0.02f, 62), mFlag, CW(gx + 80, topY - 84, ZP + 0.34f), Vector3.one, Quaternion.Euler(0, 0, -4), world);
+                // the flag is three strips hinged to the pole and to each other: the physics engine lets the wind fly it
+                Rigidbody prev = null; Vector3 f0 = CW(gx + 53, topY - 84, ZP + 0.34f);
+                for (int i = 0; i < 3; i++)
+                {
+                    var seg = ClayKit.Obj("FlagStrip", ClayKit.RoundedBox(new Vector3(0.2f, 0.36f - i * 0.05f, 0.035f), 0.012f, 2, 0.01f, 62 + i), mFlag, f0 + Vector3.right * (0.1f + i * 0.2f), Vector3.one, null, world);
+                    seg.AddComponent<BoxCollider>();
+                    var rb = seg.AddComponent<Rigidbody>(); rb.mass = 0.04f; rb.useGravity = false; rb.angularDamping = 1.2f; rb.linearDamping = 0.4f;
+                    var hj = seg.AddComponent<HingeJoint>(); hj.axis = Vector3.up; hj.anchor = new Vector3(-0.1f, 0, 0); hj.connectedBody = prev; prev = rb;
+                    windList.Add(rb);
+                }
+                // solid ground for whatever falls or rolls: the foot of the wall, its face, the top, the shelf
+                Col("ColGround", -700, 1300, wx2 + 560, 1420, -7f, G);
+                Col("ColFace", wx1 - 10, topY + 6, wx2 + 560, 1300, G, G + 0.6f);
+                Col("ColTop", wx1 - 10, topY, wx2 + 560, topY + 80, G, ZB);
+                if (sim.ledgePl >= 0)
+                {
+                    var lp = sim.PL[sim.ledgePl]; Col("ColLedge", lp.a - 14, lp.y, lp.b + 14, lp.y + 24, ClimbCourse.LedgeFront, G + 0.1f);
+                    // pebbles lying on the shelf: the hero kicks them off the edge
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float px = Mathf.Lerp(lp.a + 30, lp.b - 30, (i + 0.5f) / 4f);
+                        var pb = ClayKit.Obj("LoosePebble", lump(140 + i, 0.2f), mRock, CW(px, lp.y, -0.02f + (i % 2) * 0.12f) + Vector3.up * 0.06f, new Vector3(0.11f, 0.08f, 0.1f) * (1f + (i % 3) * 0.25f), null, world);
+                        pb.AddComponent<SphereCollider>(); pb.AddComponent<Rigidbody>().mass = 0.2f;
+                    }
+                }
             }
             var holdRoot = new GameObject("Holds").transform; holdRoot.SetParent(world);
             cc.holds = new Transform[sim.HOLDS.Count];
@@ -359,6 +454,7 @@ namespace ClayClimb.EditorTools
                 var go = ClayKit.Obj("Hold_" + h.t, lump(300 + i % 7, 0.14f), mm, CW(h.x, h.y, fz), sc, Quaternion.Euler(0, 0, (i * 37 % 40) - 20), holdRoot);
                 if (h.t == ClimbSim.HT.Crumble)
                     ClayKit.Obj("Crack", ClayKit.RoundedBox(new Vector3(0.02f, 0.14f, 0.02f), 0.008f, 2, 0f, 0), mCrack, CW(h.x, h.y, fz - 0.085f), Vector3.one, Quaternion.Euler(0, 0, 35), null).transform.SetParent(go.transform, true);
+                go = Swap(Pick("rock_hold_" + h.t.ToString().ToLowerInvariant(), i), go, false);
                 cc.holds[i] = go.transform;
             }
 
@@ -455,33 +551,83 @@ namespace ClayClimb.EditorTools
             camGo.AddComponent<AudioListener>();
             cc.cam = camGo.transform;
             cc.sim = sim;
-            if (race) { SpawnRival(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니"); cc.rival.Pose(0f); }
+            if (race) { SpawnRival(root, cc, parts, rivalGlb ?? SunjaGlb, rivalName ?? "순자 할머니"); cc.rival.Pose(0f); }
             else if (spec != null && spec.stage > 0)
             {   // the top of a wall is a place to stop: someone waits there, and where the difficulty changes there is a shelter
                 float ty = sim.PL[sim.goalPl].y, nx = sim.goalX + 170;
-                bool shelter = spec.stage == 3 || spec.stage == 6;
-                string[] say = spec.stage == 1 ? new[] { "잘 올라왔구나! 처음치고는 제법인걸.", "그런데 젊은 사람이 나보다 앞서 가면 내 맨발 기록이 무너지지!", "다음 벽은 나랑 누가 빠른지 겨뤄 보자꾸나.", "지면 기운이 하나 빠지니 단단히 잡으렴." }
-                             : spec.stage == 3 ? new[] { "아이고 숨차라. 여기가 중간 쉼터란다.", "기운이 다 빠지면 이 쉼터에서 다시 시작하게 돼.", "위쪽 벽은 바람이 세단다. 바람이 올 땐 두 손으로 꼭 버티렴.", "나는 여기서 쉬어 가련다. 조심히 다녀오너라!" } : null;
-                if (say != null) SpawnNpcSpot(root, cc, parts, "Assets/Game/Characters/Sunja/sunja_idle.glb", "순자 할머니", CW(nx, ty, ZP + 0.15f), say);
-                // a log to sit on and a pile of wishing stones
-                ClayKit.Obj("Bench", ClayKit.RoundedBox(new Vector3(1.1f, 0.22f, 0.3f), 0.1f, 4, 0.03f, 81), mWood, CW(nx + 150, ty, ZP + 1.3f) + Vector3.up * 0.2f, Vector3.one, Quaternion.Euler(0, 12, 0), world);
-                foreach (float bx in new[] { -0.4f, 0.4f }) ClayKit.Obj("BenchLeg", ClayKit.RoundedBox(new Vector3(0.14f, 0.2f, 0.24f), 0.05f, 3, 0.02f, 82), mWood, CW(nx + 150, ty, ZP + 1.3f) + new Vector3(bx, 0.08f, 0), Vector3.one, Quaternion.Euler(0, 12, 0), world);
-                for (int i = 0; i < 5; i++) ClayKit.Obj("Cairn", lump(90 + i, 0.2f), mRock, CW(nx + 300, ty, ZP + 0.9f) + Vector3.up * (0.09f + i * 0.14f), new Vector3(0.42f - i * 0.065f, 0.16f, 0.36f - i * 0.055f), Quaternion.Euler(0, i * 47, 0), world);
+                bool shelter = spec.stage == 3 || spec.stage == 6, summit = spec.stage == 9;
+                string who = null, body = SunjaGlb; string[] say = null;
+                switch (spec.stage)
+                {
+                    case 1: who = "순자 할머니"; say = new[] { "잘 올라왔구나! 처음치고는 제법인걸.", "그런데 젊은 사람이 나보다 앞서 가면 내 맨발 기록이 무너지지!", "다음 벽은 나랑 누가 빠른지 겨뤄 보자꾸나.", "지면 기운이 하나 빠지니 단단히 잡으렴." }; break;
+                    case 3: who = "순자 할머니"; say = new[] { "아이고 숨차라. 여기가 중간 쉼터란다.", "기운이 다 빠지면 이 쉼터에서 다시 시작하게 돼.", "쉼터 뒤로는 밧줄 길이란다. 줄을 놓치지 말고 건너렴.", "나는 여기서 쉬어 가련다. 정상에서 보자꾸나!" }; break;
+                    case 4: who = "브이로거 준표"; body = MaleGlb; say = new[] { "안녕하세요, 산 타는 브이로거 준표입니다!", "방금 바람 버티는 장면, 그림이 정말 좋던데요?", "조회수 나오게 다음 벽은 저랑 붙어 주세요!", "지면 하트 하나 빠지는 거, 아시죠?" }; break;
+                    case 6: who = "브이로거 준표"; body = MaleGlb; say = new[] { "아까 경주 영상은 대박 날 것 같아요.", "여기가 두 번째 쉼터예요. 기운이 다 빠지면 여기서 다시 시작해요.", "위쪽은 바위가 머리 위로 튀어나와 있대요.", "거기는 발 디딜 곳이 없으니 팔 힘을 아끼세요!" }; break;
+                    case 7: who = "구조대 강 대원"; body = MaleGlb; say = new[] { "산악 구조대 강 대원입니다.", "튀어나온 바위를 넘으셨군요. 실력이 좋으십니다.", "다음 벽은 저와 함께 오르며 실력을 확인하겠습니다.", "먼저 오르시면 정상 가는 길을 열어 드리죠." }; break;
+                    case 9: who = "순자 할머니"; say = new[] { "아이고, 결국 정상까지 왔구나!", "내 맨발 기록은 무너졌지만 기분은 참 좋구나.", "자, 정상 사진 한 장 찍자꾸나. 김치!" }; break;
+                }
+                if (say != null) SpawnNpcSpot(root, cc, parts, body, who, CW(nx, ty, ZP + 0.15f), say);
+                // a log to sit on
+                var bench = ClayKit.Obj("Bench", ClayKit.RoundedBox(new Vector3(1.1f, 0.22f, 0.3f), 0.1f, 4, 0.03f, 81), mWood, CW(nx + 150, ty, ZP + 1.3f) + Vector3.up * 0.2f, Vector3.one, Quaternion.Euler(0, 12, 0), world);
+                foreach (float bx in new[] { -0.4f, 0.4f }) ClayKit.Obj("BenchLeg", ClayKit.RoundedBox(new Vector3(0.14f, 0.2f, 0.24f), 0.05f, 3, 0.02f, 82), mWood, new Vector3(bx, -0.12f, 0), Vector3.one, null, null).transform.SetParent(bench.transform, false);
+                Swap("place_summit_bench", bench);
+                // a pile of wishing stones right in the hero's way: each stone is a loose body, so walking into it knocks it over
+                Vector3 cairnAt = CW(sim.goalX - 78, ty, ZP + 0.02f);
+                if (Has("rock_cairn"))
+                {
+                    var ph = ClayKit.Obj("Cairn", lump(90, 0.2f), mRock, cairnAt + Vector3.up * 0.36f, new Vector3(0.42f, 0.72f, 0.36f), null, world);
+                    var cg = Swap("rock_cairn", ph); cg.AddComponent<BoxCollider>(); cg.AddComponent<Rigidbody>().mass = 1.2f;
+                }
+                else for (int i = 0; i < 5; i++)
+                {
+                    var st = ClayKit.Obj("Cairn", lump(90 + i, 0.2f), mRock, cairnAt + Vector3.up * (0.085f + i * 0.145f), new Vector3(0.42f - i * 0.065f, 0.16f, 0.36f - i * 0.055f), Quaternion.Euler(0, i * 47, 0), world);
+                    st.AddComponent<BoxCollider>().size = new Vector3(0.8f, 0.8f, 0.8f);
+                    var rb = st.AddComponent<Rigidbody>(); rb.mass = 0.5f - i * 0.07f; rb.angularDamping = 0.6f;
+                }
                 if (shelter)
                 {   // the big shelter: a lodge with lit windows, stone lanterns and a fire. Out of hearts brings the climber back here.
                     var mStone = ClayKit.Mat("Stone", new Color(0.66f, 0.66f, 0.68f), 0.22f);
                     var mLamp = ClayKit.Mat("LanternGlow", new Color(1f, 0.85f, 0.55f), 0.4f, 0f, new Color(2.6f, 1.6f, 0.6f));
                     var mFire = ClayKit.Mat("Campfire", new Color(1f, 0.55f, 0.15f), 0.4f, 0f, new Color(3.2f, 1.3f, 0.3f));
                     Cabin(CW(nx + 110, ty, ZP + 4.2f), mWood, mTrunk, mLamp, world);
-                    foreach (int sgn in new[] { 1, -1 }) Lantern(CW(nx + 110, ty, ZP + 2.6f) + Vector3.right * sgn * 1.3f, mStone, mLamp, world);
-                    Vector3 fp = CW(nx + 270, ty, ZP + 2.2f);
-                    for (int i = 0; i < 6; i++) ClayKit.Obj("FireStone", lump(120 + i, 0.2f), mRock, fp + Quaternion.Euler(0, i * 60, 0) * Vector3.forward * 0.3f + Vector3.up * 0.05f, Vector3.one * 0.17f, null, world);
-                    for (int i = 0; i < 3; i++) ClayKit.Obj("FireLog", ClayKit.RoundedBox(new Vector3(0.42f, 0.09f, 0.09f), 0.04f, 3, 0.02f, 130 + i), mTrunk, fp + Vector3.up * 0.1f, Vector3.one, Quaternion.Euler(0, i * 60, 12), world);
-                    ClayKit.Obj("Flame", lump(126, 0.3f), mFire, fp + Vector3.up * 0.3f, new Vector3(0.24f, 0.42f, 0.24f), null, world);
-                    ClayKit.Obj("Flame", lump(127, 0.3f), mFire, fp + new Vector3(0.07f, 0.2f, -0.05f), new Vector3(0.16f, 0.26f, 0.16f), null, world);
+                    Swap("place_shelter_lodge", world.Find("Cabin").gameObject);
+                    foreach (int sgn in new[] { 1, -1 })
+                    {
+                        Lantern(CW(nx + 110, ty, ZP + 2.6f) + Vector3.right * sgn * 1.3f, mStone, mLamp, world);
+                    }
+                    var fire = new GameObject("CampfireGroup").transform; fire.SetParent(world); Vector3 fp = CW(nx + 270, ty, ZP + 2.2f); fire.position = fp;
+                    for (int i = 0; i < 6; i++) ClayKit.Obj("FireStone", lump(120 + i, 0.2f), mRock, fp + Quaternion.Euler(0, i * 60, 0) * Vector3.forward * 0.3f + Vector3.up * 0.05f, Vector3.one * 0.17f, null, fire);
+                    for (int i = 0; i < 3; i++) ClayKit.Obj("FireLog", ClayKit.RoundedBox(new Vector3(0.42f, 0.09f, 0.09f), 0.04f, 3, 0.02f, 130 + i), mTrunk, fp + Vector3.up * 0.1f, Vector3.one, Quaternion.Euler(0, i * 60, 12), fire);
+                    ClayKit.Obj("Flame", lump(126, 0.3f), mFire, fp + Vector3.up * 0.3f, new Vector3(0.24f, 0.42f, 0.24f), null, fire);
+                    ClayKit.Obj("Flame", lump(127, 0.3f), mFire, fp + new Vector3(0.07f, 0.2f, -0.05f), new Vector3(0.16f, 0.26f, 0.16f), null, fire);
+                    Swap("place_shelter_campfire", fire.gameObject);
+                    // a lantern hanging from a post on a short chain: it swings by itself when the wind comes
+                    Vector3 post = CW(nx - 250, ty, ZP + 1.7f);
+                    ClayKit.Obj("LampPost", ClayKit.RoundedBox(new Vector3(0.1f, 1.9f, 0.1f), 0.04f, 3, 0.02f, 150), mWood, post + Vector3.up * 0.95f, Vector3.one, null, world);
+                    ClayKit.Obj("LampArm", ClayKit.RoundedBox(new Vector3(0.6f, 0.08f, 0.08f), 0.03f, 3, 0.02f, 151), mWood, post + new Vector3(0.25f, 1.85f, 0), Vector3.one, null, world);
+                    Rigidbody up = null; Vector3 hp = post + new Vector3(0.5f, 1.8f, 0);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var link = i == 0 ? ClayKit.Obj("LampChain", ClayKit.RoundedBox(new Vector3(0.03f, 0.3f, 0.03f), 0.012f, 2, 0f, 152), mTrunk, hp + Vector3.down * 0.15f, Vector3.one, null, world)
+                                          : ClayKit.Obj("HangingLamp", ClayKit.RoundedBox(new Vector3(0.24f, 0.3f, 0.24f), 0.07f, 4, 0.02f, 153), mLamp, hp + Vector3.down * 0.45f, Vector3.one, null, world);
+                        link.AddComponent<BoxCollider>();
+                        var rb = link.AddComponent<Rigidbody>(); rb.mass = i == 0 ? 0.05f : 0.3f; rb.angularDamping = 0.3f; rb.linearDamping = 0.1f;
+                        var hj = link.AddComponent<HingeJoint>(); hj.axis = Vector3.forward; hj.anchor = new Vector3(0, 0.15f, 0); hj.connectedBody = up; up = rb;
+                        if (i == 1) { ClayKit.Obj("LampRoof", ClayKit.RoundedBox(new Vector3(0.32f, 0.07f, 0.32f), 0.03f, 3, 0.02f, 154), mTrunk, new Vector3(0, 0.17f, 0), Vector3.one, null, null).transform.SetParent(link.transform, false); windList.Add(rb); }
+                    }
+                }
+                if (summit)
+                {   // the summit: a tall stone to stand by, and the people met on the way come up to cheer
+                    var mStone = ClayKit.Mat("Stone", new Color(0.66f, 0.66f, 0.68f), 0.22f);
+                    var stone = ClayKit.Obj("SummitStone", ClayKit.RoundedBox(new Vector3(0.7f, 1.7f, 0.4f), 0.18f, 5, 0.05f, 160), mStone, CW(nx + 10, ty, ZP + 2.7f) + Vector3.up * 0.85f, Vector3.one, Quaternion.Euler(0, 0, 3), world);
+                    ClayKit.Obj("SummitStoneFoot", lump(161, 0.2f), mRock, CW(nx + 10, ty, ZP + 2.7f) + Vector3.up * 0.1f, new Vector3(1.1f, 0.3f, 0.8f), null, world);
+                    Swap("place_summit_stone", stone);
+                    Bystander(root, parts, MaleGlb, "준표", CW(nx + 105, ty, ZP + 0.75f), 205f);
+                    Bystander(root, parts, MaleGlb, "강 대원", CW(nx + 195, ty, ZP + 0.4f), 225f);
                 }
                 if (cc.npc != null) cc.npc.Pose(0f);
             }
+            cc.windBodies = windList.ToArray();
             cc.Pose(0f);
             cc.ClearRopes();      // the rope physics bodies are made when the scene runs, not saved in it
 

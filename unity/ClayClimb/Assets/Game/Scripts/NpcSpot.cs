@@ -19,7 +19,8 @@ namespace ClayClimb
         [Tooltip("마지막 말이 끝나면 다음 장소로 넘어간다")] public bool nextOnEnd = true;
         public Transform bubble; public TextMesh bubbleText, nameText, hintText;
         [Tooltip("말을 걸기 전에 머리 위에 떠 있는 표시 (!)")] public Transform idleMark;
-        public int line; public bool ended;
+        public int line; public bool ended; public float endedFor;
+        float autoT;
         float t, yaw = 215f; Vector3 home; bool homeSet;
 
         Vector3 Home { get { if (!homeSet) { home = transform.position; homeSet = true; } return home; } }
@@ -39,12 +40,21 @@ namespace ClayClimb
         {
             if (!Application.isPlaying) return;
             if (course == null) Pose(Time.deltaTime);
-            var k = Keyboard.current;
-            if (Talking && k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame))
-            {
-                line++;
-                if (line >= lines.Length) { line = lines.Length - 1; ended = true; if (nextOnEnd && Journey.HasNext) Journey.Next(); }
-            }
+            if (climber != null && !climber.finished) Journey.time += Time.deltaTime;
+            if (ended) endedFor += Time.deltaTime;
+            var k = Keyboard.current; if (!Talking) { autoT = 0; return; }
+            autoT += Time.deltaTime;
+            if ((k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) || (Journey.auto && autoT > 0.4f)) { autoT = 0; Advance(); }
+        }
+        /// <summary>The next line; after the last one the talk is over and the way goes on.</summary>
+        public void Advance()
+        {
+            if (ended) return;
+            line++;
+            if (line < lines.Length) return;
+            line = lines.Length - 1; ended = true;
+            if (climber != null) Journey.hearts = Mathf.Max(1, climber.hearts);
+            if (nextOnEnd && Journey.HasNext) Journey.Next();
         }
 
         public void Pose(float dt)
@@ -68,7 +78,7 @@ namespace ClayClimb
             var cam = Camera.main; if (cam != null) bubble.rotation = cam.transform.rotation;
             if (nameText != null) nameText.text = npcName;
             if (bubbleText != null) bubbleText.text = Wrap(lines[Mathf.Clamp(line, 0, lines.Length - 1)], 15);
-            if (hintText != null) hintText.text = line + 1 < lines.Length ? "Enter ▶" : nextOnEnd ? "Enter ▶ 출발" : "Enter ▶";
+            if (hintText != null) hintText.text = line + 1 < lines.Length ? "Enter ▶" : nextOnEnd && (!Application.isPlaying || Journey.HasNext) ? "Enter ▶ 출발" : "Enter ▶";
         }
         static string Wrap(string s, int width)
         {
