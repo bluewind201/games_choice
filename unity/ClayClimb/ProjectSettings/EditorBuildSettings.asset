@@ -62,5 +62,32 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/K18_Wall9.unity
     guid: cf92ddcecfd1b404ebc4c3f51a734457
+  - enabled: 1
+    path: Assets/Scenes/Wall_S1.unity
+    guid: f6640d5f474cfa44bab683ffc5255ca8
+  - enabled: 1
+    path: Assets/Scenes/Wall_S2.unity
+    guid: 41c8ea676ba154342b0f35b307437196
+  - enabled: 1
+    path: Assets/Scenes/Wall_S3.unity
+    guid: 224429d53ba11cd429d8cebd1fe93bb2
+  - enabled: 1
+    path: Assets/Scenes/Wall_S4.unity
+    guid: 4a2573c17ebceec4480bb5170800e343
+  - enabled: 1
+    path: Assets/Scenes/Wall_S5.unity
+    guid: 312121781d08bb8429e6c0bebf70b912
+  - enabled: 1
+    path: Assets/Scenes/Wall_S6.unity
+    guid: 78d687a19062dde4f9f33418b2c97229
+  - enabled: 1
+    path: Assets/Scenes/Wall_S7.unity
+    guid: e8938781a237f7f41abf932c5737cc82
+  - enabled: 1
+    path: Assets/Scenes/Wall_S8.unity
+    guid: dc2f7e1d9415a6b4f8e65fa8aa64477f
+  - enabled: 1
+    path: Assets/Scenes/Wall_S9.unity
+    guid: 098534f72a71dc74eb929b25e9995a08
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

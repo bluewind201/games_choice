@@ -87,6 +87,7 @@ namespace ClayClimb.EditorTools
             Directory.CreateDirectory(MeshyDir); int n = 0, all = 0;
             foreach (var f in Directory.GetFiles(InboxDir, "*.glb", SearchOption.AllDirectories))
             {
+                if (f.Replace('\\', '/').Contains("/정리/")) continue;   // the drop folder: sorted copies with game names live beside it
                 string to = MeshyDir + "/" + Path.GetFileName(f).ToLowerInvariant(); all++;
                 if (File.Exists(to) && File.GetLastWriteTimeUtc(f) <= File.GetLastWriteTimeUtc(to)) continue;
                 File.Copy(f, to, true); n++;
