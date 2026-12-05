@@ -268,7 +268,7 @@ namespace ClayClimb
         // ---------------------------------------------------------------- bodies and camera
         public void Pose(float dt)
         {
-            heroClock += dt;
+            heroClock += dt * (heroAct == "balance_walk" ? 0.6f : 1f);   // small careful steps on the log
             if (hero != null)
             {
                 hero.position = heroPos;

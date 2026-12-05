@@ -18,7 +18,7 @@ namespace ClayClimb.EditorTools
         public static string Root = FemaleRoot;
         static string ManifestPath => Root + "/" + Path.GetFileName(Root).Replace("HeroFemale", "hero_female") + ".json";
 
-        [System.Serializable] public class MotionDef { public string action, source, clip, note; public bool loop, inPlace; public float speed = 1f, start; }
+        [System.Serializable] public class MotionDef { public string action, source, clip, note, legs; public bool loop, inPlace; public float speed = 1f, start; }
         [System.Serializable] public class SlotDef { public string slot, bone; }
         [System.Serializable] public class EquipDef { public string id, slot, prefab; public float[] pos, rot; public float scale = 0.3f; public bool equipped; }
         [System.Serializable] public class Manifest { public string id, body, defaultAction; public MotionDef[] motions; public SlotDef[] slots; public EquipDef[] equipment; }
@@ -52,6 +52,7 @@ namespace ClayClimb.EditorTools
                 st.loopTime = m.loop;
                 AnimationUtility.SetAnimationClipSettings(clip, st);
                 if (m.inPlace) KeepInPlace(clip);
+                if (!string.IsNullOrEmpty(m.legs) && Clip(m.legs) != null) LegsFrom(clip, Clip(m.legs));
                 // the .anim files are build outputs (not in git): overwrite in place so their ids stay the same
                 var old = Clip(m.action);
                 if (old != null) { EditorUtility.CopySerialized(clip, old); EditorUtility.SetDirty(old); Object.DestroyImmediate(clip); clip = old; }
@@ -64,6 +65,29 @@ namespace ClayClimb.EditorTools
             AssetDatabase.SaveAssets();
             built[cpath] = ctrl;
             return ctrl;
+        }
+
+        /// <summary>
+        /// Keeps the upper body of a motion but walks with the legs of another one (repeated to fill its length), so a slow
+        /// balancing motion still steps in time with the ground going by.
+        /// </summary>
+        static void LegsFrom(AnimationClip clip, AnimationClip legs)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(clip.length / legs.length));
+            float k = clip.length / (n * legs.length);
+            foreach (var b in AnimationUtility.GetCurveBindings(legs))
+            {
+                string leaf = b.path.Substring(b.path.LastIndexOf('/') + 1);
+                if (!(leaf == "Hips" || leaf.Contains("Leg") || leaf.Contains("Foot") || leaf.Contains("Toe"))) continue;
+                var src = AnimationUtility.GetEditorCurve(legs, b).keys;
+                var keys = new System.Collections.Generic.List<Keyframe>();
+                for (int i = 0; i < n; i++)
+                    for (int j = i == 0 ? 0 : 1; j < src.Length; j++)
+                    {
+                        var q = src[j]; q.time = (q.time + i * legs.length) * k; q.inTangent /= k; q.outTangent /= k; keys.Add(q);
+                    }
+                AnimationUtility.SetEditorCurve(clip, b, new AnimationCurve(keys.ToArray()));
+            }
         }
 
         /// <summary>The game moves the character itself, so take the forward/sideways travel out of the hips.</summary>
