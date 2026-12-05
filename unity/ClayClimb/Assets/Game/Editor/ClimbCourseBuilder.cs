@@ -138,6 +138,17 @@ namespace ClayClimb.EditorTools
             Object.DestroyImmediate(standIn);
             return go;
         }
+        /// <summary>A model with no stand-in: it appears only once its file is in the inbox. Sized by its longest side, standing on "at".</summary>
+        static GameObject Extra(string asset, Vector3 at, float size, float yaw, Transform parent)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshyDir}/{asset}.glb"); if (prefab == null) return null;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            go.name = asset; go.transform.SetParent(parent, true); go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            Bounds b = BoundsOf(go); float m = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)); if (m > 1e-5f) go.transform.localScale *= size / m;
+            b = BoundsOf(go); go.transform.position += new Vector3(at.x - b.center.x, at.y - b.min.y, at.z - b.center.z);
+            return go;
+        }
         /// <summary>Someone who only stands there and cheers (the summit).</summary>
         static void Bystander(GameObject root, CharacterParts heroParts, string glb, string name, Vector3 at, float yaw)
         {
@@ -582,7 +593,17 @@ namespace ClayClimb.EditorTools
                 // a log to sit on
                 var bench = ClayKit.Obj("Bench", ClayKit.RoundedBox(new Vector3(1.1f, 0.22f, 0.3f), 0.1f, 4, 0.03f, 81), mWood, CW(nx + 150, ty, ZP + 1.3f) + Vector3.up * 0.2f, Vector3.one, Quaternion.Euler(0, 12, 0), world);
                 foreach (float bx in new[] { -0.4f, 0.4f }) ClayKit.Obj("BenchLeg", ClayKit.RoundedBox(new Vector3(0.14f, 0.2f, 0.24f), 0.05f, 3, 0.02f, 82), mWood, new Vector3(bx, -0.12f, 0), Vector3.one, null, null).transform.SetParent(bench.transform, false);
-                Swap("place_summit_bench", bench);
+                bench = Swap("place_summit_bench", bench);
+                // things that only exist as finished models: they show up when their files arrive
+                Extra("bg_bird", BoundsOf(bench).center + Vector3.up * (BoundsOf(bench).extents.y - 0.02f) + Vector3.right * 0.3f, 0.22f, 200, world);
+                if (!shelter && !summit) Extra("place_summit_sign", CW(nx - 300, ty, ZP + 2.2f), 1.5f, 160, world);
+                for (int i = 0; i < 4; i++) Extra(i % 2 == 0 ? "bg_bush_a" : "bg_grass_tuft", CW(nx - 210 + i * 150, ty, ZP + 3.6f + (i % 3) * 0.5f), i % 2 == 0 ? 0.8f : 0.5f, i * 70, world);
+                float gy = 1300;   // the valley floor
+                Extra("bg_peak_rocky", CW(1500, gy, 60), 46f, 200, world);
+                Extra("bg_hill_forest", CW(-250, gy, 34), 24f, 30, world);
+                Extra("bg_ridge_far", CW(700, gy, 95), 120f, 180, world);
+                Extra("bg_waterfall", CW(1050, gy, 20), 11f, 200, world);
+                Extra("bg_cloud_a", CW(250, ty - 260, 40), 9f, 180, world); Extra("bg_cloud_a", CW(1250, ty - 120, 55), 12f, 170, world);
                 // a pile of wishing stones right in the hero's way: each stone is a loose body, so walking into it knocks it over
                 Vector3 cairnAt = CW(sim.goalX - 78, ty, ZP + 0.02f);
                 if (Has("rock_cairn"))
@@ -607,11 +628,20 @@ namespace ClayClimb.EditorTools
                     var lodge = world.Find("Cabin").gameObject;
                     if (pavilion) lodge = SwapWith("Assets/Game/Props/Env/env_pavilion.glb", lodge);
                     Swap(pavilion ? "place_shelter_pavilion" : "place_shelter_lodge", lodge);
-                    if (place.npcBody == "deokman" || place.npcBody == "bongsoon") Stall(CW(nx + 20, ty, ZP + 2.0f), world, 0.9f);
+                    if (place.npcBody == "deokman" || place.npcBody == "bongsoon") Swap("place_shelter_stall", Stall(CW(nx + 20, ty, ZP + 2.0f), world, 0.9f).gameObject);
+                    if (place.npcBody == "deokman") Extra("place_water_spring", CW(nx + 210, ty, ZP + 3.3f), 1.3f, 200, world);
+                    else Extra("place_shelter_table", CW(nx + 215, ty, ZP + 3.5f), 1.3f, 190, world);
                     ShelterSign(place.shelter, CW(nx - 330, ty, ZP + 2.3f), mWood, world);
                     foreach (int sgn in new[] { 1, -1 })
                     {
-                        Lantern(CW(nx + 110, ty, ZP + 2.6f) + Vector3.right * sgn * 1.3f, mStone, mLamp, world);
+                        Vector3 lp = CW(nx + 110, ty, ZP + 2.6f) + Vector3.right * sgn * 1.3f;
+                        Lantern(lp, mStone, mLamp, world);
+                        if (Has("place_shelter_lantern"))
+                        {
+                            var lg = Swap("place_shelter_lantern", world.GetChild(world.childCount - 1).gameObject);
+                            var ll = new GameObject("Light").AddComponent<Light>(); ll.transform.SetParent(lg.transform); ll.transform.position = lp + Vector3.up * 0.64f;
+                            ll.type = LightType.Point; ll.color = new Color(1f, 0.72f, 0.4f); ll.range = 2.5f; ll.intensity = 0.9f; ll.shadows = LightShadows.None;
+                        }
                     }
                     var fire = new GameObject("CampfireGroup").transform; fire.SetParent(world); Vector3 fp = CW(nx + 270, ty, ZP + 2.2f); fire.position = fp;
                     for (int i = 0; i < 6; i++) ClayKit.Obj("FireStone", lump(120 + i, 0.2f), mRock, fp + Quaternion.Euler(0, i * 60, 0) * Vector3.forward * 0.3f + Vector3.up * 0.05f, Vector3.one * 0.17f, null, fire);
