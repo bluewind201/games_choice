@@ -132,10 +132,10 @@ namespace ClayClimb
             if (!started) { if (z || x) { started = true; Say("출발!", 1f); } else { heroAct = "stand"; return; } }
             hop = Mathf.Max(0, hop - dt * 6f);
             breath = Mathf.Max(0, breath - 5f * dt);
-            if (pause > 0) { pause -= dt; heroAct = "crouch"; }
+            if (pause > 0) { pause -= dt; heroAct = Pick(heroParts, "pant", "crouch"); }
             else
             {
-                heroAct = hop > 0 ? "run" : "stand";
+                heroAct = hop > 0 ? Pick(heroParts, "stairs_up", "run") : "stand";
                 int key = z ? 1 : x ? 2 : 0;
                 if (key != 0)
                 {
@@ -176,8 +176,8 @@ namespace ClayClimb
         {
             if (fallT > 0)
             {   // in the water: back to the bank
-                fallT -= dt; heroAct = "fall";
-                heroPos += Vector3.down * 2.5f * dt;
+                fallT -= dt; heroAct = Pick(heroParts, "splash", "fall");
+                heroPos += Vector3.down * (heroAct == "splash" ? 0.9f : 2.5f) * dt;
                 if (fallT <= 0) { prog = -0.12f; lean = 0; leanV = 0; if (log != null) { log.angularVelocity = Vector3.zero; } }
                 return;
             }
@@ -228,14 +228,14 @@ namespace ClayClimb
             int last = steps.Length - 1;
             if (splashT > 0)
             {
-                splashT -= dt; heroAct = "fall"; heroPos += Vector3.down * 2.5f * dt;
+                splashT -= dt; heroAct = Pick(heroParts, "splash", "fall"); heroPos += Vector3.down * (heroAct == "splash" ? 0.9f : 2.5f) * dt;
                 if (splashT <= 0) { at = 0; heroPos = steps[0]; standT = 0; }
                 return;
             }
             if (jumpT >= 0)
             {
                 jumpT += dt / 0.42f; float u = Mathf.Clamp01(jumpT);
-                heroPos = Vector3.Lerp(jumpFrom, jumpTo, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.55f); heroAct = "jump";
+                heroPos = Vector3.Lerp(jumpFrom, jumpTo, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.55f); heroAct = Pick(heroParts, "hop", "jump");
                 if (u >= 1f)
                 {
                     jumpT = -1f;
@@ -260,7 +260,7 @@ namespace ClayClimb
                 {
                     jumpFrom = heroPos; jumpMiss = !good;
                     jumpTo = good ? next : new Vector3(heroPos.x + reach, next.y - 0.5f, heroPos.z);
-                    jumpT = 0f;
+                    jumpT = 0f; heroClock = 0f;
                 }
             }
         }
@@ -281,8 +281,8 @@ namespace ClayClimb
             {
                 int rs = Mathf.Clamp(rivalStep, 0, steps.Length - 1);
                 rival.position = steps[rs] + new Vector3(0, Mathf.Sin(rivalHop * Mathf.PI) * 0.12f, 1.0f);
-                rival.rotation = Quaternion.Euler(0, done && rivalStep < steps.Length - 1 ? 200f : 90f, 0);
-                Sample(rival, rivalParts, napping ? "crouch" : done ? (rivalStep >= steps.Length - 1 ? "cheer" : "stand") : rivalHop > 0 ? "run" : "stand", heroClock);
+                rival.rotation = Quaternion.Euler(0, done && rivalStep < steps.Length - 1 ? 200f : napping ? 250f : 90f, 0);
+                Sample(rival, rivalParts, napping ? Pick(rivalParts, "nap", "crouch") : done ? (rivalStep >= steps.Length - 1 ? "cheer" : Pick(rivalParts, "sad", "stand")) : rivalHop > 0 ? Pick(rivalParts, "stairs_up", "run") : "stand", heroClock);
             }
             if (cam != null)
             {
@@ -296,7 +296,7 @@ namespace ClayClimb
         /// <summary>Some motions carry the body higher than the standing one: keep the lower foot where it is when standing.</summary>
         static void Grounded(Transform body, CharacterParts parts, string act, ref Transform[] feet, ref float sole)
         {
-            if (act == "jump" || act == "fall" || act == "down") return;
+            if (act == "jump" || act == "fall" || act == "down" || act == "splash" || act == "sit" || act == "nap" || act == "hop") return;
             if (feet == null)
             {
                 var list = new System.Collections.Generic.List<Transform>();
@@ -317,10 +317,14 @@ namespace ClayClimb
             float off = Low(feet) - body.position.y - sole;
             if (Mathf.Abs(off) > 0.01f) body.position += Vector3.down * off;
         }
+        /// <summary>A motion if this body has it, otherwise the older one that stood in for it.</summary>
+        static string Pick(CharacterParts parts, string want, string orElse) => parts != null && parts.Has(want) ? want : orElse;
         static void Sample(Transform body, CharacterParts parts, string act, float clock)
         {
             if (parts == null) return;
-            var mo = parts.Get(act) ?? parts.Get("stand"); if (mo == null || mo.clip == null) return;
+            var st = parts.Get("stand");
+            var mo = parts.Get(act) ?? st; if (mo == null || mo.clip == null) return;
+            if (mo != st && st != null && st.clip != null) st.clip.SampleAnimation(body.gameObject, st.start);   // some motions move only part of the body
             float tt = mo.start + clock * mo.speed;
             mo.clip.SampleAnimation(body.gameObject, mo.loop || act == "stand" || act == "walk" || act == "run" || act == "balance_walk" ? Mathf.Repeat(tt, mo.clip.length) : Mathf.Min(tt, mo.clip.length - 0.01f));
         }

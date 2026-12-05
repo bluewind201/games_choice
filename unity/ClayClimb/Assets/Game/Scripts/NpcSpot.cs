@@ -68,6 +68,9 @@ namespace ClayClimb
             {
                 var mo = parts != null ? parts.Get("stand") : null;
                 if (mo != null && mo.clip != null) mo.clip.SampleAnimation(model.gameObject, Mathf.Repeat(mo.start + t * mo.speed, mo.clip.length));
+                // talks with the hands while speaking, waves once the talk is over
+                var say = parts != null ? parts.Get(Talking ? "talk" : Near && ended ? "wave" : "") : null;
+                if (say != null && say.clip != null) say.clip.SampleAnimation(model.gameObject, Mathf.Repeat(say.start + t * say.speed, say.clip.length));
                 // looks out over the valley until the hero comes up, then turns to them
                 float want = 215f;
                 if (Near && course != null) want = Mathf.Atan2(HeroAt.x - Home.x, -0.9f) * Mathf.Rad2Deg;

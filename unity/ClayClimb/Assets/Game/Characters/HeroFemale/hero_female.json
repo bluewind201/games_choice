@@ -16,7 +16,16 @@
     { "action": "climb_up",     "source": "Motions/Source/hero_female_motions.glb", "clip": "climbing_up_wall",             "loop": false, "speed": 2.2,  "inPlace": true,  "note": "매달렸다가 올라오기" },
     { "action": "fall",         "source": "Motions/Source/hero_female_motions.glb", "clip": "Regular_Jump",                 "loop": false, "speed": 0.2,  "inPlace": true,  "start": 0.75, "note": "떨어지기 (점프의 공중 자세를 천천히)" },
     { "action": "down",         "source": "Motions/Source/hero_female_motions.glb", "clip": "Fall1",                        "loop": true,  "speed": 1,    "inPlace": true,  "note": "쓰러져 누움 (예비, Meshy의 Fall 1)" },
-    { "action": "cheer",        "source": "Motions/Source/hero_female_motions.glb", "clip": "Victory_Cheer",                "loop": true,  "speed": 1,    "inPlace": true,  "note": "건넜을 때 환호" }
+    { "action": "cheer",        "source": "Motions/Source/hero_female_motions.glb", "clip": "Victory_Cheer",                "loop": true,  "speed": 1,    "inPlace": true,  "note": "건넜을 때 환호" },
+    { "action": "talk", "source": "Motions/Source/motion_talk.glb", "clip": "motion_talk", "loop": true, "speed": 1, "inPlace": true, "note": "말하기 (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "wave", "source": "Motions/Source/motion_wave.glb", "clip": "motion_wave", "loop": true, "speed": 1, "inPlace": true, "note": "손 흔들어 인사 (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "sit", "source": "Motions/Source/motion_sit.glb", "clip": "motion_sit", "loop": true, "speed": 1, "inPlace": true, "note": "통나무 의자에 앉기 (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "sad", "source": "Motions/Source/motion_sad.glb", "clip": "motion_sad", "loop": true, "speed": 1, "inPlace": true, "note": "아쉬워하기 (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "stairs_up", "source": "Motions/Source/motion_stairs_up.glb", "clip": "motion_stairs_up", "loop": true, "speed": 1.6, "inPlace": true, "note": "계단 오르기 (제자리) (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "pant", "source": "Motions/Source/motion_pant.glb", "clip": "motion_pant", "loop": true, "speed": 1, "inPlace": true, "note": "숨 고르기 (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "nap", "source": "Motions/Source/motion_nap.glb", "clip": "motion_nap", "loop": true, "speed": 1, "inPlace": true, "note": "앉아서 졸기 (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "hop", "source": "Motions/Source/motion_hop.glb", "clip": "motion_hop", "loop": false, "speed": 3, "inPlace": true, "note": "폴짝 뛰기 (제자리) (Meshy 에이전트 제작 2026-12-06)" },
+    { "action": "splash", "source": "Motions/Source/motion_splash.glb", "clip": "motion_splash", "loop": true, "speed": 1.3, "inPlace": true, "note": "물에 빠져 허우적 (Meshy 에이전트 제작 2026-12-06)" }
   ],
   "slots": [
     { "slot": "Head",  "bone": "Head" },
