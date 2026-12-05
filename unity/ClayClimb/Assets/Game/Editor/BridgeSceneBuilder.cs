@@ -427,6 +427,7 @@ namespace ClayClimb.EditorTools
 
         static void Maple(Vector3 basePos, float h, Material[] leaf, Material trunk, Transform parent, int seed, System.Func<float> R)
         {
+            if (MeshyTree(seed % 2 == 0 ? "bg_tree_maple" : "bg_tree_oak", basePos, h, parent, seed) || MeshyTree("bg_tree_maple", basePos, h, parent, seed)) return;
             // hand-rolled clay maple: a forked trunk and a puffy crown of rolled balls,
             // lighter balls on top where the light lands, darker ones tucked underneath
             var root = new GameObject("Maple").transform; root.SetParent(parent); root.position = basePos;
@@ -531,8 +532,17 @@ namespace ClayClimb.EditorTools
             l.type = LightType.Point; l.color = new Color(1f, 0.72f, 0.4f); l.range = 3f; l.intensity = 1.0f; l.shadows = LightShadows.None;
         }
 
+        /// <summary>A finished tree model in place of the hand-built one, once its file is in the inbox.</summary>
+        static bool MeshyTree(string asset, Vector3 basePos, float h, Transform parent, int seed)
+        {
+            var go = Extra(asset, basePos + Vector3.down * 0.05f, h * 1.15f, (seed * 47) % 360, parent);
+            if (go == null) return false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            return true;
+        }
         static void Pine(Vector3 basePos, float h, Material leaf, Material trunk, Transform parent)
         {
+            if (MeshyTree("bg_tree_pine", basePos, h, parent, Mathf.RoundToInt(basePos.x * 13 + basePos.z * 7))) return;
             // clay pine: five skirts, each with a scalloped rim of pinched needle tufts, lighter toward the tips
             if (TreeKit.Has("pine")) { TreeKit.Spawn("pine", basePos, h * 1.12f, parent, Mathf.Abs(basePos.x * 53f + basePos.z * 31f) % 360f); return; }
             var root = new GameObject("Pine").transform; root.SetParent(parent); root.position = basePos;
