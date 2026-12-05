@@ -138,6 +138,20 @@ namespace ClayClimb.EditorTools
             Object.DestroyImmediate(standIn);
             return go;
         }
+        /// <summary>Pulls a model's colours toward the scene's soft clay tones (some come out of the generator far too vivid).</summary>
+        static void Tone(GameObject go, Color mul)
+        {
+            if (go == null) return;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var src = r.sharedMaterial; if (src == null) continue;
+                string path = $"Assets/Game/Clay/Tone_{go.name}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); } else { m.shader = src.shader; m.CopyPropertiesFromMaterial(src); }
+                foreach (var prop in new[] { "baseColorFactor", "_BaseColor", "_Color" }) if (m.HasProperty(prop)) m.SetColor(prop, mul);
+                EditorUtility.SetDirty(m); r.sharedMaterial = m;
+            }
+        }
         /// <summary>A model with no stand-in: it appears only once its file is in the inbox. Sized by its longest side, standing on "at".</summary>
         static GameObject Extra(string asset, Vector3 at, float size, float yaw, Transform parent)
         {
@@ -601,7 +615,7 @@ namespace ClayClimb.EditorTools
                 float gy = 1300;   // the valley floor
                 Extra("bg_peak_rocky", CW(1500, gy, 60), 46f, 200, world);
                 Extra("bg_hill_forest", CW(-250, gy, 34), 24f, 30, world);
-                Extra("bg_ridge_far", CW(700, gy, 95), 120f, 180, world);
+                Tone(Extra("bg_ridge_far", CW(700, gy, 95), 120f, 180, world), new Color(0.70f, 0.78f, 0.95f));
                 Extra("bg_waterfall", CW(1050, gy, 20), 11f, 200, world);
                 Extra("bg_cloud_a", CW(250, ty - 260, 40), 9f, 180, world); Extra("bg_cloud_a", CW(1250, ty - 120, 55), 12f, 170, world);
                 // a pile of wishing stones right in the hero's way: each stone is a loose body, so walking into it knocks it over
@@ -627,10 +641,11 @@ namespace ClayClimb.EditorTools
                     Cabin(CW(nx + 110, ty, ZP + 4.2f), mWood, mTrunk, mLamp, world);
                     var lodge = world.Find("Cabin").gameObject;
                     if (pavilion) lodge = SwapWith("Assets/Game/Props/Env/env_pavilion.glb", lodge);
-                    Swap(pavilion ? "place_shelter_pavilion" : "place_shelter_lodge", lodge);
+                    lodge = Swap(pavilion ? "place_shelter_pavilion" : "place_shelter_lodge", lodge);
+                    if (!pavilion && Has("place_shelter_lodge")) Tone(lodge, new Color(0.62f, 0.72f, 0.86f));
                     if (place.npcBody == "deokman" || place.npcBody == "bongsoon") Swap("place_shelter_stall", Stall(CW(nx + 20, ty, ZP + 2.0f), world, 0.9f).gameObject);
-                    if (place.npcBody == "deokman") Extra("place_water_spring", CW(nx + 210, ty, ZP + 3.3f), 1.3f, 200, world);
-                    else Extra("place_shelter_table", CW(nx + 215, ty, ZP + 3.5f), 1.3f, 190, world);
+                    if (place.npcBody == "deokman") Extra("place_water_spring", CW(nx - 170, ty, ZP + 2.5f), 1.3f, 200, world);
+                    else Extra("place_shelter_table", CW(nx - 170, ty, ZP + 2.5f), 1.3f, 190, world);
                     ShelterSign(place.shelter, CW(nx - 330, ty, ZP + 2.3f), mWood, world);
                     foreach (int sgn in new[] { 1, -1 })
                     {
