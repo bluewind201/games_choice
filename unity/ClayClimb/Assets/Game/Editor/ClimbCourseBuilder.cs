@@ -94,6 +94,19 @@ namespace ClayClimb.EditorTools
             if (n > 0) AssetDatabase.Refresh();
             Debug.Log($"[ClayClimb] INBOX {all} models in the inbox, {n} new or changed");
         }
+        /// <summary>The body of someone met on the way ("sunja", "junpyo", ...): the models made earlier, brought over from the first prototype.</summary>
+        static string Body(string key) => string.IsNullOrEmpty(key) || key == "sunja" ? SunjaGlb : $"Assets/Game/Characters/Npc/npc_{key}.glb";
+        /// <summary>A board on a post with the shelter's name.</summary>
+        static void ShelterSign(string name, Vector3 at, Material wood, Transform parent)
+        {
+            if (string.IsNullOrEmpty(name)) return;
+            var mBoard = ClayKit.Mat("NpcBoard", new Color(0.98f, 0.95f, 0.86f));
+            ClayKit.Obj("SignPost", ClayKit.RoundedBox(new Vector3(0.1f, 1.5f, 0.1f), 0.04f, 3, 0.02f, 170), wood, at + Vector3.up * 0.75f, Vector3.one, null, parent);
+            var board = ClayKit.Obj("SignBoard", ClayKit.RoundedBox(new Vector3(1.5f, 0.42f, 0.08f), 0.06f, 4, 0.02f, 171), mBoard, at + Vector3.up * 1.45f, Vector3.one, Quaternion.Euler(0, 0, -2), parent);
+            var tg = new GameObject("SignWords"); tg.transform.SetParent(board.transform, false); tg.transform.localPosition = new Vector3(0, 0, -0.06f);
+            var tm = tg.AddComponent<TextMesh>(); tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 60; tm.characterSize = 0.034f; tm.color = new Color(0.25f, 0.15f, 0.08f); tm.text = name;
+            tm.font = Font.CreateDynamicFontFromOSFont("Malgun Gothic", 60); tg.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+        }
         static bool Has(string asset) => AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshyDir}/{asset}.glb") != null;
         /// <summary>rock_hold_jug → rock_hold_jug_a / _b / _c by turns when those exist, else the plain name.</summary>
         static string Pick(string name, int i)
@@ -107,9 +120,10 @@ namespace ClayClimb.EditorTools
             var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); return b;
         }
         /// <summary>If a model with this name came from Meshy it takes the stand-in's place: same spot, same size (fitted to the stand-in's largest side), standing on the same ground.</summary>
-        static GameObject Swap(string asset, GameObject standIn, bool onGround = true)
+        static GameObject Swap(string asset, GameObject standIn, bool onGround = true) => SwapWith($"{MeshyDir}/{asset}.glb", standIn, onGround);
+        static GameObject SwapWith(string path, GameObject standIn, bool onGround = true)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshyDir}/{asset}.glb");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null || standIn == null) return standIn;
             Bounds pb = BoundsOf(standIn);
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
@@ -137,7 +151,7 @@ namespace ClayClimb.EditorTools
             model.transform.position = at; model.transform.rotation = Quaternion.Euler(0, yaw, 0);
             foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
         }
-        static void SpawnNpcSpot(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name, Vector3 at, string[] lines)
+        static void SpawnNpcSpot(GameObject root, ClimbCourse cc, CharacterParts heroParts, string glb, string name, Vector3 at, string[] lines, bool refill = false)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(glb);
             if (prefab == null) { Debug.LogError("[ClayClimb] npc body not found: " + glb); return; }
@@ -151,7 +165,7 @@ namespace ClayClimb.EditorTools
             foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
             var go = new GameObject("NpcSpot"); go.transform.SetParent(root.transform); go.transform.position = at;
             var spot = go.AddComponent<NpcSpot>(); spot.course = cc; spot.model = model.transform; spot.parts = parts; spot.npcName = name; cc.npc = spot;
-            spot.lines = lines;
+            spot.lines = lines; spot.refill = refill;
             spot.bubble = SpeechBubble(go.transform, new Vector3(-0.55f, 2.55f, 0f), 1f, spot);
         }
         /// <summary>A round clay speech bubble with a tail: who is speaking on top, the words in the middle, the key that goes on at the bottom.</summary>
@@ -182,7 +196,7 @@ namespace ClayClimb.EditorTools
             var old = GameObject.Find("LodgeTalk"); if (old != null) Object.DestroyImmediate(old);
             var go = new GameObject("LodgeTalk"); go.transform.SetParent(merchant.transform.parent); go.transform.position = merchant.transform.position;
             var spot = go.AddComponent<NpcSpot>(); spot.climber = climber; spot.npcName = "순자 할머니";
-            spot.lines = new[] { "아이고, 그 흔들다리를 건너왔구나!", "정상으로 가는 길은 저 위 바위벽뿐이란다.", "내가 먼저 올라가 있을 테니 따라와 보렴." };
+            spot.lines = Journey.Places[0].lines; spot.refill = true;
             var mark = merchant.transform.parent.Find("Bubble"); spot.idleMark = mark;
             spot.bubble = SpeechBubble(go.transform, new Vector3(0f, 3.3f, 0f), 1.6f, spot);
             spot.Pose(0f);
@@ -196,14 +210,14 @@ namespace ClayClimb.EditorTools
         public static void BuildJourney()
         {
             ImportInbox();
-            BuildQuestScene(null, ClimbScene);
-            for (int i = 1; i <= 9; i++) BuildQuestScene(ClimbSim.WallSpec.Stage(i), StageScene(i));
-            BuildQuestScene(ClimbSim.WallSpec.Stage(2), RaceStage(2), true);
-            BuildQuestScene(ClimbSim.WallSpec.Stage(5), RaceStage(5), true, MaleGlb, "준표");
-            BuildQuestScene(ClimbSim.WallSpec.Stage(8), RaceStage(8), true, MaleGlb, "강 대원");
+            foreach (var pl in Journey.Places)
+            {
+                if (pl.scene == "ClimbCourse") BuildQuestScene(null, ClimbScene, false, pl);
+                else if (pl.stage > 0) BuildQuestScene(ClimbSim.WallSpec.Stage(pl.stage, pl.variant), "Assets/Scenes/" + pl.scene + ".unity", pl.rival != null, pl);
+            }
             var sc = EditorSceneManager.OpenScene(ScenePath); LodgeTalk(); EditorSceneManager.SaveScene(sc);
             var list = new List<EditorBuildSettingsScene>();
-            foreach (var n in Journey.Order) list.Add(new EditorBuildSettingsScene("Assets/Scenes/" + n + ".unity", true));
+            foreach (var pl in Journey.Places) list.Add(new EditorBuildSettingsScene("Assets/Scenes/" + pl.scene + ".unity", true));
             EditorBuildSettings.scenes = list.ToArray(); AssetDatabase.SaveAssets();
             JourneyLook();
         }
@@ -211,11 +225,12 @@ namespace ClayClimb.EditorTools
         public static void JourneyLook()
         {
             Shot("journey_01_lodge_talk", c => { c.x = 32.5f; c.finished = true; });
-            foreach (int st in new[] { 1, 3, 4, 6, 7, 9 })
+            for (int i = 0; i < Journey.Places.Length; i++)
             {
-                EditorSceneManager.OpenScene(StageScene(st));
-                var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = new ClimbSim(ClimbSim.WallSpec.Stage(st));
-                cc.sim.Warp(cc.sim.goalPl, cc.sim.goalX + 70); ClimbShot(cc, "journey_top_wall" + st);
+                var pl = Journey.Places[i]; if (pl.npc == null || i == 0) continue;
+                EditorSceneManager.OpenScene("Assets/Scenes/" + pl.scene + ".unity");
+                var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = pl.stage > 0 ? new ClimbSim(ClimbSim.WallSpec.Stage(pl.stage, pl.variant)) : new ClimbSim();
+                cc.sim.Warp(pl.stage > 0 ? cc.sim.goalPl : 6, cc.sim.goalX + (pl.stage > 0 ? 70 : 20)); ClimbShot(cc, $"journey_place{i:00}");
             }
             Debug.Log("[ClayClimb] JOURNEYLOOK done");
         }
@@ -243,7 +258,7 @@ namespace ClayClimb.EditorTools
             rc.upLegR = F("RightUpLeg"); rc.legR = F("RightLeg"); rc.footR = F("RightFoot");
         }
 
-        static void BuildQuestScene(ClimbSim.WallSpec spec, string scenePath, bool race = false, string rivalGlb = null, string rivalName = null)
+        static void BuildQuestScene(ClimbSim.WallSpec spec, string scenePath, bool race = false, Journey.Place place = null)
         {
             bool classicScene = spec == null;
             Directory.CreateDirectory(MatDir);
@@ -551,22 +566,18 @@ namespace ClayClimb.EditorTools
             camGo.AddComponent<AudioListener>();
             cc.cam = camGo.transform;
             cc.sim = sim;
-            if (race) { SpawnRival(root, cc, parts, rivalGlb ?? SunjaGlb, rivalName ?? "순자 할머니"); cc.rival.Pose(0f); }
+            if (race) { SpawnRival(root, cc, parts, Body(place != null ? place.rivalBody : null), place != null && place.rival != null ? place.rival : "순자 할머니"); cc.rival.Pose(0f); }
+            else if (classicScene && place != null && place.npc != null)
+            {   // the end of the rope course: whoever keeps the shelter there
+                SpawnNpcSpot(root, cc, parts, Body(place.npcBody), place.npc, CW(3232, 650, ZP + G + 1.0f), place.lines, place.shelter != null);
+                ShelterSign(place.shelter, CW(3100, 650, ZP + G + 1.7f), mWood, world);
+                cc.npc.Pose(0f);
+            }
             else if (spec != null && spec.stage > 0)
             {   // the top of a wall is a place to stop: someone waits there, and where the difficulty changes there is a shelter
                 float ty = sim.PL[sim.goalPl].y, nx = sim.goalX + 170;
-                bool shelter = spec.stage == 3 || spec.stage == 6, summit = spec.stage == 9;
-                string who = null, body = SunjaGlb; string[] say = null;
-                switch (spec.stage)
-                {
-                    case 1: who = "순자 할머니"; say = new[] { "잘 올라왔구나! 처음치고는 제법인걸.", "그런데 젊은 사람이 나보다 앞서 가면 내 맨발 기록이 무너지지!", "다음 벽은 나랑 누가 빠른지 겨뤄 보자꾸나.", "지면 기운이 하나 빠지니 단단히 잡으렴." }; break;
-                    case 3: who = "순자 할머니"; say = new[] { "아이고 숨차라. 여기가 중간 쉼터란다.", "기운이 다 빠지면 이 쉼터에서 다시 시작하게 돼.", "쉼터 뒤로는 밧줄 길이란다. 줄을 놓치지 말고 건너렴.", "나는 여기서 쉬어 가련다. 정상에서 보자꾸나!" }; break;
-                    case 4: who = "브이로거 준표"; body = MaleGlb; say = new[] { "안녕하세요, 산 타는 브이로거 준표입니다!", "방금 바람 버티는 장면, 그림이 정말 좋던데요?", "조회수 나오게 다음 벽은 저랑 붙어 주세요!", "지면 하트 하나 빠지는 거, 아시죠?" }; break;
-                    case 6: who = "브이로거 준표"; body = MaleGlb; say = new[] { "아까 경주 영상은 대박 날 것 같아요.", "여기가 두 번째 쉼터예요. 기운이 다 빠지면 여기서 다시 시작해요.", "위쪽은 바위가 머리 위로 튀어나와 있대요.", "거기는 발 디딜 곳이 없으니 팔 힘을 아끼세요!" }; break;
-                    case 7: who = "구조대 강 대원"; body = MaleGlb; say = new[] { "산악 구조대 강 대원입니다.", "튀어나온 바위를 넘으셨군요. 실력이 좋으십니다.", "다음 벽은 저와 함께 오르며 실력을 확인하겠습니다.", "먼저 오르시면 정상 가는 길을 열어 드리죠." }; break;
-                    case 9: who = "순자 할머니"; say = new[] { "아이고, 결국 정상까지 왔구나!", "내 맨발 기록은 무너졌지만 기분은 참 좋구나.", "자, 정상 사진 한 장 찍자꾸나. 김치!" }; break;
-                }
-                if (say != null) SpawnNpcSpot(root, cc, parts, body, who, CW(nx, ty, ZP + 0.15f), say);
+                bool shelter = place != null && place.shelter != null, summit = place != null && place.summit;
+                if (place != null && place.npc != null) SpawnNpcSpot(root, cc, parts, Body(place.npcBody), place.npc, CW(nx, ty, ZP + 0.15f), place.lines, shelter);
                 // a log to sit on
                 var bench = ClayKit.Obj("Bench", ClayKit.RoundedBox(new Vector3(1.1f, 0.22f, 0.3f), 0.1f, 4, 0.03f, 81), mWood, CW(nx + 150, ty, ZP + 1.3f) + Vector3.up * 0.2f, Vector3.one, Quaternion.Euler(0, 12, 0), world);
                 foreach (float bx in new[] { -0.4f, 0.4f }) ClayKit.Obj("BenchLeg", ClayKit.RoundedBox(new Vector3(0.14f, 0.2f, 0.24f), 0.05f, 3, 0.02f, 82), mWood, new Vector3(bx, -0.12f, 0), Vector3.one, null, null).transform.SetParent(bench.transform, false);
@@ -589,8 +600,14 @@ namespace ClayClimb.EditorTools
                     var mStone = ClayKit.Mat("Stone", new Color(0.66f, 0.66f, 0.68f), 0.22f);
                     var mLamp = ClayKit.Mat("LanternGlow", new Color(1f, 0.85f, 0.55f), 0.4f, 0f, new Color(2.6f, 1.6f, 0.6f));
                     var mFire = ClayKit.Mat("Campfire", new Color(1f, 0.55f, 0.15f), 0.4f, 0f, new Color(3.2f, 1.3f, 0.3f));
+                    // every shelter looks a little different: a lodge or an open pavilion, and a stall where the keeper sells something
+                    bool pavilion = place.npcBody == "fairy" || place.npcBody == "manager_kang" || place.npcBody == "goblin";
                     Cabin(CW(nx + 110, ty, ZP + 4.2f), mWood, mTrunk, mLamp, world);
-                    Swap("place_shelter_lodge", world.Find("Cabin").gameObject);
+                    var lodge = world.Find("Cabin").gameObject;
+                    if (pavilion) lodge = SwapWith("Assets/Game/Props/Env/env_pavilion.glb", lodge);
+                    Swap(pavilion ? "place_shelter_pavilion" : "place_shelter_lodge", lodge);
+                    if (place.npcBody == "deokman" || place.npcBody == "bongsoon") Stall(CW(nx + 20, ty, ZP + 2.0f), world, 0.9f);
+                    ShelterSign(place.shelter, CW(nx - 330, ty, ZP + 2.3f), mWood, world);
                     foreach (int sgn in new[] { 1, -1 })
                     {
                         Lantern(CW(nx + 110, ty, ZP + 2.6f) + Vector3.right * sgn * 1.3f, mStone, mLamp, world);
@@ -622,8 +639,8 @@ namespace ClayClimb.EditorTools
                     var stone = ClayKit.Obj("SummitStone", ClayKit.RoundedBox(new Vector3(0.7f, 1.7f, 0.4f), 0.18f, 5, 0.05f, 160), mStone, CW(nx + 10, ty, ZP + 2.7f) + Vector3.up * 0.85f, Vector3.one, Quaternion.Euler(0, 0, 3), world);
                     ClayKit.Obj("SummitStoneFoot", lump(161, 0.2f), mRock, CW(nx + 10, ty, ZP + 2.7f) + Vector3.up * 0.1f, new Vector3(1.1f, 0.3f, 0.8f), null, world);
                     Swap("place_summit_stone", stone);
-                    Bystander(root, parts, MaleGlb, "준표", CW(nx + 105, ty, ZP + 0.75f), 205f);
-                    Bystander(root, parts, MaleGlb, "강 대원", CW(nx + 195, ty, ZP + 0.4f), 225f);
+                    string[] crowd = { "sunja", "junpyo", "rescue_kang", "bongsoon", "doto" };
+                    for (int i = 0; i < crowd.Length; i++) Bystander(root, parts, Body(crowd[i]), crowd[i], CW(nx + 70 + i * 42, ty, ZP + 0.5f + (i % 2) * 0.9f), 205f + i * 6f);
                 }
                 if (cc.npc != null) cc.npc.Pose(0f);
             }

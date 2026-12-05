@@ -21,7 +21,7 @@ namespace ClayClimb.EditorTools
         public static void Begin()
         {
             SessionState.SetBool(Key, true); SessionState.SetBool(Key + ".fell", false); File.WriteAllText(LogPath, "");
-            EditorSceneManager.OpenScene("Assets/Scenes/" + Journey.Order[0] + ".unity");
+            EditorSceneManager.OpenScene("Assets/Scenes/" + Journey.Places[0].scene + ".unity");
             EditorApplication.update += Tick; EditorApplication.EnterPlaymode();
         }
         static void Log(string s) { File.AppendAllText(LogPath, s + "\n"); Debug.Log("[Journey] " + s); }
@@ -49,11 +49,11 @@ namespace ClayClimb.EditorTools
                 if (!acted && now - sceneT > 1.2)
                 {
                     acted = true;
-                    if (name == "Wall_S4" && !SessionState.GetBool(Key + ".fell", false))
+                    if (name == Journey.Places[9].scene && !SessionState.GetBool(Key + ".fell", false))
                     {
                         SessionState.SetBool(Key + ".fell", true); int r = m.restarts, guard = 0;
                         while (m.restarts == r && guard++ < 20) m.LoseRace("시험");
-                        Log("  out of hearts on purpose: expect the rope course (shelter) next");
+                        Log("  out of hearts on purpose: expect the place after the last shelter next: " + Journey.ShelterFor(name));
                     }
                     else
                     {

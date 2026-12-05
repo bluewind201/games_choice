@@ -9,34 +9,58 @@ EditorBuildSettings:
     path: Assets/Scenes/RopeBridge_Greybox.unity
     guid: b558b643325619b4faa7a0af9e774cb0
   - enabled: 1
-    path: Assets/Scenes/Wall_S1.unity
-    guid: f6640d5f474cfa44bab683ffc5255ca8
+    path: Assets/Scenes/K01_Wall1.unity
+    guid: 28ea23b869afb4a4d9b20d7135646b87
   - enabled: 1
-    path: Assets/Scenes/Race_S2.unity
-    guid: 8eeb9a01229e2924a9813d8f25ee547b
+    path: Assets/Scenes/K02_Race2.unity
+    guid: b69cfa66fa960174d86fcb5cc92d163c
   - enabled: 1
-    path: Assets/Scenes/Wall_S3.unity
-    guid: 224429d53ba11cd429d8cebd1fe93bb2
+    path: Assets/Scenes/K03_Wall3.unity
+    guid: 58c78b9890dbe4d4fa60c72ee9207127
+  - enabled: 1
+    path: Assets/Scenes/K04_Wall1.unity
+    guid: b181b2c370949574fb99de772640cb10
+  - enabled: 1
+    path: Assets/Scenes/K05_Race2.unity
+    guid: 4bd26e72b88aa9d4d84e5b5cd5705138
+  - enabled: 1
+    path: Assets/Scenes/K06_Wall3.unity
+    guid: 7ca15118ccfb1af4f8d42518e632e44c
   - enabled: 1
     path: Assets/Scenes/ClimbCourse.unity
     guid: 4728c8b1ce4767c4bbdae70c1127c815
   - enabled: 1
-    path: Assets/Scenes/Wall_S4.unity
-    guid: 4a2573c17ebceec4480bb5170800e343
+    path: Assets/Scenes/K08_Wall4.unity
+    guid: 1421d651301ac164191e1673767fcf10
   - enabled: 1
-    path: Assets/Scenes/Race_S5.unity
-    guid: 878935cdbbfe35846b7405cd0ca34568
+    path: Assets/Scenes/K09_Race5.unity
+    guid: d5d2d9f16257c6e409ad4af72411c069
   - enabled: 1
-    path: Assets/Scenes/Wall_S6.unity
-    guid: 78d687a19062dde4f9f33418b2c97229
+    path: Assets/Scenes/K10_Wall6.unity
+    guid: 48037379d5977cd4b84b3b257c34f36d
   - enabled: 1
-    path: Assets/Scenes/Wall_S7.unity
-    guid: e8938781a237f7f41abf932c5737cc82
+    path: Assets/Scenes/K11_Wall4.unity
+    guid: a62cdec262cabb9448e5dec082d61cba
   - enabled: 1
-    path: Assets/Scenes/Race_S8.unity
-    guid: 1e18b58744f570e469b0192a9842c27f
+    path: Assets/Scenes/K12_Race5.unity
+    guid: ee8d29704ee61a3499b16845b6afdea2
   - enabled: 1
-    path: Assets/Scenes/Wall_S9.unity
-    guid: 098534f72a71dc74eb929b25e9995a08
+    path: Assets/Scenes/K13_Wall6.unity
+    guid: 62cd3d7e07056274ea573c9c269bbcb8
+  - enabled: 1
+    path: Assets/Scenes/K14_Wall7.unity
+    guid: 04795549872b98e45b002e8b1561e1a2
+  - enabled: 1
+    path: Assets/Scenes/K15_Race8.unity
+    guid: 00c8b9f42728f5841ba5039ac96d7926
+  - enabled: 1
+    path: Assets/Scenes/K16_Wall7.unity
+    guid: 7ee0da2266979414fbba8722cc57b4e4
+  - enabled: 1
+    path: Assets/Scenes/K17_Race8.unity
+    guid: 2db89cb6277e71543a9ee5476c4aa299
+  - enabled: 1
+    path: Assets/Scenes/K18_Wall9.unity
+    guid: cf92ddcecfd1b404ebc4c3f51a734457
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

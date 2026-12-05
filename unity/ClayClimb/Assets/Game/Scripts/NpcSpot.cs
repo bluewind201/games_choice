@@ -17,6 +17,7 @@ namespace ClayClimb
         [TextArea] public string[] lines = { "잘 올라왔구나!" };
         [Tooltip("이 거리 안에 들어오면 말을 건다 (m)")] public float talkRange = 2.4f;
         [Tooltip("마지막 말이 끝나면 다음 장소로 넘어간다")] public bool nextOnEnd = true;
+        [Tooltip("쉼터: 말이 끝나면 하트가 가득 찬다")] public bool refill;
         public Transform bubble; public TextMesh bubbleText, nameText, hintText;
         [Tooltip("말을 걸기 전에 머리 위에 떠 있는 표시 (!)")] public Transform idleMark;
         public int line; public bool ended; public float endedFor;
@@ -54,6 +55,7 @@ namespace ClayClimb
             if (line < lines.Length) return;
             line = lines.Length - 1; ended = true;
             if (climber != null) Journey.hearts = Mathf.Max(1, climber.hearts);
+            if (refill) { Journey.hearts = 0; if (course != null) { course.Sim.hearts = 5; course.Sim.Say("쉼터에서 기운이 가득 찼어요!", 2.5f); } }
             if (nextOnEnd && Journey.HasNext) Journey.Next();
         }
 
