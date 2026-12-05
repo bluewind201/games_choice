@@ -12,6 +12,7 @@ namespace ClayClimb
     {
         [Tooltip("암벽 장면: 이 코스의 주인공이 꼭대기에 서면 말을 건다")] public ClimbCourse course;
         [Tooltip("다리 장면: 이 주인공이 다리를 다 건너면 말을 건다")] public Climber climber;
+        [Tooltip("샛길과 쉼터 장면: 이 장면의 주인공이 가까이 오면 말을 건다")] public TrailGame trail;
         public Transform model; public CharacterParts parts;
         public string npcName = "순자 할머니";
         [TextArea] public string[] lines = { "잘 올라왔구나!" };
@@ -32,6 +33,7 @@ namespace ClayClimb
             get
             {
                 if (climber != null) return climber.finished;
+                if (trail != null) return trail.AtNpc;
                 return course != null && course.Sim.s == ClimbSim.S.Ground && course.Sim.pl == course.Sim.goalPl && Mathf.Abs(HeroAt.x - Home.x) < talkRange;
             }
         }
@@ -55,7 +57,7 @@ namespace ClayClimb
             if (line < lines.Length) return;
             line = lines.Length - 1; ended = true;
             if (climber != null) Journey.hearts = Mathf.Max(1, climber.hearts);
-            if (refill) { Journey.hearts = 0; if (course != null) { course.Sim.hearts = 5; course.Sim.Say("쉼터에서 기운이 가득 찼어요!", 2.5f); } }
+            if (refill) { Journey.hearts = 0; if (trail != null) trail.hearts = 5; if (course != null) { course.Sim.hearts = 5; course.Sim.Say("쉼터에서 기운이 가득 찼어요!", 2.5f); } }
             if (nextOnEnd && Journey.HasNext) Journey.Next();
         }
 
@@ -69,6 +71,7 @@ namespace ClayClimb
                 // looks out over the valley until the hero comes up, then turns to them
                 float want = 215f;
                 if (Near && course != null) want = Mathf.Atan2(HeroAt.x - Home.x, -0.9f) * Mathf.Rad2Deg;
+                if (Near && trail != null) want = Mathf.Atan2(trail.HeroPos.x - Home.x, -0.9f) * Mathf.Rad2Deg;
                 yaw = dt <= 0f ? want : Mathf.LerpAngle(yaw, want, 1f - Mathf.Exp(-6f * dt));
                 model.position = Home; model.rotation = Quaternion.Euler(0, yaw, 0);
             }

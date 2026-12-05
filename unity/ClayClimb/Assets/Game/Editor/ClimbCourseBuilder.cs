@@ -101,11 +101,21 @@ namespace ClayClimb.EditorTools
         static void ShelterSign(string name, Vector3 at, Material wood, Transform parent)
         {
             if (string.IsNullOrEmpty(name)) return;
-            var mBoard = ClayKit.Mat("NpcBoard", new Color(0.98f, 0.95f, 0.86f));
-            ClayKit.Obj("SignPost", ClayKit.RoundedBox(new Vector3(0.1f, 1.5f, 0.1f), 0.04f, 3, 0.02f, 170), wood, at + Vector3.up * 0.75f, Vector3.one, null, parent);
-            var board = ClayKit.Obj("SignBoard", ClayKit.RoundedBox(new Vector3(1.5f, 0.42f, 0.08f), 0.06f, 4, 0.02f, 171), mBoard, at + Vector3.up * 1.45f, Vector3.one, Quaternion.Euler(0, 0, -2), parent);
+            // a weathered plank hung by two ropes from a log frame, the name cut into the wood and filled with pale paint
+            var mPlank = ClayKit.Mat("SignPlank", new Color(0.50f, 0.33f, 0.19f), 0.25f, 0.9f);
+            var mPost = ClayKit.Mat("Trunk", new Color(0.42f, 0.28f, 0.18f));
+            var mRopeS = ClayKit.Mat("Rope", new Color(0.84f, 0.67f, 0.42f), 0.2f, 0f);
+            var mMossS = ClayKit.Mat("Moss", new Color(0.44f, 0.56f, 0.18f), 0.45f, 0.4f);
+            var g = new GameObject("ShelterSign").transform; g.SetParent(parent); g.position = at;
+            foreach (float sx in new[] { -0.95f, 0.95f })
+                ClayKit.Obj("SignPost", ClayKit.RoundedBox(new Vector3(0.16f, 2.0f, 0.16f), 0.07f, 4, 0.03f, 170 + (int)(sx * 3)), mPost, at + new Vector3(sx, 1.0f, 0), Vector3.one, Quaternion.Euler(0, 0, sx * 2.5f), g);
+            ClayKit.Obj("SignBeam", ClayKit.RoundedBox(new Vector3(2.3f, 0.15f, 0.15f), 0.07f, 4, 0.03f, 173), mPost, at + Vector3.up * 1.95f, Vector3.one, Quaternion.Euler(0, 0, 1.5f), g);
+            ClayKit.Obj("SignMoss", ClayKit.Lump(0.2f, 31), mMossS, at + new Vector3(-0.6f, 2.04f, 0), new Vector3(0.55f, 0.1f, 0.22f), null, g);
+            foreach (float sx in new[] { -0.6f, 0.6f })
+                ClayKit.Obj("SignRope", ClayKit.RoundedBox(new Vector3(0.035f, 0.3f, 0.035f), 0.015f, 2, 0f, 0), mRopeS, at + new Vector3(sx, 1.75f, 0), Vector3.one, null, g);
+            var board = ClayKit.Obj("SignBoard", ClayKit.RoundedBox(new Vector3(1.62f, 0.5f, 0.09f), 0.05f, 4, 0.035f, 171), mPlank, at + Vector3.up * 1.38f, Vector3.one, Quaternion.Euler(0, 0, -1.5f), g);
             var tg = new GameObject("SignWords"); tg.transform.SetParent(board.transform, false); tg.transform.localPosition = new Vector3(0, 0, -0.06f);
-            var tm = tg.AddComponent<TextMesh>(); tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 60; tm.characterSize = 0.034f; tm.color = new Color(0.25f, 0.15f, 0.08f); tm.text = name;
+            var tm = tg.AddComponent<TextMesh>(); tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 60; tm.characterSize = 0.036f; tm.color = new Color(0.98f, 0.93f, 0.80f); tm.fontStyle = FontStyle.Bold; tm.text = name;
             tm.font = Font.CreateDynamicFontFromOSFont("Malgun Gothic", 60); tg.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
         }
         static bool Has(string asset) => AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshyDir}/{asset}.glb") != null;
@@ -197,10 +207,16 @@ namespace ClayClimb.EditorTools
         /// <summary>A round clay speech bubble with a tail: who is speaking on top, the words in the middle, the key that goes on at the bottom.</summary>
         static Transform SpeechBubble(Transform parent, Vector3 localPos, float scale, NpcSpot spot)
         {
-            var mB = ClayKit.Mat("SpeechBubble", new Color(1f, 0.99f, 0.94f), 0.2f, 0.15f, new Color(0.3f, 0.29f, 0.26f));
+            // a white, square-cornered talk window with a thin brown frame, a name tab on its top left and a small pointer down to the speaker
+            string wPath = ClayKit.Dir + "/TalkWhiteUnlit.mat";
+            var mB = AssetDatabase.LoadAssetAtPath<Material>(wPath);
+            if (mB == null) { mB = new Material(Shader.Find("Universal Render Pipeline/Unlit")); mB.SetColor("_BaseColor", Color.white); AssetDatabase.CreateAsset(mB, wPath); }
+            var mF = ClayKit.Mat("TalkFrame", new Color(0.36f, 0.24f, 0.15f), 0.2f, 0.2f);
             var b = new GameObject("Speech").transform; b.SetParent(parent, false); b.localPosition = localPos;
-            ClayKit.Obj("Body", ClayKit.Lump(0.02f, 3), mB, b.position, new Vector3(4.3f, 1.9f, 0.16f), null, b);
-            ClayKit.Obj("Tail", ClayKit.Lump(0.04f, 4), mB, b.position + new Vector3(0.75f, -0.9f, 0.02f), new Vector3(0.36f, 0.6f, 0.1f), Quaternion.Euler(0, 0, 28), b);
+            ClayKit.Obj("Frame", ClayKit.RoundedBox(new Vector3(4.52f, 1.72f, 0.06f), 0.07f, 3, 0f, 0), mF, b.position + new Vector3(0, 0, 0.03f), Vector3.one, null, b);
+            ClayKit.Obj("Body", ClayKit.RoundedBox(new Vector3(4.4f, 1.6f, 0.06f), 0.05f, 3, 0f, 0), mB, b.position, Vector3.one, null, b);
+            ClayKit.Obj("NameTab", ClayKit.RoundedBox(new Vector3(1.7f, 0.42f, 0.06f), 0.05f, 3, 0f, 0), mF, b.position + new Vector3(-1.25f, 1.02f, 0.02f), Vector3.one, null, b);
+            ClayKit.Obj("Tail", ClayKit.RoundedBox(new Vector3(0.3f, 0.3f, 0.05f), 0.02f, 2, 0f, 0), mF, b.position + new Vector3(0.75f, -0.83f, 0.035f), Vector3.one, Quaternion.Euler(0, 0, 45), b);
             var font = Font.CreateDynamicFontFromOSFont("Malgun Gothic", 60);
             TextMesh T(string n, Vector3 at, float size, Color c, FontStyle st)
             {
@@ -208,9 +224,9 @@ namespace ClayClimb.EditorTools
                 var tm = tg.AddComponent<TextMesh>(); tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontSize = 60; tm.characterSize = size; tm.color = c; tm.fontStyle = st;
                 tm.font = font; tg.GetComponent<MeshRenderer>().sharedMaterial = font.material; return tm;
             }
-            spot.nameText = T("Name", new Vector3(0, 0.62f, -0.12f), 0.03f, new Color(0.75f, 0.32f, 0.12f), FontStyle.Bold);
-            spot.bubbleText = T("Words", new Vector3(0, -0.04f, -0.12f), 0.041f, new Color(0.16f, 0.1f, 0.05f), FontStyle.Normal);
-            spot.hintText = T("Hint", new Vector3(0.9f, -0.68f, -0.12f), 0.026f, new Color(0.45f, 0.4f, 0.34f), FontStyle.Normal);
+            spot.nameText = T("Name", new Vector3(-1.25f, 1.02f, -0.08f), 0.03f, Color.white, FontStyle.Bold);
+            spot.bubbleText = T("Words", new Vector3(0, 0.05f, -0.05f), 0.041f, new Color(0.16f, 0.1f, 0.05f), FontStyle.Normal);
+            spot.hintText = T("Hint", new Vector3(1.55f, -0.6f, -0.05f), 0.026f, new Color(0.45f, 0.4f, 0.34f), FontStyle.Normal);
             b.localScale = Vector3.one * scale;
             return b;
         }
@@ -222,7 +238,7 @@ namespace ClayClimb.EditorTools
             var old = GameObject.Find("LodgeTalk"); if (old != null) Object.DestroyImmediate(old);
             var go = new GameObject("LodgeTalk"); go.transform.SetParent(merchant.transform.parent); go.transform.position = merchant.transform.position;
             var spot = go.AddComponent<NpcSpot>(); spot.climber = climber; spot.npcName = "순자 할머니";
-            spot.lines = Journey.Places[0].lines; spot.refill = true;
+            spot.lines = Journey.Places[1].lines; spot.refill = true;
             var mark = merchant.transform.parent.Find("Bubble"); spot.idleMark = mark;
             spot.bubble = SpeechBubble(go.transform, new Vector3(0f, 3.3f, 0f), 1.6f, spot);
             spot.Pose(0f);
@@ -238,6 +254,7 @@ namespace ClayClimb.EditorTools
             ImportInbox();
             foreach (var pl in Journey.Places)
             {
+                if (IsTrail(pl)) { BuildTrailScene(pl); continue; }
                 if (pl.scene == "ClimbCourse") BuildQuestScene(null, ClimbScene, false, pl);
                 else if (pl.stage > 0) BuildQuestScene(ClimbSim.WallSpec.Stage(pl.stage, pl.variant), "Assets/Scenes/" + pl.scene + ".unity", pl.rival != null, pl);
             }
@@ -245,7 +262,7 @@ namespace ClayClimb.EditorTools
             var list = new List<EditorBuildSettingsScene>();
             foreach (var pl in Journey.Places) list.Add(new EditorBuildSettingsScene("Assets/Scenes/" + pl.scene + ".unity", true));
             EditorBuildSettings.scenes = list.ToArray(); AssetDatabase.SaveAssets();
-            JourneyLook();
+            JourneyLook(); TrailLook();
         }
         /// <summary>Stills of the three places where Sunja speaks.</summary>
         public static void JourneyLook()
@@ -253,7 +270,7 @@ namespace ClayClimb.EditorTools
             Shot("journey_01_lodge_talk", c => { c.x = 32.5f; c.finished = true; });
             for (int i = 0; i < Journey.Places.Length; i++)
             {
-                var pl = Journey.Places[i]; if (pl.npc == null || i == 0) continue;
+                var pl = Journey.Places[i]; if (pl.npc == null || pl.kind == "bridge" || IsTrail(pl)) continue;
                 EditorSceneManager.OpenScene("Assets/Scenes/" + pl.scene + ".unity");
                 var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = pl.stage > 0 ? new ClimbSim(ClimbSim.WallSpec.Stage(pl.stage, pl.variant)) : new ClimbSim();
                 cc.sim.Warp(pl.stage > 0 ? cc.sim.goalPl : 6, cc.sim.goalX + (pl.stage > 0 ? 70 : 20)); ClimbShot(cc, $"journey_place{i:00}");

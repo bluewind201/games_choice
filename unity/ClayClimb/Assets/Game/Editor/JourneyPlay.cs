@@ -49,7 +49,7 @@ namespace ClayClimb.EditorTools
                 if (!acted && now - sceneT > 1.2)
                 {
                     acted = true;
-                    if (name == Journey.Places[9].scene && !SessionState.GetBool(Key + ".fell", false))
+                    if (name.EndsWith("_Race5") && Journey.Places[Journey.IndexOf(name)].variant == 0 && !SessionState.GetBool(Key + ".fell", false))
                     {
                         SessionState.SetBool(Key + ".fell", true); int r = m.restarts, guard = 0;
                         while (m.restarts == r && guard++ < 20) m.LoseRace("시험");
@@ -63,7 +63,10 @@ namespace ClayClimb.EditorTools
                 }
                 if (cc.SummitDone) { Log($"END summit reached, total time {Journey.Clock(Journey.time)}, hearts {m.hearts}"); Finish(0); return; }
             }
-            if (now - sceneT > 45) { Log("FAIL stuck in " + name); Finish(1); }
+            var tg = Object.FindFirstObjectByType<TrailGame>();
+            if (tg != null && !acted && now - sceneT > 0.5) { acted = true; Log($"  side path: {tg.kind} difficulty={tg.difficulty} rival={tg.rivalName} npc={(tg.npc != null ? tg.npc.npcName : "none")}"); }
+            if (tg != null && tg.done && tg.doneFor < 0.05f) Log($"  finished with hearts={tg.hearts}");
+            if (now - sceneT > 75) { Log("FAIL stuck in " + name); Finish(1); }
         }
     }
 }

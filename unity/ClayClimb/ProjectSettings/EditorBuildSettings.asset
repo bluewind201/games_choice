@@ -6,61 +6,97 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/K00_Stairs.unity
+    guid: d039c840edd08304799917da310a404b
+  - enabled: 1
     path: Assets/Scenes/RopeBridge_Greybox.unity
     guid: b558b643325619b4faa7a0af9e774cb0
   - enabled: 1
-    path: Assets/Scenes/K01_Wall1.unity
-    guid: 28ea23b869afb4a4d9b20d7135646b87
+    path: Assets/Scenes/K02_Wall1.unity
+    guid: 9ff487c7c7f50c845b2960490db193a0
   - enabled: 1
-    path: Assets/Scenes/K02_Race2.unity
-    guid: b69cfa66fa960174d86fcb5cc92d163c
+    path: Assets/Scenes/K03_Race2.unity
+    guid: 8e2f7b4c64a155f459fa55910ecf066c
   - enabled: 1
-    path: Assets/Scenes/K03_Wall3.unity
-    guid: 58c78b9890dbe4d4fa60c72ee9207127
+    path: Assets/Scenes/K04_Wall3.unity
+    guid: e2623c2559643a443af7338b8021091d
   - enabled: 1
-    path: Assets/Scenes/K04_Wall1.unity
-    guid: b181b2c370949574fb99de772640cb10
+    path: Assets/Scenes/K05_Log.unity
+    guid: 74c07b21f2a03f847a4cffd2bae74156
   - enabled: 1
-    path: Assets/Scenes/K05_Race2.unity
-    guid: 4bd26e72b88aa9d4d84e5b5cd5705138
+    path: Assets/Scenes/K06_Shelter.unity
+    guid: 4363cc2bf5a424445a13d40526a34025
   - enabled: 1
-    path: Assets/Scenes/K06_Wall3.unity
-    guid: 7ca15118ccfb1af4f8d42518e632e44c
+    path: Assets/Scenes/K07_Wall1.unity
+    guid: 414ba3fd85307ee479bc42e20bcabd27
+  - enabled: 1
+    path: Assets/Scenes/K08_Race2.unity
+    guid: 23546a17b75e13345b31e838a73f72bd
+  - enabled: 1
+    path: Assets/Scenes/K09_Wall3.unity
+    guid: 166aa010d784bd94895dab77c786155e
+  - enabled: 1
+    path: Assets/Scenes/K10_Stones.unity
+    guid: 3e9b24826ac8d4041954d48dd52ff27f
+  - enabled: 1
+    path: Assets/Scenes/K11_Shelter.unity
+    guid: 8206f17844f927f4d87001470f5cd816
   - enabled: 1
     path: Assets/Scenes/ClimbCourse.unity
     guid: 4728c8b1ce4767c4bbdae70c1127c815
   - enabled: 1
-    path: Assets/Scenes/K08_Wall4.unity
-    guid: 1421d651301ac164191e1673767fcf10
+    path: Assets/Scenes/K13_Shelter.unity
+    guid: 55f81c3bfab7f314d976632103224639
   - enabled: 1
-    path: Assets/Scenes/K09_Race5.unity
-    guid: d5d2d9f16257c6e409ad4af72411c069
+    path: Assets/Scenes/K14_Wall4.unity
+    guid: fef13bf404a5d4b4e895eae749d5c08e
   - enabled: 1
-    path: Assets/Scenes/K10_Wall6.unity
-    guid: 48037379d5977cd4b84b3b257c34f36d
+    path: Assets/Scenes/K15_Race5.unity
+    guid: 31cc85148b502fc45b737990be77c010
   - enabled: 1
-    path: Assets/Scenes/K11_Wall4.unity
-    guid: a62cdec262cabb9448e5dec082d61cba
+    path: Assets/Scenes/K16_Wall6.unity
+    guid: 15bb9f90ec54978459ad147ad79fe87f
   - enabled: 1
-    path: Assets/Scenes/K12_Race5.unity
-    guid: ee8d29704ee61a3499b16845b6afdea2
+    path: Assets/Scenes/K17_Log.unity
+    guid: 0cfd4937c0d533540a1676dc00859f18
   - enabled: 1
-    path: Assets/Scenes/K13_Wall6.unity
-    guid: 62cd3d7e07056274ea573c9c269bbcb8
+    path: Assets/Scenes/K18_Shelter.unity
+    guid: 115ded917a7fda3468743432cc4fdead
   - enabled: 1
-    path: Assets/Scenes/K14_Wall7.unity
-    guid: 04795549872b98e45b002e8b1561e1a2
+    path: Assets/Scenes/K19_Wall4.unity
+    guid: 238f8bc1cde6e4543b3bbecb48735d43
   - enabled: 1
-    path: Assets/Scenes/K15_Race8.unity
-    guid: 00c8b9f42728f5841ba5039ac96d7926
+    path: Assets/Scenes/K20_Race5.unity
+    guid: 9f0756dcb325dbe4888fe138be4c1c60
   - enabled: 1
-    path: Assets/Scenes/K16_Wall7.unity
-    guid: 7ee0da2266979414fbba8722cc57b4e4
+    path: Assets/Scenes/K21_Wall6.unity
+    guid: c64d659482825ac47913515259fb66d7
   - enabled: 1
-    path: Assets/Scenes/K17_Race8.unity
-    guid: 2db89cb6277e71543a9ee5476c4aa299
+    path: Assets/Scenes/K22_Stones.unity
+    guid: 714f7543630f2244b9c91e8bd6b24732
   - enabled: 1
-    path: Assets/Scenes/K18_Wall9.unity
-    guid: cf92ddcecfd1b404ebc4c3f51a734457
+    path: Assets/Scenes/K23_Shelter.unity
+    guid: 38683212a80196f44aa70ce2822f4d6e
+  - enabled: 1
+    path: Assets/Scenes/K24_Wall7.unity
+    guid: 34b4bdd08b34aef4f878e7122c07b732
+  - enabled: 1
+    path: Assets/Scenes/K25_Race8.unity
+    guid: f9aa27acc02ac4a47b9a53e1b643cb7b
+  - enabled: 1
+    path: Assets/Scenes/K26_Wall7.unity
+    guid: cc7fabf6dabd99f40a65a494881bf0b7
+  - enabled: 1
+    path: Assets/Scenes/K27_Stairs.unity
+    guid: 43405e3bc5f33674b8be0c66d63bac71
+  - enabled: 1
+    path: Assets/Scenes/K28_Shelter.unity
+    guid: 446839b330712c741b200905c979a257
+  - enabled: 1
+    path: Assets/Scenes/K29_Race8.unity
+    guid: 8e5fe58b9954f4d418703361f2e5b531
+  - enabled: 1
+    path: Assets/Scenes/K30_Wall9.unity
+    guid: 9844d4a893806e044b6a8d31ef45e470
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
