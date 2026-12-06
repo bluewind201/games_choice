@@ -1,0 +1,23 @@
+{
+ "slug": "hero_female",
+ "rig_task_id": "01a23c88-8871-70be-8fbc-f5f05ee6547b",
+ "height_meters": 1.45,
+ "motions": [
+  {
+   "task_id": "01a23c88-ecbf-719e-974f-582dec49ee99",
+   "action_ids": [
+    1,
+    564,
+    524,
+    466,
+    478,
+    444,
+    502,
+    390,
+    59,
+    0
+   ]
+  }
+ ],
+ "rig_expires_at": 1796571132894
+}

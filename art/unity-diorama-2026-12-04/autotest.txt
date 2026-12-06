@@ -1,0 +1,1 @@
+[diorama careful] finished=True time=3.7s falls=0 hearts=5 x=6.7
