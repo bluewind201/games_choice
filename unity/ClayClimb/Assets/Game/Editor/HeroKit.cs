@@ -148,7 +148,8 @@ namespace ClayClimb.EditorTools
             if (stand != null) stand.SampleAnimation(model, 0f);
             foreach (var e in man.equipment ?? new EquipDef[0])
                 if (e.equipped || equip.Contains(e.id)) Equip(model, parts, e);
-            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            Outfit(model);
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
             return model;
         }
 
@@ -176,8 +177,92 @@ namespace ClayClimb.EditorTools
             var stand = Clip(man.defaultAction);
             if (stand != null) stand.SampleAnimation(model, 0f);
             foreach (var e in man.equipment ?? new EquipDef[0]) if (e.equipped) Equip(model, parts, e);
-            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            Outfit(model);
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
             return model;
+        }
+
+        /// <summary>
+        /// The prizes of the bets, made of clay and hung on the standing body, all switched off: HeroOutfit shows the ones that have been won.
+        /// Offsets are in the character's own space (x right, y up, z forward), in metres, from the named bone.
+        /// </summary>
+        public static void Outfit(GameObject model)
+        {
+            var o = model.AddComponent<HeroOutfit>();
+            var ids = new System.Collections.Generic.List<string>(); var gos = new System.Collections.Generic.List<GameObject>();
+            Vector3 M(float x, float y, float z) => model.transform.TransformVector(new Vector3(x, y, z));
+            GameObject cur = null;
+            void Item(string id, string bone)
+            {
+                var b = Find(model.transform, bone); cur = new GameObject("Item_" + id);
+                cur.transform.position = b != null ? b.position : model.transform.position; cur.transform.rotation = model.transform.rotation;
+                cur.transform.SetParent(b != null ? b : model.transform, true); ids.Add(id); gos.Add(cur);
+            }
+            void Piece(Mesh mesh, Material mat, Vector3 at, Vector3 size, Vector3 euler = default)
+            {
+                var g = ClayKit.Obj("Piece", mesh, mat, cur.transform.position + M(at.x, at.y, at.z), size, model.transform.rotation * Quaternion.Euler(euler), null);
+                g.transform.SetParent(cur.transform, true);
+            }
+            Mesh Box(float x, float y, float z, float r, int seed) => ClayKit.RoundedBox(new Vector3(x, y, z), r, 4, 0.02f, seed);
+            Mesh Ball(int seed) => ClayKit.Lump(0.12f, seed);
+            var mTowel = ClayKit.Mat("PrizeTowel", new Color(0.93f, 0.95f, 0.98f), 0.3f, 0.6f);
+            var mStripe = ClayKit.Mat("PrizeStripe", new Color(0.25f, 0.50f, 0.85f), 0.3f, 0.6f);
+            var mVisor = ClayKit.Mat("PrizeVisor", new Color(0.95f, 0.45f, 0.62f), 0.35f, 0.5f);
+            var mFlower = ClayKit.Mat("PrizeFlower", new Color(1f, 0.88f, 0.25f), 0.35f, 0.5f);
+            var mBasket = ClayKit.Mat("PrizeBasket", new Color(0.72f, 0.52f, 0.28f), 0.25f, 0.8f, null, 3f);
+            var mHerb = ClayKit.Mat("PrizeHerb", new Color(0.36f, 0.62f, 0.25f), 0.4f, 0.5f);
+            var mGourd = ClayKit.Mat("PrizeGourd", new Color(0.88f, 0.74f, 0.42f), 0.4f, 0.4f);
+            var mLid = ClayKit.Mat("PrizeLid", new Color(0.96f, 0.80f, 0.28f), 0.75f, 0.2f);
+            var mKnob = ClayKit.Mat("PrizeKnob", new Color(0.15f, 0.13f, 0.12f), 0.4f, 0.3f);
+            var mStamp = ClayKit.Mat("PrizeStamp", new Color(0.82f, 0.16f, 0.14f), 0.4f, 0.4f);
+            var mCord = ClayKit.Mat("PrizeCord", new Color(0.30f, 0.22f, 0.16f), 0.3f, 0.5f);
+            var mWing = ClayKit.Mat("PrizeWing", new Color(1f, 0.80f, 0.90f), 0.5f, 0.3f);
+            var mHorn = ClayKit.Mat("PrizeHorn", new Color(0.98f, 0.86f, 0.40f), 0.45f, 0.3f);
+
+            // the uncle's sweat towel: round the neck, both ends down the chest
+            Item("towel", "neck");
+            Piece(Box(0.40f, 0.09f, 0.34f, 0.04f, 1), mTowel, new Vector3(0, 0.03f, -0.01f), Vector3.one);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Piece(Box(0.11f, 0.26f, 0.05f, 0.02f, 2), mTowel, new Vector3(s * 0.11f, -0.10f, 0.16f), Vector3.one, new Vector3(-8, 0, s * 6));
+                Piece(Box(0.115f, 0.035f, 0.055f, 0.01f, 3), mStripe, new Vector3(s * 0.118f, -0.19f, 0.172f), Vector3.one, new Vector3(-8, 0, s * 6));
+            }
+            // Sunja's flowered sun visor: a wide brim over the eyes, a band round the head
+            Item("visor", "Head");
+            Piece(Box(0.62f, 0.04f, 0.36f, 0.018f, 4), mVisor, new Vector3(0, 0.215f, 0.40f), Vector3.one, new Vector3(4, 0, 0));
+            Piece(Box(0.60f, 0.08f, 0.60f, 0.035f, 5), mVisor, new Vector3(0, 0.21f, 0.0f), Vector3.one);
+            for (int i = 0; i < 5; i++) Piece(Ball(10 + i), mFlower, new Vector3(-0.22f + i * 0.11f, 0.238f - (i % 2) * 0.006f, 0.40f + (i % 2) * 0.08f), new Vector3(0.07f, 0.03f, 0.07f));
+            // Bongsoon's herb basket on the back
+            Item("basket", "Spine02");
+            Piece(Box(0.36f, 0.36f, 0.24f, 0.07f, 6), mBasket, new Vector3(0, -0.02f, -0.27f), Vector3.one);
+            for (int i = 0; i < 4; i++) Piece(Ball(20 + i), mHerb, new Vector3(-0.11f + i * 0.075f, 0.20f + (i % 2) * 0.05f, -0.27f), new Vector3(0.13f, 0.16f + (i % 2) * 0.06f, 0.12f));
+            // Deokman's water gourd at the hip
+            Item("gourd", "Hips");
+            Piece(Ball(30), mGourd, new Vector3(0.26f, -0.02f, 0.04f), new Vector3(0.20f, 0.20f, 0.20f));
+            Piece(Ball(31), mGourd, new Vector3(0.26f, 0.12f, 0.04f), new Vector3(0.11f, 0.13f, 0.11f));
+            Piece(Box(0.03f, 0.10f, 0.03f, 0.01f, 32), mCord, new Vector3(0.26f, 0.21f, 0.04f), Vector3.one);
+            // the uncle's pot lid, worn on the seat
+            Item("lid", "Hips");
+            Piece(Ball(33), mLid, new Vector3(0, -0.04f, -0.21f), new Vector3(0.40f, 0.40f, 0.07f), new Vector3(-8, 0, 0));
+            Piece(Ball(34), mKnob, new Vector3(0, -0.04f, -0.27f), new Vector3(0.09f, 0.09f, 0.07f));
+            // Manager Kim's approval stamp on a cord
+            Item("stamp", "Spine02");
+            Piece(Box(0.30f, 0.025f, 0.30f, 0.01f, 35), mCord, new Vector3(0, 0.12f, 0.02f), Vector3.one, new Vector3(-30, 0, 0));
+            Piece(Box(0.13f, 0.13f, 0.07f, 0.03f, 36), mStamp, new Vector3(0, -0.04f, 0.19f), Vector3.one);
+            Piece(Box(0.06f, 0.08f, 0.06f, 0.02f, 37), mKnob, new Vector3(0, 0.06f, 0.19f), Vector3.one);
+            // the fairy's wings: two thin pink leaves out from the shoulders
+            Item("wings", "Spine02");
+            foreach (int s in new[] { -1, 1 })
+            {
+                Piece(Box(0.50f, 0.26f, 0.03f, 0.012f, 38), mWing, new Vector3(s * 0.34f, 0.14f, -0.20f), Vector3.one, new Vector3(0, s * 28, s * 24));
+                Piece(Box(0.36f, 0.20f, 0.03f, 0.012f, 39), mWing, new Vector3(s * 0.28f, -0.10f, -0.20f), Vector3.one, new Vector3(0, s * 28, -s * 18));
+            }
+            // the goblin's horns
+            Item("horns", "Head");
+            foreach (int s in new[] { -1, 1 })
+                Piece(ClayKit.Cone(), mHorn, new Vector3(s * 0.16f, 0.27f, 0.02f), new Vector3(0.11f, 0.24f, 0.11f), new Vector3(0, 0, -s * 16));
+            o.ids = ids.ToArray(); o.items = gos.ToArray();
+            o.ShowAll(false);
         }
 
         static void Equip(GameObject model, CharacterParts parts, EquipDef e)

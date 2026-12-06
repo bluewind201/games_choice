@@ -16,7 +16,7 @@ namespace ClayClimb.EditorTools
     {
         public static void BuildTrails()
         {
-            foreach (var pl in Journey.Places) if (IsTrail(pl)) BuildTrailScene(pl);
+            foreach (var pl in Journey.Places) if (IsTrail(pl) && !pl.after) BuildTrailScene(pl);
             TrailLook();
         }
         static bool IsTrail(Journey.Place pl) => pl.kind == "stairs" || pl.kind == "log" || pl.kind == "stones" || pl.kind == "shelter";
@@ -164,6 +164,9 @@ namespace ClayClimb.EditorTools
                         if (i % 3 == 0) Pine(p, 2.4f + R() * 1.4f, mPine, mTrunk, world); else Maple(p, 2.0f + R() * 1.4f, leafMats, mTrunk, world, 11 * i, R);
                     }
                     Trees(-10, -1, 0, 3, 8, 4, 3); Trees(x0 + len + 2, x0 + len + 11, top, 3, 8, 4, 5);
+                    // the mountain the stairs are cut into goes on behind and above
+                    Crag(world, new Vector3(-7f, 0, 12.5f), 9f, 7f, 6f, 21, R); Crag(world, new Vector3(len * 0.35f, top * 0.35f, 13.5f), 11f, 9f, 7f, 22, R);
+                    Crag(world, new Vector3(len * 0.8f, top * 0.8f, 14f), 10f, 9f, 7f, 23, R); Crag(world, new Vector3(len + 8f, top, 12.5f), 9f, 8f, 6f, 24, R); Crag(world, new Vector3(len + 16f, top, 8f), 8f, 13f, 8f, 25, R, false);
                     Greens(-9, -1, 0, 2, 5, 5); Rocks(-9, -1, 0, -3, -1.6f, 4);
                     // a rope rail on posts along the front edge
                     var mRope = ClayKit.Mat("Rope", new Color(0.84f, 0.67f, 0.42f), 0.2f, 0f);
@@ -203,6 +206,7 @@ namespace ClayClimb.EditorTools
                     tg.kind = TrailGame.Kind.Log; tg.log = rb; tg.logA = new Vector3(0.1f, 0.27f, 0); tg.logB = new Vector3(gap - 0.1f, 0.27f, 0);
                     tg.startAt = new Vector3(-4.5f, 0, 0); tg.endAt = new Vector3(gap + 4.5f, 0, 0);
                     Trees(-11, -2, 0, 3, 8, 4, 2); Trees(gap + 2, gap + 11, 0, 3, 8, 4, 4);
+                    Crag(world, new Vector3(-8f, 0, 12.8f), 9f, 9f, 6f, 31, R); Crag(world, new Vector3(gap / 2, -1f, 16.5f), 13f, 13f, 6f, 32, R, false); Crag(world, new Vector3(gap + 8f, 0, 12.8f), 9f, 8f, 6f, 33, R); Crag(world, new Vector3(gap + 16f, 0, 8f), 8f, 13f, 8f, 34, R, false);
                     Greens(-9, -0.8f, 0, 1.5f, 4, 5); Greens(gap + 0.8f, gap + 9, 0, 1.5f, 4, 5); Rocks(-3, -0.3f, 0, -3, -1.2f, 3); Rocks(gap + 0.3f, gap + 3, 0, -3, -1.2f, 3);
                     Signpost(new Vector3(-2.4f, 0, 1.6f), mWood, world);
                     if (pl.difficulty > 1.2f)
@@ -239,6 +243,7 @@ namespace ClayClimb.EditorTools
                     tg.kind = TrailGame.Kind.Stones; tg.steps = steps; tg.stones = bodies; tg.stoneKind = sk;
                     tg.startAt = steps[0]; tg.endAt = new Vector3(gap + 4.5f, 0, 0);
                     Trees(-11, -2, 0, 3, 8, 4, 6); Trees(gap + 2, gap + 11, 0, 3, 8, 4, 8);
+                    Crag(world, new Vector3(-8f, 0, 12.8f), 9f, 8f, 6f, 41, R); Crag(world, new Vector3(gap / 2, -1f, 16.5f), 14f, 12f, 6f, 42, R, false); Crag(world, new Vector3(gap + 8f, 0, 12.8f), 9f, 9f, 6f, 43, R); Crag(world, new Vector3(gap + 16f, 0, 8f), 8f, 13f, 8f, 44, R, false);
                     Greens(-9, -0.8f, 0, 1.5f, 4, 5); Greens(gap + 0.8f, gap + 9, 0, 1.5f, 4, 5); Rocks(-3, -0.3f, 0, -3, -1.2f, 3); Rocks(gap + 0.3f, gap + 3, 0, -3, -1.2f, 3);
                     Signpost(new Vector3(-2.4f, 0, 1.6f), mWood, world);
                     tg.camOffset = new Vector3(-0.6f, 2.8f, -11.5f); tg.camLook = 0.6f;
@@ -246,8 +251,29 @@ namespace ClayClimb.EditorTools
                 }
                 default:
                 {   // a shelter on its own screen: the path comes in from the left, the keeper waits in front of the house
-                    Block("Yard", -14, 16, 0, -4, 14, mTop, 1);
-                    string who = pl.npcBody ?? "";
+                    // a terrace on the mountainside: the cliff just climbed drops away on the left, the rock goes on up behind, and the next wall rises on the right
+                    Block("Yard", -10.5f, 13.5f, 0, -3, 12, mTop, 1, 0.6f);
+                    Block("YardRock", -10.3f, 13.3f, -0.3f, -2.8f, 11.8f, mCliff, 3, 16f);
+                    Crag(world, new Vector3(-8f, 0, 12.6f), 9f, 9f, 6f, 11, R); Crag(world, new Vector3(-0.5f, 0, 13.6f), 11f, 13f, 7f, 12, R); Crag(world, new Vector3(7.5f, 0, 13f), 9f, 8f, 6f, 13, R);
+                    Crag(world, new Vector3(17f, 0, 6.5f), 9f, 17f, 9f, 14, R, false); Crag(world, new Vector3(14.6f, 0, 10f), 6f, 9f, 6f, 15, R);
+                    Crag(world, new Vector3(-13.5f, -11f, 5f), 6f, 9.5f, 9f, 16, R); Crag(world, new Vector3(-17f, -14f, 9f), 8f, 9f, 8f, 17, R);
+                    {   // where the climb came up: the flag at the cliff's edge, and the rope left coiled beside it
+                        var mFlag = ClayKit.Mat("ClimbFlag", new Color(0.91f, 0.36f, 0.16f)); var mRope = ClayKit.Mat("Rope", new Color(0.84f, 0.67f, 0.42f), 0.2f, 0f);
+                        ClayKit.Obj("FlagPole", ClayKit.RoundedBox(new Vector3(0.07f, 1.7f, 0.07f), 0.03f, 3, 0.01f, 9), mTrunk, new Vector3(-9.7f, 0.85f, 1.5f), Vector3.one, null, world);
+                        ClayKit.Obj("Flag", ClayKit.RoundedBox(new Vector3(0.6f, 0.34f, 0.03f), 0.02f, 2, 0.02f, 10), mFlag, new Vector3(-9.38f, 1.48f, 1.5f), Vector3.one, null, world);
+                        for (int i = 0; i < 3; i++) ClayKit.Obj("RopeCoil", lump(70 + i, 0.1f), mRope, new Vector3(-9.2f, 0.05f + i * 0.07f, 0.9f), new Vector3(0.5f - i * 0.06f, 0.09f, 0.5f - i * 0.06f), null, world);
+                        Rocks(-10.3f, -9.2f, 0, -2.5f, 3.5f, 5);
+                        // the rim of the terrace is broken rock and grass, not a straight edge
+                        for (float ex = -10.2f; ex < 13.4f; ex += 0.9f + R() * 1.1f)
+                        {
+                            float s = 0.5f + R() * 0.7f;
+                            ClayKit.Obj("RimRock", lump(170 + (int)(R() * 9), 0.22f), R() < 0.5f ? mCliff : mRock, new Vector3(ex, -0.12f - R() * 0.15f, -3f + (R() - 0.5f) * 0.5f), new Vector3(s * 1.4f, s * 0.8f, s), Quaternion.Euler(0, R() * 360, 0), world);
+                            if (R() < 0.5f) ClayKit.Obj("RimGrass", lump(180 + (int)(R() * 5), 0.25f), R() < 0.5f ? mGrass : mMoss, new Vector3(ex + 0.4f, 0.03f, -2.6f + R() * 0.4f), new Vector3(0.7f + R() * 0.5f, 0.16f, 0.5f), null, world);
+                        }
+                        for (float ez = -2.6f; ez < 9f; ez += 1.2f + R())
+                            ClayKit.Obj("RimRock", lump(170 + (int)(R() * 9), 0.22f), mCliff, new Vector3(-10.5f + (R() - 0.5f) * 0.4f, -0.15f, ez), new Vector3(0.9f, 0.6f, 0.9f + R() * 0.5f), Quaternion.Euler(0, R() * 360, 0), world);
+                    }
+                    string who = pl.look ?? pl.npcBody ?? "";
                     bool pavilion = who == "fairy" || who == "manager_kang" || who == "goblin";
                     Cabin(new Vector3(5.2f, 0, 5.2f), mWood, mTrunk, mLamp, world);
                     var house = world.Find("Cabin").gameObject;
@@ -285,8 +311,8 @@ namespace ClayClimb.EditorTools
                     if (who == "goblin") { Extra("rock_boulder_moss_a", new Vector3(1.5f, 0, 4.2f), 1.8f, 40, world); Extra("rock_cairn", new Vector3(9.8f, 0, 2.2f), 1.0f, 0, world); }
                     if (who == "fairy") { Extra("bg_cloud_a", new Vector3(0.5f, 0.05f, 5.4f), 3.2f, 180, world); Extra("bg_cloud_a", new Vector3(10.5f, 0.05f, 4.6f), 2.6f, 200, world); }
                     if (who == "manager_kang") Extra("place_summit_flag", new Vector3(9.8f, 0, 3.6f), 1.8f, 180, world);
-                    Trees(-13, -6, 0, 3.5f, 9, 4, 2); Trees(9.5f, 15, 0, 4.5f, 9, 3, 4); Trees(-2, 2, 0, 7, 10, 2, 9);
-                    Greens(-12, 14, 0, 2.2f, 4.2f, 9); Rocks(-12, 14, 0, -3, -1.4f, 6);
+                    Trees(-9.5f, -6, 0, 3.5f, 9, 3, 2); Trees(9.5f, 12.5f, 0, 4.5f, 9, 2, 4); Trees(-2, 2, 0, 7, 10, 2, 9);
+                    Greens(-9.5f, 12.5f, 0, 2.2f, 4.2f, 9); Rocks(-9.5f, 12.5f, 0, -2.6f, -1.4f, 6);
                     tg.kind = TrailGame.Kind.Shelter; tg.startAt = new Vector3(-8f, 0, 0); tg.endAt = new Vector3(2.0f, 0, 0);
                     // the keeper
                     CharacterParts np = null; var body = SpawnBody(root.transform, heroParts, Body(pl.npcBody), "NpcModel", out np);
@@ -324,7 +350,7 @@ namespace ClayClimb.EditorTools
             Directory.CreateDirectory(ClimbOut);
             for (int i = 0; i < Journey.Places.Length; i++)
             {
-                var pl = Journey.Places[i]; if (!IsTrail(pl)) continue;
+                var pl = Journey.Places[i]; if (!IsTrail(pl) || pl.after) continue;
                 EditorSceneManager.OpenScene("Assets/Scenes/" + pl.scene + ".unity");
                 var tg = Object.FindFirstObjectByType<TrailGame>(); if (tg == null) continue;
                 tg.Preview(pl.kind == "shelter" ? 1f : 0.45f);

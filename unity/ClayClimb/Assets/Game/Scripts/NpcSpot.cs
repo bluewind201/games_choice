@@ -39,6 +39,13 @@ namespace ClayClimb
         }
         public bool Talking => Near && !ended;
 
+        void Start()
+        {   // what is said depends on the way so far: a proposal or the talk after the bet, a rematch, the summit's word about the outfit
+            if (!Application.isPlaying) return;
+            var h = Journey.Here; if (h == null) return;
+            if (h.kind == "shelter" && trail != null) { lines = Journey.ShelterLines(h); refill = h.after; }
+            else if (h.summit && course != null) lines = Journey.SummitLines(h);
+        }
         void Update()
         {
             if (!Application.isPlaying) return;

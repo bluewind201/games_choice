@@ -108,7 +108,16 @@ namespace ClayClimb
             if (k != null && k.rKey.wasPressedThisFrame) { sim = NewSim(); visOff = Vector3.zero; raceWinner = 0; if (rival != null) rival.sim = null; journeyInit = false; }
             if (JourneyTick(k)) return;
             if (rival != null && Sim.restarts != lastRestarts) { lastRestarts = Sim.restarts; raceWinner = 0; rival.sim = null; }   // out of hearts: the race starts over too
-            if (rival != null && raceWinner == 0) { raceWinner = Sim.done ? 1 : rival.Sim.done ? 2 : 0; if (raceWinner == 2) Sim.LoseRace(rival.climberName); }
+            if (rival != null && raceWinner == 0)
+            {
+                raceWinner = Sim.done ? 1 : rival.Sim.done ? 2 : 0; if (raceWinner == 2) Sim.LoseRace(rival.climberName);
+                var here = Application.isPlaying ? Journey.Here : null;
+                if (raceWinner != 0 && here != null && here.bet)
+                {   // the race was a bet: the winner wears the prize
+                    Journey.Result(raceWinner == 1);
+                    if (raceWinner == 1) Sim.Say(here.itemName != null ? "내기 승리! '" + here.itemName + "' 획득!" : "내기 승리!", 3.5f);
+                }
+            }
             if (!useKeyboard || k == null) return;
             var keys = new ClimbKeys
             {

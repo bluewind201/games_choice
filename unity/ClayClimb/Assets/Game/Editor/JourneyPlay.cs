@@ -20,7 +20,7 @@ namespace ClayClimb.EditorTools
         static bool Rec => SessionState.GetBool(Key + ".rec", false);
         const string FrameDir = "D:/Unity/journey_frames"; const int Fps = 20, W = 960, H = 540;
         static int lastFrame = -1, frames, tail; static float sceneGame; static RenderTexture rt; static Texture2D tex;
-        static ClimbBot bot; static ClimbSim botSim; static bool fallback;
+        static ClimbBot bot; static ClimbSim botSim; static bool fallback, tgLogged;
         static void Shoot()
         {
             var cam = Camera.main; if (cam == null) return;
@@ -53,8 +53,8 @@ namespace ClayClimb.EditorTools
             if (Rec) { Time.captureFramerate = Fps; if (!newFrame) return; }
             if (name != last)
             {
-                last = name; sceneT = now; acted = false; sceneGame = 0; fallback = false; bot = null;
-                Log($"PLACE {name} hearts={Journey.hearts} time={Journey.time:0.0} physics={Physics.simulationMode} bodies={Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Length} talk={(Object.FindFirstObjectByType<NpcSpot>() != null)}");
+                last = name; sceneT = now; acted = false; sceneGame = 0; fallback = false; bot = null; tgLogged = false;
+                Log($"PLACE {Journey.At:00} {name} items={Journey.items.Count} hearts={Journey.hearts} time={Journey.time:0.0} physics={Physics.simulationMode} bodies={Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Length} talk={(Object.FindFirstObjectByType<NpcSpot>() != null)}");
             }
             var c = Object.FindFirstObjectByType<Climber>();
             float gdt = 1f / Fps; sceneGame += gdt;
@@ -78,10 +78,10 @@ namespace ClayClimb.EditorTools
                     for (int i = 0; i < n - 1; i++) m.Step(h, bot.Keys(h));
                     cc.StepSim(h, bot.Keys(h));
                     if (!acted) { acted = true; Log($"  climbing for real, npc={(cc.npc != null ? cc.npc.npcName : "none")}, rival={(cc.rival != null ? cc.rival.climberName : "none")}"); }
-                    if (!m.done && sceneGame > 420f && !fallback)
+                    if (!m.done && sceneGame > 600f && !fallback)
                     {
                         fallback = true; int pl = m.goalPl; if (m.classic) for (int i = 0; i < m.PL.Length; i++) if (m.PL[i].n == "P6") pl = i;
-                        m.Warp(pl, m.goalX + 40); Log($"  FALLBACK not at the top after 7 minutes (restarts={m.restarts}): hero put at the flag");
+                        m.Warp(pl, m.goalX + 40); Log($"  FALLBACK not at the top after 10 minutes (restarts={m.restarts}): hero put at the flag");
                     }
                     if (m.done && !fallback && sceneGame > 0 && cc.SummitDone == false && (int)(sceneGame * Fps) % (Fps * 30) == 0) Log($"  at the top, t={sceneGame:0}s");
                 }
@@ -89,11 +89,11 @@ namespace ClayClimb.EditorTools
                 if (!Rec && !acted && now - sceneT > 1.2)
                 {
                     acted = true;
-                    if (name.EndsWith("_Race5") && Journey.Places[Journey.IndexOf(name)].variant == 0 && !SessionState.GetBool(Key + ".fell", false))
+                    if (name.EndsWith("_Tall1") && !SessionState.GetBool(Key + ".fell", false))
                     {
                         SessionState.SetBool(Key + ".fell", true); int r = m.restarts, guard = 0;
                         while (m.restarts == r && guard++ < 20) m.LoseRace("시험");
-                        Log("  out of hearts on purpose: expect the place after the last shelter next: " + Journey.ShelterFor(name));
+                        Log("  out of hearts on purpose: expect the last shelter next, then this wall again");
                     }
                     else
                     {
@@ -106,7 +106,7 @@ namespace ClayClimb.EditorTools
             }
             var tg = Object.FindFirstObjectByType<TrailGame>();
             if (tg != null && !acted && now - sceneT > 0.5) { acted = true; Log($"  side path: {tg.kind} difficulty={tg.difficulty} rival={tg.rivalName} npc={(tg.npc != null ? tg.npc.npcName : "none")}"); }
-            if (tg != null && tg.done && tg.doneFor < 0.05f) Log($"  finished with hearts={tg.hearts} after {sceneGame:0}s");
+            if (tg != null && tg.done && tg.doneFor < 0.05f && !tgLogged) { tgLogged = true; var hp = Journey.Here; Log($"  finished with hearts={tg.hearts} after {sceneGame:0}s" + (hp != null && hp.bet ? $" bet won={Journey.Won(hp.scene)}" : "")); }
             if (Rec) Shoot();
             if (Rec ? sceneGame > 900f : now - sceneT > 75) { Log("FAIL stuck in " + name); Finish(1); }
         }

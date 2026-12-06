@@ -252,17 +252,93 @@ namespace ClayClimb.EditorTools
         public static void BuildJourney()
         {
             ImportInbox();
+            // scenes of an older order of the way are not part of it any more
+            var keep = new HashSet<string>(); foreach (var pl in Journey.Places) keep.Add(pl.scene);
+            foreach (var guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Scenes" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid), name = Path.GetFileNameWithoutExtension(path);
+                if (name.Length > 4 && name[0] == 'K' && char.IsDigit(name[1]) && char.IsDigit(name[2]) && name[3] == '_' && !keep.Contains(name)) AssetDatabase.DeleteAsset(path);
+            }
             foreach (var pl in Journey.Places)
             {
+                if (pl.after) continue;                      // the second visit to a shelter is the same scene
                 if (IsTrail(pl)) { BuildTrailScene(pl); continue; }
                 if (pl.scene == "ClimbCourse") BuildQuestScene(null, ClimbScene, false, pl);
-                else if (pl.stage > 0) BuildQuestScene(ClimbSim.WallSpec.Stage(pl.stage, pl.variant), "Assets/Scenes/" + pl.scene + ".unity", pl.rival != null, pl);
+                else if (pl.stage > 0 || pl.tall > 0) BuildQuestScene(Journey.Spec(pl), "Assets/Scenes/" + pl.scene + ".unity", pl.rival != null, pl);
             }
             var sc = EditorSceneManager.OpenScene(ScenePath); LodgeTalk(); EditorSceneManager.SaveScene(sc);
             var list = new List<EditorBuildSettingsScene>();
-            foreach (var pl in Journey.Places) list.Add(new EditorBuildSettingsScene("Assets/Scenes/" + pl.scene + ".unity", true));
+            foreach (var pl in Journey.Places) if (!pl.after) list.Add(new EditorBuildSettingsScene("Assets/Scenes/" + pl.scene + ".unity", true));
             EditorBuildSettings.scenes = list.ToArray(); AssetDatabase.SaveAssets();
-            JourneyLook(); TrailLook();
+            JourneyLook(); TrailLook(); OutfitLook();
+        }
+        /// <summary>A quick look while changing how places are dressed: one big wall and one shelter only, with their stills.</summary>
+        public static void JourneySample()
+        {
+            Journey.Place wall = null, sh = null; int wi = 0, si = 0;
+            for (int i = 0; i < Journey.Places.Length; i++) { var pl = Journey.Places[i]; if (wall == null && pl.tall > 0) { wall = pl; wi = i; } if (sh == null && pl.kind == "shelter") { sh = pl; si = i; } }
+            BuildQuestScene(Journey.Spec(wall), "Assets/Scenes/" + wall.scene + ".unity", false, wall); BuildTrailScene(sh);
+            EditorSceneManager.OpenScene("Assets/Scenes/" + wall.scene + ".unity");
+            var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = new ClimbSim(Journey.Spec(wall));
+            var keep = cc.camOffset; float hgt = cc.sim.wallSpec.height * CS;
+            cc.sim.Warp(cc.sim.ledgePl >= 0 ? cc.sim.ledgePl : 0, (cc.sim.WALLS[0].x1 + cc.sim.WALLS[0].x2) / 2);
+            cc.camOffset = new Vector3(1.5f, 0.5f, -(hgt * 2.4f + 14f)); ClimbShot(cc, "sample_wall_whole", 1200, 1200);
+            cc.camOffset = keep; ClimbShot(cc, "sample_wall_ledge"); cc.sim.Warp(0, cc.sim.startX + 60); ClimbShot(cc, "sample_wall_foot");
+            cc.sim.Warp(cc.sim.goalPl, cc.sim.goalX + 70); ClimbShot(cc, "sample_wall_top");
+            EditorSceneManager.OpenScene("Assets/Scenes/" + sh.scene + ".unity");
+            var tg = Object.FindFirstObjectByType<TrailGame>(); var cam = tg.cam.GetComponent<Camera>(); const int w = 1600, h = 900;
+            var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 }; var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            for (int i = 0; i < 2; i++)
+            {
+                tg.Preview(1f); if (i == 0) { tg.hero.position = tg.startAt; tg.cam.position = tg.startAt + tg.camOffset; tg.cam.rotation = Quaternion.LookRotation(tg.startAt + Vector3.up * tg.camLook - tg.cam.position); }
+                if (tg.npc != null) tg.npc.Pose(0f);
+                cam.targetTexture = rt; cam.Render(); cam.Render(); RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+                File.WriteAllBytes(Path.Combine(ClimbOut, $"sample_shelter_{i}.png"), tex.EncodeToPNG());
+            }
+            cam.targetTexture = null; RenderTexture.active = null; Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
+            OutfitLook();
+            Debug.Log("[ClayClimb] SAMPLE done");
+        }
+        /// <summary>A still of the hero wearing every prize at once, front and back (to check where they sit).</summary>
+        public static void OutfitLook()
+        {
+            Journey.Place sh = null; foreach (var pl in Journey.Places) if (pl.kind == "shelter") { sh = pl; break; }
+            EditorSceneManager.OpenScene("Assets/Scenes/" + sh.scene + ".unity");
+            var tg = Object.FindFirstObjectByType<TrailGame>(); var outfit = Object.FindFirstObjectByType<HeroOutfit>(); if (tg == null || outfit == null) return;
+            outfit.ShowAll(true);
+            var cam = tg.cam.GetComponent<Camera>(); const int w = 900, h = 900;
+            var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 }; var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            Directory.CreateDirectory(ClimbOut);
+            for (int i = 0; i < 3; i++)
+            {
+                tg.Preview(0f); tg.hero.position = new Vector3(-5f, 0, 0); tg.hero.rotation = Quaternion.Euler(0, i == 0 ? 160 : i == 1 ? 20 : 90, 0);
+                cam.transform.position = tg.hero.position + new Vector3(0.2f, 1.3f, -4.6f); cam.transform.rotation = Quaternion.LookRotation(tg.hero.position + Vector3.up * 0.85f - cam.transform.position);
+                cam.targetTexture = rt; cam.Render(); cam.Render(); RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+                File.WriteAllBytes(Path.Combine(ClimbOut, $"outfit_{i}.png"), tex.EncodeToPNG());
+            }
+            cam.targetTexture = null; RenderTexture.active = null; Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
+            outfit.ShowAll(false);
+            Debug.Log("[ClayClimb] OUTFITLOOK done");
+        }
+        /// <summary>
+        /// A mass of mountain rock: a tall lump standing on "foot" and reaching about h above it, with moss on its head and
+        /// (if asked) a tree. Walls, shelters and paths get these around them so they sit in a mountain, not on a stage.
+        /// </summary>
+        static void Crag(Transform world, Vector3 foot, float w, float h, float d, int seed, System.Func<float> R, bool tree = true)
+        {
+            var mA = ClayKit.Mat("CliffRock", new Color(0.58f, 0.48f, 0.40f)); var mB = ClayKit.Mat("ClimbCliffDark", new Color(0.47f, 0.38f, 0.32f));
+            var mMoss = ClayKit.Mat("Moss", new Color(0.44f, 0.56f, 0.18f), 0.45f, 0.4f); var mGrass = ClayKit.Mat("Grass", new Color(0.42f, 0.60f, 0.22f));
+            var mTrunk = ClayKit.Mat("Trunk", new Color(0.42f, 0.28f, 0.18f)); var mPine = ClayKit.Mat("Pine", new Color(0.26f, 0.55f, 0.27f), 0.38f, 0.4f);
+            var leaf = new[] { ClayKit.Mat("MapleRed", new Color(0.80f, 0.22f, 0.13f), 0.38f, 0.45f), ClayKit.Mat("MapleOrange", new Color(0.94f, 0.45f, 0.13f), 0.38f, 0.45f), ClayKit.Mat("MapleYellow", new Color(0.96f, 0.62f, 0.18f), 0.38f, 0.45f) };
+            // the body: its middle a third of the way up, so it stands like a tooth with its root in the ground
+            ClayKit.Obj("Crag", ClayKit.Lump(0.2f, 500 + seed % 9), seed % 2 == 0 ? mA : mB, foot + Vector3.up * (h * 0.3f), new Vector3(w, h * 1.4f, d), Quaternion.Euler(0, seed * 37, (seed % 5 - 2) * 3), world);
+            // a shoulder against it, lower, so the outline is not one egg
+            ClayKit.Obj("CragShoulder", ClayKit.Lump(0.2f, 510 + seed % 7), seed % 2 == 0 ? mB : mA, foot + new Vector3((seed % 2 == 0 ? 1 : -1) * w * 0.42f, h * 0.12f, -d * 0.12f), new Vector3(w * 0.7f, h * 0.9f, d * 0.8f), Quaternion.Euler(0, seed * 53, 0), world);
+            Vector3 top = foot + Vector3.up * (h * 0.97f);
+            ClayKit.Obj("CragMoss", ClayKit.Lump(0.25f, 520 + seed % 7), seed % 3 == 0 ? mGrass : mMoss, top, new Vector3(w * 0.5f, Mathf.Min(0.7f, h * 0.08f), d * 0.5f), Quaternion.Euler(0, seed * 71, 0), world);
+            if (!tree) return;
+            float th = Mathf.Clamp(w * 0.45f, 1.6f, 3.6f);
+            if (seed % 3 == 0) Maple(top - Vector3.up * 0.15f, th, leaf, mTrunk, world, seed * 5, R); else Pine(top - Vector3.up * 0.15f, th, mPine, mTrunk, world);
         }
         /// <summary>Stills of the three places where Sunja speaks.</summary>
         public static void JourneyLook()
@@ -270,10 +346,19 @@ namespace ClayClimb.EditorTools
             Shot("journey_01_lodge_talk", c => { c.x = 32.5f; c.finished = true; });
             for (int i = 0; i < Journey.Places.Length; i++)
             {
-                var pl = Journey.Places[i]; if (pl.npc == null || pl.kind == "bridge" || IsTrail(pl)) continue;
+                var pl = Journey.Places[i]; if (pl.kind == "bridge" || IsTrail(pl)) continue;
+                bool wall = pl.stage > 0 || pl.tall > 0;
                 EditorSceneManager.OpenScene("Assets/Scenes/" + pl.scene + ".unity");
-                var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = pl.stage > 0 ? new ClimbSim(ClimbSim.WallSpec.Stage(pl.stage, pl.variant)) : new ClimbSim();
-                cc.sim.Warp(pl.stage > 0 ? cc.sim.goalPl : 6, cc.sim.goalX + (pl.stage > 0 ? 70 : 20)); ClimbShot(cc, $"journey_place{i:00}");
+                ClimbCourse cc = null; foreach (var c in Object.FindObjectsByType<ClimbCourse>(FindObjectsSortMode.None)) if (c.rivalOf == null) cc = c;
+                cc.sim = wall ? new ClimbSim(Journey.Spec(pl)) : new ClimbSim();
+                if (wall)
+                {   // the whole wall in its mountain, from far back; then the foot and the top
+                    var keep = cc.camOffset; float hgt = cc.sim.wallSpec.height * CS;
+                    cc.sim.Warp(cc.sim.ledgePl >= 0 ? cc.sim.ledgePl : 0, (cc.sim.WALLS[0].x1 + cc.sim.WALLS[0].x2) / 2);
+                    cc.camOffset = new Vector3(1.5f, 0.5f, -(hgt * 2.4f + 14f)); ClimbShot(cc, $"journey_place{i:00}_whole", 1200, 1200);
+                    cc.camOffset = keep; cc.sim.Warp(0, cc.sim.startX + 60); ClimbShot(cc, $"journey_place{i:00}_foot");
+                }
+                cc.sim.Warp(wall ? cc.sim.goalPl : 6, cc.sim.goalX + (wall ? 70 : 20)); ClimbShot(cc, $"journey_place{i:00}");
             }
             Debug.Log("[ClayClimb] JOURNEYLOOK done");
         }
@@ -460,6 +545,36 @@ namespace ClayClimb.EditorTools
                 Cap(-700, wx2 + 560, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f);
                 Cap(wx1 - 10, wx2 + 560, topY, G, ZB, 12, ZP, true, wx2 + 60);
                 CBox("WallA", wx1, topY - 4, wx2, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
+                {   // ---- the mountain around the wall: the face is one stretch of a bigger rock, with more of it to the left, to the right, behind and above
+                    float hgt = (1300 - topY) * CS, xl = wx1 * CS, xr = (wx2 + 560) * CS;
+                    var rr = new System.Random(spec.seed * 31 + 7); float Q() => (float)rr.NextDouble();
+                    Crag(world, new Vector3(xl - 2.6f, 0, 5.2f), 6.5f, hgt * 0.78f, 6f, 1, R);
+                    Crag(world, new Vector3(xl - 7.5f, 0, 7.4f), 7.5f, hgt * 0.52f, 6.5f, 2, R);
+                    Crag(world, new Vector3(xl - 12.5f, 0, 8.8f), 8f, hgt * 0.34f, 7f, 3, R);
+                    Crag(world, new Vector3(xl - 5f, 0, 14f), 15f, hgt * 1.1f, 9f, 4, R, false);
+                    Crag(world, new Vector3(xr + 3.5f, 0, 6.5f), 9f, hgt * 0.85f, 8f, 5, R);
+                    Crag(world, new Vector3(xr + 10f, 0, 9.5f), 10f, hgt * 0.6f, 8f, 6, R);
+                    Crag(world, new Vector3(xr - 2.5f, hgt, 9.8f), 8f, 6.5f, 5f, 7, R);
+                    Crag(world, new Vector3(xr - 9f, hgt, 11f), 9f, 4.2f, 5f, 8, R);
+                    Crag(world, new Vector3(xr + 3f, hgt * 0.5f, 15f), 16f, hgt * 0.95f, 9f, 9, R, false);
+                    // boulders break up the straight edges of the climbing face
+                    for (float y = topY + 40; y < 1290; y += 95 + Q() * 60)
+                        foreach (int side in new[] { 0, 1 })
+                        {
+                            float ex = side == 0 ? wx1 - 26 - Q() * 14 : wx2 + 26 + Q() * 14, s = 0.55f + Q() * 0.6f;
+                            ClayKit.Obj("EdgeRock", lump(540 + (int)(Q() * 8), 0.22f), Q() < 0.5f ? mCliff : mCliff2, CW(ex, y + Q() * 40, G - 0.02f), new Vector3(s, s * (0.9f + Q() * 0.8f), 0.5f), Quaternion.Euler(0, 0, Q() * 360), world);
+                        }
+                    // the bare face beside it: outcrops, moss and small pines growing out of the cracks
+                    int nOut = Mathf.RoundToInt(hgt * 1.3f);
+                    for (int i = 0; i < nOut; i++)
+                    {
+                        float ox = wx2 + 80 + Q() * 460, oy = topY + 70 + Q() * (1300 - topY - 150), s = 0.7f + Q() * 1.3f;
+                        var at = CW(ox, oy, G);
+                        ClayKit.Obj("Outcrop", lump(550 + i % 9, 0.22f), i % 2 == 0 ? mCliff2 : mCliff, at, new Vector3(s * 1.5f, s, 0.7f), Quaternion.Euler(0, 0, Q() * 40 - 20), world);
+                        if (i % 4 == 0) ClayKit.Obj("OutcropMoss", lump(560 + i % 5, 0.25f), mMoss, at + new Vector3(0, s * 0.42f, -0.1f), new Vector3(s * 1.1f, 0.22f, 0.6f), null, world);
+                        if (i % 4 == 1) Pine(at + new Vector3(0, s * 0.4f, -0.2f), 1.1f + Q() * 0.8f, mPine, mTrunk, world);
+                    }
+                }
                 if (sim.WALLS[0].hasOver)   // the band that leans out: a darker bulge on the face
                 {   // slabs that step further out the higher they are, so the rock hangs over the climber
                     float o0 = sim.WALLS[0].over0, o1 = sim.WALLS[0].over1, sh = (o1 - o0) / 5f;

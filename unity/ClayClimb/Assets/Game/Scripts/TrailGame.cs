@@ -30,6 +30,8 @@ namespace ClayClimb
         public bool done; public float doneFor;
         // common
         float t, walkX, msgT; string msg = "", hint = ""; bool init;
+        // a bet: played once. Stairs: first to the top. Log and stones: across without falling in.
+        bool bet, noFall, fell; string prize; float climbT;
         Vector3 heroPos; float heroYaw = 90f; string heroAct = "stand"; float heroClock;
         // stairs
         public int step, rivalStep; float hop, rivalHop, breath, pause, rivalProg, napT, lastKeyT; int lastKey; bool started, napping;
@@ -47,6 +49,7 @@ namespace ClayClimb
             if (init) return; init = true;
             Physics.simulationMode = SimulationMode.FixedUpdate;
             hearts = Journey.hearts > 0 ? Journey.hearts : 5;
+            var here = Journey.Here; if (here != null) { bet = here.bet; noFall = here.noFall; prize = here.itemName; if (here.after) title = here.title; }
             heroPos = startAt; walkX = startAt.x;
             if (stones != null && steps != null)
             {
@@ -56,6 +59,7 @@ namespace ClayClimb
             if (kind == Kind.Stairs && steps != null && steps.Length > 0) heroPos = steps[0];
             if (kind == Kind.Stones && steps != null && steps.Length > 0) heroPos = steps[0];
             if (kind == Kind.Log) heroPos = startAt;
+            if (bet && noFall) intro = "내기: 한 번도 안 빠지고 건너면 승리!";
             hint = kind == Kind.Stairs ? "Z · X 번갈아 = 한 칸   C = 심호흡 (초록 구간)" : kind == Kind.Log ? "→ 건너기   ↑ ↓ 중심 잡기" : kind == Kind.Stones ? "Space = 다음 돌로 뛰기 (이끼 돌은 가라앉고, 흰 돌은 떠다녀요)" : "→ 걷기   Enter = 대화";
             if (intro.Length > 0) { Say(intro, 5f); return; }
             Say(kind == Kind.Stairs ? "Z · X 를 번갈아 눌러 한 칸씩! 숨이 차면 C" : kind == Kind.Log ? "→ 로 건너고 ↑ ↓ 로 중심을 잡으세요" : kind == Kind.Stones ? "Space 로 다음 돌로 뛰세요" : "→ 로 걸어가세요", 4f);
@@ -83,13 +87,22 @@ namespace ClayClimb
         }
 
         // ---------------------------------------------------------------- after the game: walk on, talk, next place
-        void Finish(string words)
+        void Finish(string words, bool won = true)
         {
-            done = true; doneFor = 0; Journey.hearts = hearts; walkX = heroPos.x; Say(words, 3f);
+            done = true; doneFor = 0; Journey.hearts = hearts; walkX = heroPos.x;
+            if (bet) { Journey.Result(won); if (won) words = prize != null ? "내기 승리! '" + prize + "' 획득!" : "내기 승리!"; }
+            Say(words, 3.5f);
         }
         void AfterDone(float dt, bool enter, bool right)
         {
             if (kind == Kind.Shelter) return;
+            if (kind == Kind.Stairs && step < steps.Length - 1)
+            {   // the loser of a stair bet still has to walk up the rest
+                hop = Mathf.Max(0, hop - dt * 6f); climbT += dt;
+                if (climbT > 0.16f) { climbT = 0; step++; hop = 1f; }
+                heroPos = steps[step] + Vector3.up * (Mathf.Sin(hop * Mathf.PI) * 0.12f); heroAct = Pick(heroParts, "stairs_up", "run"); heroYaw = 90f; doneFor = 0;
+                return;
+            }
             // walk off to the right, where the path goes on
             if (heroPos.x < endAt.x - 0.05f && (right || doneFor > 1.2f))
             {
@@ -99,14 +112,14 @@ namespace ClayClimb
             if (npc != null) return;                                   // the talk leads on
             if ((enter || (Journey.auto && doneFor > 1.0f)) && Journey.HasNext) Journey.Next();
         }
-        void LoseHeart(string why)
+        /// <summary>True = out of hearts, and the last shelter is being loaded.</summary>
+        bool LoseHeart(string why)
         {
-            hearts--; Say(why + "  하트 -1", 2.2f);
-            if (hearts <= 0)
-            {
-                Journey.hearts = 0;
-                if (!Journey.BackToShelter()) { hearts = 5; }
-            }
+            hearts--; fell = true; Say(why + "  하트 -1", 2.2f);
+            if (hearts > 0) return false;
+            Journey.hearts = 0;
+            if (Journey.BackToShelter()) return true;
+            hearts = 5; return false;
         }
 
         // ---------------------------------------------------------------- the side path to a shelter
@@ -166,7 +179,8 @@ namespace ClayClimb
             if (step >= top) Finish("이겼다! " + rivalName + ": 허허, 요즘 젊은 사람 대단하구먼!");
             else if (rivalStep >= top)
             {
-                LoseHeart(rivalName + "에게 졌어요.");
+                if (LoseHeart(rivalName + "에게 졌어요.")) return;
+                if (bet) { Finish(rivalName + ": 으하하, 내가 이겼다! 내기는 내기야.  하트 -1", false); return; }
                 step = 0; rivalStep = 0; rivalProg = 0; breath = 0; pause = 0; lastKey = 0; started = false; napping = false;
             }
         }
@@ -200,7 +214,7 @@ namespace ClayClimb
             else { lean = Mathf.MoveTowards(lean, 0, dt * 3f); leanV = 0; heroAct = walk ? "walk" : "stand"; }
             Vector3 a = logA, b = logB;
             if (prog <= 0f) heroPos = Vector3.Lerp(startAt, a, Mathf.InverseLerp(-0.12f, 0f, prog));
-            else if (prog >= 1f) { heroPos = b; Finish("통나무를 건넜어요!"); }
+            else if (prog >= 1f) { heroPos = b; Finish(bet && fell ? "건너긴 했지만 물에 빠졌으니 내기는 졌어요..." : "통나무를 건넜어요!", !fell); }
             else heroPos = Vector3.Lerp(a, b, prog) + Vector3.forward * (-lean * 0.16f);
             heroYaw = 90f;
         }
@@ -242,7 +256,7 @@ namespace ClayClimb
                     if (jumpMiss) { splashT = 1.2f; LoseHeart("풍덩! 돌을 놓쳤어요."); return; }
                     at++; standT = 0;
                     if (stones[at] != null) stones[at].AddForce(Vector3.down * 2.6f, ForceMode.VelocityChange);         // the stone dips as the feet land
-                    if (at >= last) Finish("개울을 건넜어요!");
+                    if (at >= last) Finish(bet && fell ? "건너긴 했지만 물에 빠졌으니 내기는 졌어요..." : "개울을 건넜어요!", !fell);
                 }
                 return;
             }

@@ -69,6 +69,21 @@ namespace ClayClimb
                 if ((n - 1) % 3 == 2) w.ledge = .5f;   // the high walls have a shelf half way up
                 return w;
             }
+            /// <summary>Seeds of the big walls the test climber finished without losing a heart (climbtest/tall.sh search). [n - 1]</summary>
+            public static readonly int[] TallSeeds = { 1, 5, 1, 21, 17, 21 };
+            /// <summary>
+            /// The big walls of the mountain: few, each much higher than a stage wall, with one shelf half way up.
+            /// 1 easy rock, 2-3 normal rock (3 with wind), 4 hard rock in the wind, 5 hard rock leaning out, 6 the summit wall.
+            /// </summary>
+            public static WallSpec Tall(int n)
+            {
+                n = n < 1 ? 1 : n > 6 ? 6 : n; var w = Level(n <= 1 ? 1 : n <= 3 ? 2 : 3);
+                w.stage = 10 + n; w.height = TallHeights[n - 1]; w.seed = TallSeeds[n - 1]; w.ledge = .5f;
+                w.wind = n >= 5 ? 1f : n == 4 ? .8f : n == 3 ? .6f : 0f;
+                if (n >= 5) w.overhang = 160;
+                return w;
+            }
+            public static readonly float[] TallHeights = { 1500, 1800, 2000, 2200, 2200, 2400 };
         }
         /// <summary>true = the first hand-built course with all six sections; false = one generated quest.</summary>
         public bool classic = true; public WallSpec wallSpec;
