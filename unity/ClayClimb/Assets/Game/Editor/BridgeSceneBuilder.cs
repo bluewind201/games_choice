@@ -686,6 +686,9 @@ namespace ClayClimb.EditorTools
         }
 
         class Memo { public int tapped = -1; public bool tapNow; }
+        static Memo demoMemo; static Climber demoFor;
+        /// <summary>The careful computer player's keys for the bridge (used by the recorded play-through).</summary>
+        public static ClimbInput DemoBridgeKeys(Climber c, WindGusts w) { if (demoFor != c) { demoFor = c; demoMemo = new Memo(); } return Careful(c, w, demoMemo); }
 
         static ClimbInput Careful(Climber c, WindGusts w, Memo m)
         {
