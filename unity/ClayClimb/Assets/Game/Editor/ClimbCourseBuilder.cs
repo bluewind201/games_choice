@@ -88,6 +88,8 @@ namespace ClayClimb.EditorTools
             foreach (var f in Directory.GetFiles(InboxDir, "*.glb", SearchOption.AllDirectories))
             {
                 if (f.Replace('\\', '/').Contains("/정리/")) continue;   // the drop folder: sorted copies with game names live beside it
+                // only real binary glTF: a picture saved under a .glb name (a concept sheet, say) would break the import
+                using (var fs = File.OpenRead(f)) { var head = new byte[4]; if (fs.Read(head, 0, 4) < 4 || head[0] != (byte)'g' || head[1] != (byte)'l' || head[2] != (byte)'T' || head[3] != (byte)'F') { Debug.Log("[ClayClimb] INBOX skipped (not a glTF binary): " + f); continue; } }
                 string to = MeshyDir + "/" + Path.GetFileName(f).ToLowerInvariant(); all++;
                 if (File.Exists(to) && File.GetLastWriteTimeUtc(f) <= File.GetLastWriteTimeUtc(to)) continue;
                 File.Copy(f, to, true); n++;
@@ -598,10 +600,19 @@ namespace ClayClimb.EditorTools
                 var go = ClayKit.Obj("Hold_" + h.t, lump(300 + i % 7, 0.14f), mm, CW(h.x, h.y, fz), sc, Quaternion.Euler(0, 0, (i * 37 % 40) - 20), holdRoot);
                 if (h.t == ClimbSim.HT.Crumble)
                     ClayKit.Obj("Crack", ClayKit.RoundedBox(new Vector3(0.02f, 0.14f, 0.02f), 0.008f, 2, 0f, 0), mCrack, CW(h.x, h.y, fz - 0.085f), Vector3.one, Quaternion.Euler(0, 0, 35), null).transform.SetParent(go.transform, true);
+                var standIn = go;
                 go = Swap(Pick("rock_hold_" + h.t.ToString().ToLowerInvariant(), i), go, false);
+                if (go != standIn && h.t == ClimbSim.HT.Jug)
+                {   // one jug model used hundreds of times: turn each about the wall's normal and size it ±15% so the repeat doesn't show
+                    var jr = new System.Random(7000 + i); var jc = BoundsOf(go).center;
+                    go.transform.RotateAround(jc, Vector3.forward, (float)jr.NextDouble() * 70f - 35f);
+                    float k = 0.85f + (float)jr.NextDouble() * 0.3f; var p0 = go.transform.position;
+                    go.transform.localScale *= k; go.transform.position = jc + (p0 - jc) * k;
+                }
                 cc.holds[i] = go.transform;
             }
             if (!classicScene) SnapHoldsToRock(cliffT, cc.holds, i => ClimbCourse.OverOut(sim, sim.HOLDS[i].y) > 0f || (sim.ledgePl >= 0 && sim.HOLDS[i].t == ClimbSim.HT.Top && Mathf.Abs(sim.HOLDS[i].y - sim.PL[sim.ledgePl].y) < 20));
+            if (!classicScene) HoldSockets(cc.holds, i => ClimbCourse.OverOut(sim, sim.HOLDS[i].y) > 0f || sim.HOLDS[i].t == ClimbSim.HT.Top);
 
             // ---- ropes and what they hang from
             if (classicScene)

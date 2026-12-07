@@ -255,7 +255,15 @@ namespace ClayClimb.EditorTools
                 default:
                 {   // a shelter on its own screen: the path comes in from the left, the keeper waits in front of the house
                     // a terrace on the mountainside: the cliff just climbed drops away on the left, the rock goes on up behind, and the next wall rises on the right
-                    Block("Yard", -10.5f, 13.5f, 0, -3, 12, mTop, 1, 0.6f);
+                    // packed earth, not the tiled path clay: big soft dents only, with moss worked into it toward the edges
+                    var mYard = ClayKit.Mat("YardEarth", new Color(0.70f, 0.55f, 0.36f), 0.26f, 0.35f, null, 0.9f);
+                    Block("Yard", -10.5f, 13.5f, 0, -3, 12, mYard, 1, 0.6f);
+                    for (int i = 0; i < 16; i++)
+                    {
+                        float mx = Mathf.Lerp(-10f, 13f, R()), mz = R() < 0.5f ? -2.6f + R() * 1.6f : 5.5f + R() * 6f;
+                        if (mx > 2.5f && mx < 8f && mz > 3f) continue;   // not under the house
+                        ClayKit.Obj("YardMoss", lump(185 + i % 5, 0.3f), R() < 0.65f ? mMoss : mGrass, new Vector3(mx, -0.02f, mz), new Vector3(1.2f + R() * 1.6f, 0.07f, 0.8f + R() * 1.0f), Quaternion.Euler(0, R() * 360, 0), world);
+                    }
                     Block("YardRock", -10.3f, 13.3f, -0.3f, -2.8f, 11.8f, mCliff, 3, 16f);
                     Crag(world, new Vector3(-8f, 0, 12.6f), 9f, 9f, 6f, 11, R); Crag(world, new Vector3(-0.5f, 0, 13.6f), 11f, 13f, 7f, 12, R); Crag(world, new Vector3(7.5f, 0, 13f), 9f, 8f, 6f, 13, R);
                     Crag(world, new Vector3(17f, 0, 6.5f), 9f, 17f, 9f, 14, R, false); Crag(world, new Vector3(14.6f, 0, 10f), 6f, 9f, 6f, 15, R);
@@ -265,16 +273,22 @@ namespace ClayClimb.EditorTools
                         ClayKit.Obj("FlagPole", ClayKit.RoundedBox(new Vector3(0.07f, 1.7f, 0.07f), 0.03f, 3, 0.01f, 9), mTrunk, new Vector3(-9.7f, 0.85f, 1.5f), Vector3.one, null, world);
                         ClayKit.Obj("Flag", ClayKit.RoundedBox(new Vector3(0.6f, 0.34f, 0.03f), 0.02f, 2, 0.02f, 10), mFlag, new Vector3(-9.38f, 1.48f, 1.5f), Vector3.one, null, world);
                         for (int i = 0; i < 3; i++) ClayKit.Obj("RopeCoil", lump(70 + i, 0.1f), mRope, new Vector3(-9.2f, 0.05f + i * 0.07f, 0.9f), new Vector3(0.5f - i * 0.06f, 0.09f, 0.5f - i * 0.06f), null, world);
-                        Rocks(-10.3f, -9.2f, 0, -2.5f, 3.5f, 5);
-                        // the rim of the terrace is broken rock and grass, not a straight edge
-                        for (float ex = -10.2f; ex < 13.4f; ex += 0.9f + R() * 1.1f)
+                        bool meshyRim = HasPiece(PBoulders);
+                        if (!meshyRim) Rocks(-10.3f, -9.2f, 0, -2.5f, 3.5f, 5);
+                        // the rim of the terrace is broken rock and grass, not a straight edge (Meshy granite boulders where we have them)
+                        void RimRock(Vector3 at, float s)
+                        {
+                            if (meshyRim) { var rb = TerrainPiece(PBoulders, at + Vector3.down * s * 0.25f, new Vector3(s * 1.5f, s * 0.6f, s * 1.1f), R() * 360f, world, "RimRock", R() < 0.5f, true, new[] { 0.12f, 0.04f, 0.004f }); return; }
+                            ClayKit.Obj("RimRock", lump(170 + (int)(R() * 9), 0.22f), R() < 0.5f ? mCliff : mRock, at, new Vector3(s * 1.4f, s * 0.8f, s), Quaternion.Euler(0, R() * 360, 0), world);
+                        }
+                        for (float ex = -10.2f; ex < 13.4f; ex += (meshyRim ? 1.6f : 0.9f) + R() * 1.1f)
                         {
                             float s = 0.5f + R() * 0.7f;
-                            ClayKit.Obj("RimRock", lump(170 + (int)(R() * 9), 0.22f), R() < 0.5f ? mCliff : mRock, new Vector3(ex, -0.12f - R() * 0.15f, -3f + (R() - 0.5f) * 0.5f), new Vector3(s * 1.4f, s * 0.8f, s), Quaternion.Euler(0, R() * 360, 0), world);
+                            RimRock(new Vector3(ex, -0.12f - R() * 0.15f, -3f + (R() - 0.5f) * 0.5f), s);
                             if (R() < 0.5f) ClayKit.Obj("RimGrass", lump(180 + (int)(R() * 5), 0.25f), R() < 0.5f ? mGrass : mMoss, new Vector3(ex + 0.4f, 0.03f, -2.6f + R() * 0.4f), new Vector3(0.7f + R() * 0.5f, 0.16f, 0.5f), null, world);
                         }
                         for (float ez = -2.6f; ez < 9f; ez += 1.2f + R())
-                            ClayKit.Obj("RimRock", lump(170 + (int)(R() * 9), 0.22f), mCliff, new Vector3(-10.5f + (R() - 0.5f) * 0.4f, -0.15f, ez), new Vector3(0.9f, 0.6f, 0.9f + R() * 0.5f), Quaternion.Euler(0, R() * 360, 0), world);
+                            RimRock(new Vector3(-10.5f + (R() - 0.5f) * 0.4f, -0.15f, ez), 0.6f + R() * 0.35f);
                     }
                     string who = pl.look ?? pl.npcBody ?? "";
                     bool pavilion = who == "fairy" || who == "manager_kang" || who == "goblin";
@@ -315,7 +329,10 @@ namespace ClayClimb.EditorTools
                     if (who == "fairy") { Extra("bg_cloud_a", new Vector3(0.5f, 0.05f, 5.4f), 3.2f, 180, world); Extra("bg_cloud_a", new Vector3(10.5f, 0.05f, 4.6f), 2.6f, 200, world); }
                     if (who == "manager_kang") Extra("place_summit_flag", new Vector3(9.8f, 0, 3.6f), 1.8f, 180, world);
                     Trees(-9.5f, -6, 0, 3.5f, 9, 3, 2); Trees(9.5f, 12.5f, 0, 4.5f, 9, 2, 4); Trees(-2, 2, 0, 7, 10, 2, 9);
-                    Greens(-9.5f, 12.5f, 0, 2.2f, 4.2f, 9); Rocks(-9.5f, 12.5f, 0, -2.6f, -1.4f, 6);
+                    Greens(-9.5f, 12.5f, 0, 2.2f, 4.2f, 9);
+                    if (HasPiece(PBoulders))
+                        for (int i = 0; i < 4; i++) { float s = 0.3f + R() * 0.25f; TerrainPiece(PBoulders, new Vector3(Mathf.Lerp(-9.5f, 12.5f, R()), -0.05f, Mathf.Lerp(-2.6f, -1.6f, R())), new Vector3(s * 1.5f, s * 0.55f, s * 1.1f), R() * 360f, world, "Rock", R() < 0.5f, true, new[] { 0.12f, 0.04f, 0.004f }); }
+                    else Rocks(-9.5f, 12.5f, 0, -2.6f, -1.4f, 6);
                     tg.kind = TrailGame.Kind.Shelter; tg.startAt = new Vector3(-8f, 0, 0); tg.endAt = new Vector3(2.0f, 0, 0);
                     // the keeper
                     CharacterParts np = null; var body = SpawnBody(root.transform, heroParts, Body(pl.npcBody), "NpcModel", out np);

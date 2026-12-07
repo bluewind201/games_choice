@@ -71,9 +71,49 @@ namespace ClayClimb.EditorTools
                     if (lp.Contains("basecolor") || lp == "_basemap" || lp == "_maintex") baseTex = baseTex ?? t;
                     else if (lp.Contains("normal") || lp == "_bumpmap") nrm = nrm ?? t;
                 }
-            if (baseTex != null) { m.SetTexture("_BaseMap", baseTex); m.SetTextureScale("_BaseMap", Vector2.one); m.SetTextureOffset("_BaseMap", Vector2.zero); }
-            if (nrm != null && System.Environment.GetEnvironmentVariable("TERRAIN_NO_NORMAL") != "1") { m.SetTexture("_BumpMap", nrm); m.SetFloat("_BumpScale", 0.45f); m.EnableKeyword("_NORMALMAP"); }
+            if (baseTex != null) { m.SetTexture("_BaseMap", SoftClayTex(key, baseTex, out var mean)); m.SetTextureScale("_BaseMap", Vector2.one); m.SetTextureOffset("_BaseMap", Vector2.zero); pieceMean[key] = mean; }
+            // clay, not photo: rock detail only as soft dents, a little more sheen than bare rock
+            if (nrm != null && System.Environment.GetEnvironmentVariable("TERRAIN_NO_NORMAL") != "1") { m.SetTexture("_BumpMap", nrm); m.SetFloat("_BumpScale", 0.22f); m.EnableKeyword("_NORMALMAP"); }
+            m.SetFloat("_Smoothness", 0.33f);
             EditorUtility.SetDirty(m); pieceClay[key] = m; return m;
+        }
+        static readonly Dictionary<string, Color> pieceMean = new Dictionary<string, Color>();
+        /// <summary>The average colour of a piece's (softened) texture: what the shaded cores behind the cliff pieces are painted with.</summary>
+        static Color PieceMean(string key) => pieceMean.TryGetValue(key, out var c) ? c : new Color(0.62f, 0.54f, 0.45f);
+
+        /// <summary>
+        /// The piece's colour texture pushed toward the clay of the characters and trees: micro detail blurred away, contrast and saturation
+        /// pulled toward the average, shifted a little warm. Saved once next to the pieces as a 512 PNG.
+        /// </summary>
+        static Texture SoftClayTex(string key, Texture src, out Color mean)
+        {
+            string dir = TerrainDir + "/ClayTex", path = $"{dir}/{key}_clay.png";
+            const int N = 512;
+            var rt = RenderTexture.GetTemporary(N, N, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var prev = RenderTexture.active; Graphics.Blit(src, rt); RenderTexture.active = rt;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false); t.ReadPixels(new Rect(0, 0, N, N), 0, 0); t.Apply();
+            RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+            var px = t.GetPixels(); var o = new Color[px.Length];
+            Color sum = Color.clear; foreach (var p in px) sum += p; mean = sum / px.Length;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {   // 5x5 box blur (wraps): kills grain and crisp crack lines, keeps the big blocks
+                    Color b = Color.clear;
+                    for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) b += px[((y + dy + N) % N) * N + (x + dx + N) % N];
+                    b /= 25f;
+                    float l = b.r * 0.3f + b.g * 0.59f + b.b * 0.11f;
+                    var g = Color.Lerp(new Color(l, l, l), b, 0.75f);            // a little less saturated
+                    var c = Color.Lerp(mean, g, 0.6f);                           // much less contrast
+                    o[y * N + x] = new Color(c.r * 1.04f, c.g * 1.0f, c.b * 0.93f, 1f);   // warm
+                }
+            t.SetPixels(o); t.Apply();
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(TerrainDir, "ClayTex");
+            System.IO.File.WriteAllBytes(path, t.EncodeToPNG()); Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (imp != null && (imp.maxTextureSize != N || !imp.sRGBTexture)) { imp.maxTextureSize = N; imp.sRGBTexture = true; imp.SaveAndReimport(); }
+            mean = new Color(mean.r * 1.04f, mean.g, mean.b * 0.93f);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
         /// <summary>
         /// One Meshy terrain piece with its LODs under a LODGroup, fitted to size (metres along the piece's own width, height, depth;
@@ -138,29 +178,43 @@ namespace ClayClimb.EditorTools
             {   // Meshy cliff pieces: columns of them across the face, each a little different (which piece, mirrored, height, a slight turn and set-back),
                 // fronts pressed to zFront. Behind them the clay granite columns stand a little set back, so a gap between pieces only ever shows rock;
                 // in the climbing lane the pieces stay shallow, so every hold still sits on rock.
-                var shade = ClayKit.Mat("GraniteShade", new Color(0.55f, 0.50f, 0.44f), 0.24f, 0.6f);
                 var keys = new List<string>(); if (HasPiece(PFace)) keys.Add(PFace); if (HasPiece(PSlab)) keys.Add(PSlab);
-                int mc = 0;
-                for (float x = x0; x < x1 - 0.1f; mc++)
+                PieceClay(keys[0], AssetDatabase.LoadAssetAtPath<GameObject>($"{TerrainDir}/terrain_{keys[0]}_lod0.glb").GetComponentInChildren<Renderer>().sharedMaterial);
+                // the core behind the pieces is painted the rock's own average colour, a shade darker: where a piece's outline leaves a gap,
+                // it reads as rock in shadow, never as a flat grey panel
+                var mean = PieceMean(keys[0]);
+                var shade = ClayKit.Mat("GraniteShade", new Color(mean.r * 0.78f, mean.g * 0.76f, mean.b * 0.74f), 0.24f, 0.6f);
+                // two layers: the front columns, and behind them a second row of pieces set half a column over and half a row up,
+                // so a seam or notch in the front row always has broken rock behind it
+                for (int layer = 1; layer >= 0; layer--)
                 {
-                    bool lane = x + 2.5f > laneX0 && x < laneX1;
-                    float rowH = 6.2f + Q() * 2.2f;
-                    float cw = Mathf.Clamp(rowH * (0.36f + Q() * 0.16f), 2.2f, 3.8f); if (x1 - (x + cw) < 1.2f) cw = x1 - x;
-                    float colTop = top(x + cw * 0.5f), colPush = lane ? 0f : Q() * 0.4f;
-                    float y = y0 - Q() * 1.2f;
-                    while (y < colTop - 0.1f)
+                    float x = x0 + (layer == 1 ? 1.3f : 0f);
+                    for (int mc = 0; x < x1 - 0.1f; mc++)
                     {
-                        float h = rowH * (0.8f + Q() * 0.35f); if (colTop - (y + h) < 2.2f) h = colTop - y;
-                        string key = keys[(int)(Q() * keys.Count) % keys.Count];
-                        float d = lane ? 0.3f : 0.55f + Q() * 0.25f;   // shallow: the whole piece stays in front of the core behind it
-                        var piece = TerrainPiece(key, Vector3.zero, new Vector3(cw * 1.18f, h * 1.1f, d), 180f + (lane ? 0f : (Q() - 0.5f) * 10f), root, "CliffModule", Q() < 0.5f, true, lane ? new[] { 0.45f, 0.14f, 0.012f } : new[] { 0.7f, 0.2f, 0.012f });
-                        var b = BoundsOf(piece);
-                        piece.transform.position += new Vector3(x + cw * 0.5f - b.center.x, y + h * 0.5f - b.center.y, zFront + (lane ? 0f : -0.15f + colPush * 0.6f + Q() * 0.12f) - b.min.z);
-                        y += h;
+                        bool lane = x + 2.5f > laneX0 && x < laneX1;
+                        float rowH = 6.2f + Q() * 2.2f;
+                        float cw = Mathf.Clamp(rowH * (0.36f + Q() * 0.16f), 2.2f, 3.8f); if (x1 - (x + cw) < 1.2f) cw = x1 - x;
+                        float colTop = top(Mathf.Clamp(x + cw * 0.5f, x0, x1)), colPush = lane ? 0f : Q() * 0.4f;
+                        // each column starts at its own height, so the joins between stacked pieces never line up across the face
+                        float y = y0 - Q() * rowH * 0.6f - (layer == 1 ? rowH * 0.5f : 0f);
+                        while (y < colTop - 0.1f)
+                        {
+                            float h = rowH * (0.75f + Q() * 0.4f); if (colTop - (y + h) < 2.2f) h = colTop - y;
+                            string key = keys[(int)(Q() * keys.Count) % keys.Count];
+                            float d = layer == 1 ? 0.6f : lane ? 0.3f : 0.55f + Q() * 0.25f;   // shallow: the whole piece stays in front of the core behind it
+                            // pieces overlap their neighbours (wider than the column, taller than the step), and the ragged top/bottom of one hides in the next
+                            var piece = TerrainPiece(key, Vector3.zero, new Vector3(cw * (layer == 1 ? 1.3f : 1.22f), h * 1.28f, d), 180f + (lane && layer == 0 ? 0f : (Q() - 0.5f) * 10f), root,
+                                layer == 1 ? "CliffModuleBack" : "CliffModule", Q() < 0.5f, layer == 0, layer == 1 ? new[] { 0.9f, 0.3f, 0.012f } : lane ? new[] { 0.45f, 0.14f, 0.012f } : new[] { 0.7f, 0.2f, 0.012f });
+                            var b = BoundsOf(piece);
+                            float zf = layer == 1 ? zFront + 0.32f + (lane ? 0f : colPush * 0.6f) : zFront + (lane ? 0f : -0.15f + colPush * 0.6f + Q() * 0.12f);
+                            piece.transform.position += new Vector3(x + cw * 0.5f - b.center.x, y + h * 0.5f - b.center.y, zf - b.min.z);
+                            y += h;
+                        }
+                        // a shaded granite core behind each column of pieces: a gap between pieces reads as a deep crack in the rock
+                        if (layer == 0)
+                            ClayKit.Obj("CliffBack", backMesh, shade, new Vector3(x + cw * 0.5f, (y0 + colTop) * 0.5f - 0.2f, zFront + 0.95f + depth * 0.5f), new Vector3(cw + 0.15f, colTop - y0 - 0.2f, depth), null, root);
+                        x += cw;
                     }
-                    // a shaded granite core behind each column of pieces: a gap between pieces reads as a deep crack in the rock
-                    ClayKit.Obj("CliffBack", backMesh, shade, new Vector3(x + cw * 0.5f, (y0 + colTop) * 0.5f - 0.2f, zFront + (lane ? 0.35f : 0.72f) + depth * 0.5f), new Vector3(cw + 0.15f, colTop - y0 - 0.2f, depth), null, root);
-                    x += cw;
                 }
                 return root;
             }
@@ -218,6 +272,56 @@ namespace ClayClimb.EditorTools
             }
             Debug.Log($"[ClayClimb] SNAP {moved}/{holds.Length} holds pressed onto the rock");
             foreach (var c in temp) Object.DestroyImmediate(c);
+        }
+
+        /// <summary>
+        /// On the Meshy rock the holds must still read at a glance: each sits in a soft dark socket (a shallow hollow in the rock, a little
+        /// wider than the hold), and the holds' own clay gets a touch brighter and warmer. Looks only; nothing the climb uses changes.
+        /// </summary>
+        static void HoldSockets(Transform[] holds, System.Func<int, bool> skip)
+        {
+            if (holds == null || !UsesCliffModules) return;
+            var rock = PieceMean(HasPiece(PFace) ? PFace : PSlab); var mSock = ClayKit.Mat("HoldSocket", new Color(rock.r * 0.55f, rock.g * 0.5f, rock.b * 0.46f), 0.22f, 0.5f);
+            var bright = new Dictionary<Material, Material>();
+            Material Bright(Material src)
+            {
+                if (src == null) return null;
+                if (bright.TryGetValue(src, out var have)) return have;
+                // the hold models' own materials can be unnamed: name the copy by texture and colour so different holds never share one file
+                // (and Meshy models all call theirs the same): prefix with the model file the material lives in
+                string from = AssetDatabase.GetAssetPath(src); if (string.IsNullOrEmpty(from) && src.mainTexture != null) from = AssetDatabase.GetAssetPath(src.mainTexture);
+                string id = (string.IsNullOrEmpty(from) ? "" : System.IO.Path.GetFileNameWithoutExtension(from) + "_") + src.name;
+                if (string.IsNullOrEmpty(src.name))
+                    id += (src.mainTexture != null ? src.mainTexture.name : "plain") + "_" + ColorUtility.ToHtmlStringRGB(src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white);
+                foreach (char ch in System.IO.Path.GetInvalidFileNameChars()) id = id.Replace(ch, '_');
+                string path = $"{ClayKit.Dir}/HoldBright_{id.Replace(" ", "_")}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); } else m.CopyPropertiesFromMaterial(src);
+                var c = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(Mathf.Min(1f, c.r * 1.12f + 0.03f), Mathf.Min(1f, c.g * 1.08f + 0.02f), c.b * 1.0f, c.a));
+                // the Meshy jug is pale granite like the wall itself: warm it to the jug's terracotta so the big holds still stand out
+                if (id.Contains("hold_jug") && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(1.0f, 0.62f, 0.40f, c.a));
+                // Meshy models come in on the glTF shader, whose colour and glow are named differently
+                if (m.HasProperty("baseColorFactor")) m.SetColor("baseColorFactor", id.Contains("hold_jug") ? new Color(1.0f, 0.62f, 0.40f, 1f) : new Color(1.1f, 1.06f, 1.0f, 1f));
+                if (m.HasProperty("emissiveFactor")) m.SetColor("emissiveFactor", new Color(0.10f, 0.07f, 0.04f));
+                m.SetColor("_EmissionColor", new Color(0.10f, 0.07f, 0.04f)); m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; m.enableInstancing = true;
+                EditorUtility.SetDirty(m); bright[src] = m; return m;
+            }
+            int n = 0;
+            for (int i = 0; i < holds.Length; i++)
+            {
+                var h = holds[i]; if (h == null || skip(i)) continue;
+                var rs = h.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) continue;
+                var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                foreach (var r in rs) { var ms = r.sharedMaterials; for (int k = 0; k < ms.Length; k++) ms[k] = Bright(ms[k]); r.sharedMaterials = ms; }
+                // the socket: flat, behind the hold's centre, so it shows as a dark rim around it
+                var s = ClayKit.Obj("HoldSocket", ClayKit.Lump(0.2f, 590 + i % 5), mSock, new Vector3(b.center.x, b.center.y, b.max.z - 0.015f),
+                    new Vector3(b.size.x * 1.3f + 0.04f, b.size.y * 1.3f + 0.04f, 0.04f), Quaternion.Euler(0, 0, i * 53 % 360), null);
+                s.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                s.transform.SetParent(h, true); n++;
+            }
+            Debug.Log($"[ClayClimb] SOCKETS {n}/{holds.Length}");
         }
 
         /// <summary>A granite spire cluster: a few tall rock columns with weathered round heads, moss and a tree on the highest (replaces the smooth clay blobs).</summary>
@@ -456,6 +560,37 @@ namespace ClayClimb.EditorTools
         }
 
         public static void SampleAndDebug() { JourneySample(); TerrainDebug(); }
+
+        /// <summary>Which holds on the climb scenes are Meshy models and which are still clay lumps, per type; plus a close-up of the holds on one tall wall.</summary>
+        public static void HoldCensus()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var pl in Journey.Places)
+            {
+                if (pl.after || !(pl.stage > 0 || pl.tall > 0)) continue;
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/" + pl.scene + ".unity");
+                var holds = GameObject.Find("Holds"); if (holds == null) continue;
+                var count = new SortedDictionary<string, int[]>();
+                foreach (Transform h in holds.transform)
+                {
+                    string t = h.name.StartsWith("Hold_") ? h.name.Substring(5) : h.name;
+                    var mf = h.GetComponentInChildren<MeshFilter>(); bool clay = mf != null && mf.sharedMesh != null && mf.sharedMesh.name.StartsWith("lump");
+                    if (!count.TryGetValue(t, out var c)) count[t] = c = new int[2];
+                    c[clay ? 1 : 0]++;
+                }
+                sb.Append($"\n{pl.scene} tall={pl.tall}:");
+                foreach (var kv in count) sb.Append($" {kv.Key} meshy={kv.Value[0]} clay={kv.Value[1]};");
+            }
+            Debug.Log("[ClayClimb] HOLDCENSUS" + sb);
+            // close-up: about 3 m of wall around the hero on the first tall wall
+            Journey.Place wall = null; foreach (var pl in Journey.Places) if (pl.tall > 0) { wall = pl; break; }
+            BuildQuestScene(Journey.Spec(wall), "Assets/Scenes/" + wall.scene + ".unity", false, wall);
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/" + wall.scene + ".unity");
+            var cc = Object.FindFirstObjectByType<ClimbCourse>(); cc.sim = new ClimbSim(Journey.Spec(wall));
+            cc.sim.Warp(cc.sim.ledgePl >= 0 ? cc.sim.ledgePl : 0, (cc.sim.WALLS[0].x1 + cc.sim.WALLS[0].x2) / 2);
+            cc.camOffset = new Vector3(1.4f, 0.4f, -8.5f); ClimbShot(cc, System.Environment.GetEnvironmentVariable("CLOSEUP_NAME") ?? "holds_closeup_now", 1600, 900);
+            Debug.Log("[ClayClimb] HOLDCENSUS done");
+        }
         /// <summary>Debug: what stands left of the shelter terrace (where the climb comes up), with bounds in the log.</summary>
         public static void ShelterDebug()
         {
