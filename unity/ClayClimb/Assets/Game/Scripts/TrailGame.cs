@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace ClayClimb
@@ -323,8 +323,8 @@ namespace ClayClimb
             {   // how high the foot bone sits above the ground when simply standing
                 var st = parts != null ? parts.Get("stand") : null; if (st == null || st.clip == null) return;
                 var keepPos = body.position; var keepRot = body.rotation;
-                st.clip.SampleAnimation(body.gameObject, st.start); sole = Low(feet) - body.position.y;
-                var mo = parts.Get(act) ?? st; if (mo.clip != null) mo.clip.SampleAnimation(body.gameObject, mo.start);
+                ClipPose.Sample(st.clip, body.gameObject, st.start); sole = Low(feet) - body.position.y;
+                var mo = parts.Get(act) ?? st; if (mo.clip != null) ClipPose.Sample(mo.clip, body.gameObject, mo.start);
                 body.position = keepPos; body.rotation = keepRot;
                 return;
             }
@@ -338,9 +338,9 @@ namespace ClayClimb
             if (parts == null) return;
             var st = parts.Get("stand");
             var mo = parts.Get(act) ?? st; if (mo == null || mo.clip == null) return;
-            if (mo != st && st != null && st.clip != null) st.clip.SampleAnimation(body.gameObject, st.start);   // some motions move only part of the body
+            if (mo != st && st != null && st.clip != null) ClipPose.Sample(st.clip, body.gameObject, st.start);   // some motions move only part of the body
             float tt = mo.start + clock * mo.speed;
-            mo.clip.SampleAnimation(body.gameObject, mo.loop || act == "stand" || act == "walk" || act == "run" || act == "balance_walk" ? Mathf.Repeat(tt, mo.clip.length) : Mathf.Min(tt, mo.clip.length - 0.01f));
+            ClipPose.Sample(mo.clip, body.gameObject, mo.loop || act == "stand" || act == "walk" || act == "run" || act == "balance_walk" ? Mathf.Repeat(tt, mo.clip.length) : Mathf.Min(tt, mo.clip.length - 0.01f));
         }
         /// <summary>For stills: put the game at a moment worth looking at.</summary>
         public void Preview(float u)

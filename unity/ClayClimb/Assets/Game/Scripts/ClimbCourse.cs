@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace ClayClimb
@@ -218,7 +218,7 @@ namespace ClayClimb
                 float tt = mo.start + actionT * mo.speed;
                 if (action == "climb_up" && mantleT > 0) tt = mo.clip.length * Mathf.Clamp01(actionT / Mathf.Max(0.05f, T.ledgeClimbTime));
                 tt = mo.loop ? Mathf.Repeat(tt, mo.clip.length) : Mathf.Min(tt, mo.clip.length);
-                mo.clip.SampleAnimation(model.gameObject, tt);
+                ClipPose.Sample(mo.clip, model.gameObject, tt);
             }
             if (bones != null)
             {
