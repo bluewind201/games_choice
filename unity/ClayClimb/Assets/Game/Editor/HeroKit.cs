@@ -367,7 +367,7 @@ namespace ClayClimb.EditorTools
                         for (int side = -1; side <= 1; side += 2)
                         {
                             var f = side < 0 ? mf : twin.GetComponent<MeshFilter>();
-                            var src = mf.sharedMesh; var m = Object.Instantiate(src); m.name = src.name + (side < 0 ? "_L" : "_R");
+                            var src = f.sharedMesh; var m = Object.Instantiate(src); m.name = src.name + (side < 0 ? "_L" : "_R");
                             var vs = src.vertices;
                             for (int sm = 0; sm < src.subMeshCount; sm++)
                             {
