@@ -271,14 +271,14 @@ namespace ClayClimb.EditorTools
         /// <summary>How each prize model sits on the body: extra size over the stand-in, turn (character space, degrees), nudge (metres).</summary>
         static readonly System.Collections.Generic.Dictionary<string, (float size, Vector3 rot, Vector3 nudge)> PrizeFit = new System.Collections.Generic.Dictionary<string, (float, Vector3, Vector3)>
         {
-            { "towel",  (1.10f, new Vector3(0, 0, 0),   Vector3.zero) },
-            { "visor",  (1.15f, new Vector3(0, 0, 0),   Vector3.zero) },
-            { "basket", (1.25f, new Vector3(0, 180, 0), Vector3.zero) },
-            { "gourd",  (1.15f, new Vector3(0, 0, 0),   Vector3.zero) },
-            { "lid",    (1.20f, new Vector3(90, 180, 0), Vector3.zero) },
-            { "stamp",  (1.10f, new Vector3(0, 0, 0),   Vector3.zero) },
-            { "wings",  (1.15f, new Vector3(0, 180, 0), Vector3.zero) },
-            { "horns",  (1.10f, new Vector3(0, 0, 0),   Vector3.zero) },
+            { "towel",  (1.30f, new Vector3(0, 0, 0),   new Vector3(0, -0.02f, 0.03f)) },
+            { "visor",  (1.45f, new Vector3(-6, 0, 0),  new Vector3(0, 0.02f, 0.06f)) },
+            { "basket", (1.60f, new Vector3(0, 180, 0), new Vector3(0, 0.08f, -0.08f)) },
+            { "gourd",  (1.50f, new Vector3(0, 0, 0),   new Vector3(0.04f, -0.04f, 0)) },
+            { "lid",    (1.45f, new Vector3(-90, 0, 0), new Vector3(0, 0, -0.04f)) },
+            { "stamp",  (1.60f, new Vector3(0, 0, 0),   new Vector3(0, -0.03f, 0.03f)) },
+            { "wings",  (1.50f, new Vector3(0, 180, 0), new Vector3(0, 0.02f, -0.06f)) },
+            { "horns",  (1.30f, new Vector3(0, 0, 0),   new Vector3(0, 0.02f, 0)) },
         };
         /// <summary>If Props/Items/prize_[id].glb exists, it replaces the clay pieces of that prize: fitted to their size, centred where they were.</summary>
         static void PrizeModel(GameObject model, GameObject item, string id)
