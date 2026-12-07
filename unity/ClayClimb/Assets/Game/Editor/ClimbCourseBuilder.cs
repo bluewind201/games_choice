@@ -15,7 +15,7 @@ namespace ClayClimb.EditorTools
     public static partial class BridgeSceneBuilder
     {
         const string ClimbScene = "Assets/Scenes/ClimbCourse.unity";
-        static string ClimbOut => Path.GetFullPath(Path.Combine(Application.dataPath, "../../../art/unity-climb-2026-12-04"));
+        static string ClimbOut => System.Environment.GetEnvironmentVariable("CLAYCLIMB_SHOTS") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../../art/unity-climb-2026-12-04"));
         const float CS = ClimbCourse.S;
         static Vector3 CW(float x, float y, float z) => ClimbCourse.W(x, y, z);
 
@@ -325,21 +325,7 @@ namespace ClayClimb.EditorTools
         /// (if asked) a tree. Walls, shelters and paths get these around them so they sit in a mountain, not on a stage.
         /// </summary>
         static void Crag(Transform world, Vector3 foot, float w, float h, float d, int seed, System.Func<float> R, bool tree = true)
-        {
-            var mA = ClayKit.Mat("CliffRock", new Color(0.58f, 0.48f, 0.40f)); var mB = ClayKit.Mat("ClimbCliffDark", new Color(0.47f, 0.38f, 0.32f));
-            var mMoss = ClayKit.Mat("Moss", new Color(0.44f, 0.56f, 0.18f), 0.45f, 0.4f); var mGrass = ClayKit.Mat("Grass", new Color(0.42f, 0.60f, 0.22f));
-            var mTrunk = ClayKit.Mat("Trunk", new Color(0.42f, 0.28f, 0.18f)); var mPine = ClayKit.Mat("Pine", new Color(0.26f, 0.55f, 0.27f), 0.38f, 0.4f);
-            var leaf = new[] { ClayKit.Mat("MapleRed", new Color(0.80f, 0.22f, 0.13f), 0.38f, 0.45f), ClayKit.Mat("MapleOrange", new Color(0.94f, 0.45f, 0.13f), 0.38f, 0.45f), ClayKit.Mat("MapleYellow", new Color(0.96f, 0.62f, 0.18f), 0.38f, 0.45f) };
-            // the body: its middle a third of the way up, so it stands like a tooth with its root in the ground
-            ClayKit.Obj("Crag", ClayKit.Lump(0.2f, 500 + seed % 9), seed % 2 == 0 ? mA : mB, foot + Vector3.up * (h * 0.3f), new Vector3(w, h * 1.4f, d), Quaternion.Euler(0, seed * 37, (seed % 5 - 2) * 3), world);
-            // a shoulder against it, lower, so the outline is not one egg
-            ClayKit.Obj("CragShoulder", ClayKit.Lump(0.2f, 510 + seed % 7), seed % 2 == 0 ? mB : mA, foot + new Vector3((seed % 2 == 0 ? 1 : -1) * w * 0.42f, h * 0.12f, -d * 0.12f), new Vector3(w * 0.7f, h * 0.9f, d * 0.8f), Quaternion.Euler(0, seed * 53, 0), world);
-            Vector3 top = foot + Vector3.up * (h * 0.97f);
-            ClayKit.Obj("CragMoss", ClayKit.Lump(0.25f, 520 + seed % 7), seed % 3 == 0 ? mGrass : mMoss, top, new Vector3(w * 0.5f, Mathf.Min(0.7f, h * 0.08f), d * 0.5f), Quaternion.Euler(0, seed * 71, 0), world);
-            if (!tree) return;
-            float th = Mathf.Clamp(w * 0.45f, 1.6f, 3.6f);
-            if (seed % 3 == 0) Maple(top - Vector3.up * 0.15f, th, leaf, mTrunk, world, seed * 5, R); else Pine(top - Vector3.up * 0.15f, th, mPine, mTrunk, world);
-        }
+            => GraniteSpires(world, foot, w, h, d, seed, R, tree);   // granite columns, not one smooth blob (terrain pass 2026-12-07)
         /// <summary>Stills of the three places where Sunja speaks.</summary>
         public static void JourneyLook()
         {
@@ -433,9 +419,11 @@ namespace ClayClimb.EditorTools
             RenderSettings.ambientEquatorColor = new Color(0.66f, 0.56f, 0.47f);
             RenderSettings.ambientGroundColor = new Color(0.36f, 0.26f, 0.22f);
             RenderSettings.fog = false;
+            if (!classicScene) MountainHaze();
             RenderSettings.skybox = CreamSky();
 
             var world = new GameObject("World").transform;
+            Transform cliffT = null;
             float G = ClimbCourse.WallGap, ZF = -1.3f, ZB = 9f, ZP = 0.9f;
 
             // ---- far hills (matte, pale) so the gaps open onto something
@@ -443,7 +431,7 @@ namespace ClayClimb.EditorTools
             var mHillA = ClayKit.Mat("ClimbHillA", new Color(0.62f, 0.66f, 0.42f));
             var mHillB = ClayKit.Mat("ClimbHillB", new Color(0.78f, 0.76f, 0.58f));
             var mHillC = ClayKit.Mat("ClimbHillC", new Color(0.88f, 0.82f, 0.68f));
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < 16 && classicScene; i++)   // generated walls get the far Meshy ring instead (MountainRing)
             {
                 int layer = i % 3; float z = 24 + layer * 16 + R() * 6;
                 float w = 16 + R() * 14 + layer * 8, h = 8 + R() * 9 + layer * 5;
@@ -540,11 +528,9 @@ namespace ClayClimb.EditorTools
                 float wx1 = sim.WALLS[0].x1, wx2 = sim.WALLS[0].x2, topY = sim.WALLS[0].y1, gx = sim.goalX;
                 CBox("Ground", -700, 1300, wx2 + 560, 1750, -7f, G, mCliff, world, 0.25f, 0.03f, 1);
                 CBox("GroundBack", -700, 1300, wx1 - 10, 1750, G, ZB, mCliff, world, 0.25f, 0.03f, 10);
-                CBox("Block1", wx1 - 10, topY, wx2 + 560, 1750, G, ZB, mCliff, world, 0.3f, 0.04f, 2);
-                for (float y = topY + 150; y < 1300; y += 180) Band(wx2 + 6, wx2 + 560, y, G, (int)y);   // beside the climbing panel, never across it
-                Cap(-700, wx2 + 560, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f);
+                CBox("Block1", wx1 - 10, topY, wx2 + 560, 1750, G + 1.1f, ZB, mCliff, world, 0.3f, 0.04f, 2);   // set back: the granite columns are the face now
+                Cap(-700, wx2 + 560, 1300, -7f, G, 11, 0f, false); Cap(-700, wx1 - 10, 1300, G, ZB, 18, 0f, false);
                 Cap(wx1 - 10, wx2 + 560, topY, G, ZB, 12, ZP, true, wx2 + 60);
-                CBox("WallA", wx1, topY - 4, wx2, 1292, G - 0.05f, G + 0.2f, mPanel, world, 0.05f, 0.02f, 21);
                 {   // ---- the mountain around the wall: the face is one stretch of a bigger rock, with more of it to the left, to the right, behind and above
                     float hgt = (1300 - topY) * CS, xl = wx1 * CS, xr = (wx2 + 560) * CS;
                     var rr = new System.Random(spec.seed * 31 + 7); float Q() => (float)rr.NextDouble();
@@ -557,23 +543,8 @@ namespace ClayClimb.EditorTools
                     Crag(world, new Vector3(xr - 2.5f, hgt, 9.8f), 8f, 6.5f, 5f, 7, R);
                     Crag(world, new Vector3(xr - 9f, hgt, 11f), 9f, 4.2f, 5f, 8, R);
                     Crag(world, new Vector3(xr + 3f, hgt * 0.5f, 15f), 16f, hgt * 0.95f, 9f, 9, R, false);
-                    // boulders break up the straight edges of the climbing face
-                    for (float y = topY + 40; y < 1290; y += 95 + Q() * 60)
-                        foreach (int side in new[] { 0, 1 })
-                        {
-                            float ex = side == 0 ? wx1 - 26 - Q() * 14 : wx2 + 26 + Q() * 14, s = 0.55f + Q() * 0.6f;
-                            ClayKit.Obj("EdgeRock", lump(540 + (int)(Q() * 8), 0.22f), Q() < 0.5f ? mCliff : mCliff2, CW(ex, y + Q() * 40, G - 0.02f), new Vector3(s, s * (0.9f + Q() * 0.8f), 0.5f), Quaternion.Euler(0, 0, Q() * 360), world);
-                        }
-                    // the bare face beside it: outcrops, moss and small pines growing out of the cracks
-                    int nOut = Mathf.RoundToInt(hgt * 1.3f);
-                    for (int i = 0; i < nOut; i++)
-                    {
-                        float ox = wx2 + 80 + Q() * 460, oy = topY + 70 + Q() * (1300 - topY - 150), s = 0.7f + Q() * 1.3f;
-                        var at = CW(ox, oy, G);
-                        ClayKit.Obj("Outcrop", lump(550 + i % 9, 0.22f), i % 2 == 0 ? mCliff2 : mCliff, at, new Vector3(s * 1.5f, s, 0.7f), Quaternion.Euler(0, 0, Q() * 40 - 20), world);
-                        if (i % 4 == 0) ClayKit.Obj("OutcropMoss", lump(560 + i % 5, 0.25f), mMoss, at + new Vector3(0, s * 0.42f, -0.1f), new Vector3(s * 1.1f, 0.22f, 0.6f), null, world);
-                        if (i % 4 == 1) Pine(at + new Vector3(0, s * 0.4f, -0.2f), 1.1f + Q() * 0.8f, mPine, mTrunk, world);
-                    }
+                    // the face itself is granite: rock columns from the foot to the top, ridges stepping down on both sides, the slope it stands in, far mountains
+                    cliffT = WallTerrain(world, xl, xr, wx2 * CS, hgt, G, ZB, spec.seed * 31 + spec.stage);
                 }
                 if (sim.WALLS[0].hasOver)   // the band that leans out: a darker bulge on the face
                 {   // slabs that step further out the higher they are, so the rock hangs over the climber
@@ -630,6 +601,7 @@ namespace ClayClimb.EditorTools
                 go = Swap(Pick("rock_hold_" + h.t.ToString().ToLowerInvariant(), i), go, false);
                 cc.holds[i] = go.transform;
             }
+            if (!classicScene) SnapHoldsToRock(cliffT, cc.holds, i => ClimbCourse.OverOut(sim, sim.HOLDS[i].y) > 0f || (sim.ledgePl >= 0 && sim.HOLDS[i].t == ClimbSim.HT.Top && Mathf.Abs(sim.HOLDS[i].y - sim.PL[sim.ledgePl].y) < 20));
 
             // ---- ropes and what they hang from
             if (classicScene)
@@ -717,7 +689,7 @@ namespace ClayClimb.EditorTools
             vol.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ClayKit.Dir + "/ClayPostStage.asset") ?? ClayKit.PostProfile("ClayPostStage", false);
             var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 30f; cam.nearClipPlane = 1f; cam.farClipPlane = 300f;
+            cam.fieldOfView = 30f; cam.nearClipPlane = 1f; cam.farClipPlane = classicScene ? 300f : 700f;
             cam.clearFlags = CameraClearFlags.Skybox; cam.backgroundColor = new Color(0.961f, 0.902f, 0.784f);
             var camData = cam.GetUniversalAdditionalCameraData();
             camData.renderPostProcessing = true; camData.antialiasing = AntialiasingMode.None; cam.allowMSAA = true;

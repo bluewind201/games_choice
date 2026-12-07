@@ -73,23 +73,12 @@ namespace ClayClimb.EditorTools
             RenderSettings.ambientSkyColor = new Color(0.78f, 0.76f, 0.74f);
             RenderSettings.ambientEquatorColor = new Color(0.66f, 0.56f, 0.47f);
             RenderSettings.ambientGroundColor = new Color(0.36f, 0.26f, 0.22f);
-            RenderSettings.fog = false; RenderSettings.skybox = CreamSky();
+            MountainHaze(); RenderSettings.skybox = CreamSky();
 
             var root = new GameObject("Trail"); var world = new GameObject("World").transform;
             var tg = root.AddComponent<TrailGame>(); tg.difficulty = pl.difficulty; tg.title = pl.title ?? "";
 
-            // far hills
-            ClayKit.Coat = 0f;
-            var mHillA = ClayKit.Mat("ClimbHillA", new Color(0.62f, 0.66f, 0.42f));
-            var mHillB = ClayKit.Mat("ClimbHillB", new Color(0.78f, 0.76f, 0.58f));
-            var mHillC = ClayKit.Mat("ClimbHillC", new Color(0.88f, 0.82f, 0.68f));
-            for (int i = 0; i < 16; i++)
-            {
-                int layer = i % 3; float z = 26 + layer * 16 + R() * 6;
-                ClayKit.Obj("Hill", lump(700 + i % 6, 0.12f), layer == 0 ? mHillA : layer == 1 ? mHillB : mHillC,
-                    new Vector3(-30 + i * 5.2f + R() * 5, -6 + layer * 1.5f, z), new Vector3(16 + R() * 14 + layer * 8, 8 + R() * 9 + layer * 5, 12 + layer * 4), Quaternion.Euler(0, R() * 360, 0), world);
-            }
-            ClayKit.Coat = 0.2f;
+            // far hills: the Meshy mountain ring, made with the ground of each kind below (TrailTerrain)
             Extra("bg_cloud_a", new Vector3(-6, 7.5f, 30), 8f, 180, world); Extra("bg_cloud_a", new Vector3(13, 9.5f, 38), 11f, 170, world);
 
             // pieces shared by the kinds
@@ -188,6 +177,18 @@ namespace ClayClimb.EditorTools
                     tg.rivalName = pl.rival; tg.intro = pl.lines != null && pl.lines.Length > 0 ? pl.lines[0] : "";
                     tg.rival = SpawnBody(root.transform, heroParts, Body(pl.rivalBody), "Rival", out var rp); tg.rivalParts = rp;
                     tg.camOffset = new Vector3(-0.6f, 2.3f, -10.5f); tg.camLook = 1.0f;
+                    {   // the slope the stairs are cut into: it climbs with them, drops toward the camera and goes on up behind
+                        float L = len, T = top;
+                        float Al(float x) => Mathf.Clamp01(x / L) * T;
+                        float H(float x, float z)
+                        {
+                            float a = Al(x), h = Mathf.Max(z < -4.5f ? a - 0.4f - (-4.5f - z) * 0.5f : a - 0.4f, z > 13f ? a + Mathf.Min((z - 13f) * 0.6f, 14f) : -99f);
+                            float d = BoxDist(x, z, -12.5f, L + 12.5f, -4.2f, 14f);
+                            h = Layered(h) + TNoise(x, z) * 0.8f * Mathf.Clamp01(d / 2.5f);
+                            return Mathf.Min(h, a - 0.35f + d * 0.9f);
+                        }
+                        TrailTerrain(world, "stairs_" + pl.scene, H, (x, z) => BoxDist(x, z, -13f, L + 13f, -4.6f, 14.6f) < 0.01f || (z > -17f && z < -4f && x > -15f && x < L + 15f), -12f, L + 12f, 501);
+                    }
                     break;
                 }
                 case "log":
@@ -219,6 +220,7 @@ namespace ClayClimb.EditorTools
                         }
                     }
                     tg.camOffset = new Vector3(-0.8f, 2.4f, -11f); tg.camLook = 0.7f;
+                    StreamTerrain(world, pl.scene, gap, 502);
                     break;
                 }
                 case "stones":
@@ -247,6 +249,7 @@ namespace ClayClimb.EditorTools
                     Greens(-9, -0.8f, 0, 1.5f, 4, 5); Greens(gap + 0.8f, gap + 9, 0, 1.5f, 4, 5); Rocks(-3, -0.3f, 0, -3, -1.2f, 3); Rocks(gap + 0.3f, gap + 3, 0, -3, -1.2f, 3);
                     Signpost(new Vector3(-2.4f, 0, 1.6f), mWood, world);
                     tg.camOffset = new Vector3(-0.6f, 2.8f, -11.5f); tg.camLook = 0.6f;
+                    StreamTerrain(world, pl.scene, gap, 503);
                     break;
                 }
                 default:
@@ -321,6 +324,36 @@ namespace ClayClimb.EditorTools
                     spot.bubble = SpeechBubble(go.transform, new Vector3(-0.55f, 2.6f, 0f), 1f, spot);
                     tg.npc = spot;
                     tg.camOffset = new Vector3(0.6f, 2.7f, -12f); tg.camLook = 1.45f;
+                    {   // the terrace is cut into the mountain at the top of the cliff just climbed: granite drops away in front and to the left,
+                        // the mountain climbs on behind and to the right toward the next wall
+                        MakeStatic(CliffFace(world, "YardCliff", -10.4f, 13.4f, -16.2f, x => -0.36f, -2.95f, 1e9f, -1e9f, 77, 1.0f));
+                        {   // and down the left side, where the climb came up: the same granite, built facing -z along the side then turned to face -x
+                            var side = CliffFace(world, "YardCliffLeft", -12f, 3.1f, -16.2f, x => -0.36f, -10.45f, 1e9f, -1e9f, 78, 1.0f);
+                            side.rotation = Quaternion.Euler(0, 90, 0); MakeStatic(side);
+                        }
+                        if (HasPiece(PLedge))
+                        {   // the lip of the terrace: Meshy cliff-top ledges along the front edge, their tops just under the yard so only the broken rim shows
+                            var lip = new GameObject("TerraceLip").transform; lip.SetParent(world); int li = 0;
+                            for (float lx = -10.6f; lx < 13.4f; li++)
+                            {
+                                float lw = 5.2f + R() * 1.6f; if (13.6f - (lx + lw) < 2f) lw = 13.6f - lx;
+                                var tl = TerrainPiece(PLedge, Vector3.zero, new Vector3(lw * 1.08f, lw * 0.6f, 2.4f), 180f + (R() - 0.5f) * 6f, lip, "TerraceLedge", li % 2 == 1);
+                                var lb = BoundsOf(tl); tl.transform.position += new Vector3(lx + lw * 0.5f - lb.center.x, -0.06f - lb.max.y, -3.25f - lb.min.z);
+                                lx += lw;
+                            }
+                            MakeStatic(lip);
+                        }
+                        float H(float x, float z)
+                        {
+                            float h = Mathf.Max(z < -2.5f ? -15.6f - (-2.5f - z) * 0.35f : -0.4f, z > 12.5f ? Mathf.Min((z - 12.5f) * 0.7f, 16f) : -99f);
+                            h = Mathf.Max(h, x > 14f ? (x - 14f) * 1.1f * Mathf.Clamp01((z + 6f) / 6f) - 0.4f : -99f);
+                            if (x < -9.6f) h = Mathf.Min(h, Mathf.Max(-15.6f + Mathf.Max(0f, z - 12f) * 0.8f, -0.4f - (-9.6f - x) * 30f));   // the valley floor rises gently behind, no wall at z = 12   // a sheer drop: the granite side cliff shows, not a slope
+                            float d = BoxDist(x, z, -10.6f, 13.6f, -2.5f, 12f);
+                            h = Layered(h) + TNoise(x, z) * 0.8f * Mathf.Clamp01(d / 2.5f);
+                            return Mathf.Min(h, -0.35f + d * 0.9f);
+                        }
+                        TrailTerrain(world, "shelter_" + pl.scene, H, (x, z) => BoxDist(x, z, -11f, 14f, -3.2f, 12.5f) < 0.01f || (z > -18f && z < -2.5f && x > -14f && x < 17f), -10.5f, 13.5f, 504);
+                    }
                     break;
                 }
             }
@@ -331,7 +364,7 @@ namespace ClayClimb.EditorTools
             vol.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ClayKit.Dir + "/ClayPostStage.asset") ?? ClayKit.PostProfile("ClayPostStage", false);
             var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 30f; cam.nearClipPlane = 1f; cam.farClipPlane = 300f;
+            cam.fieldOfView = 30f; cam.nearClipPlane = 1f; cam.farClipPlane = 700f;
             cam.clearFlags = CameraClearFlags.Skybox; cam.backgroundColor = new Color(0.961f, 0.902f, 0.784f);
             var camData = cam.GetUniversalAdditionalCameraData();
             camData.renderPostProcessing = true; camData.antialiasing = AntialiasingMode.None; cam.allowMSAA = true;
@@ -342,6 +375,23 @@ namespace ClayClimb.EditorTools
             EditorSceneManager.SaveScene(scene, scenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"[ClayClimb] Trail scene built: {scenePath} kind={pl.kind} heroHeight={(hero != null ? BoundsOf(hero).size.y : 0f):0.00}");
+        }
+
+        /// <summary>The ground around a stream crossing: banks at 0, the stream in a gully that comes down the mountain behind and runs out toward the camera.</summary>
+        static void StreamTerrain(Transform world, string scene, float gap, int seed)
+        {
+            float Bed(float z) => z > 16f ? -1.6f + (z - 16f) * 0.55f : z < -9f ? -1.6f - (-9f - z) * 0.5f : -1.6f;
+            float H(float x, float z)
+            {
+                float h = Mathf.Max(z < -4.5f ? -0.4f - (-4.5f - z) * 0.5f : -0.4f, z > 13f ? Mathf.Min((z - 13f) * 0.6f, 14f) : -99f);
+                float d = BoxDist(x, z, -12.5f, gap + 12.5f, -4.2f, 14f);
+                h = Layered(h) + TNoise(x, z) * 0.8f * Mathf.Clamp01(d / 2.5f);
+                h = Mathf.Min(h, -0.35f + d * 0.9f);
+                float g = Mathf.Abs(x - gap * 0.5f) - gap * 0.5f - 0.6f;      // the gully
+                return Mathf.Min(h, Bed(z) + Mathf.Max(0f, g) * 1.2f);
+            }
+            TrailTerrain(world, "stream_" + scene, H, (x, z) => BoxDist(x, z, -13f, gap + 13f, -4.6f, 14.6f) < 0.01f || (z > -17f && z < -4f && x > -15f && x < gap + 15f)
+                                                         || Mathf.Abs(x - gap * 0.5f) < gap * 0.5f + 1.2f, -12f, gap + 12f, seed);
         }
 
         /// <summary>Stills of every side-path scene, each at a moment in the middle of its game.</summary>
