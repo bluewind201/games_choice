@@ -601,7 +601,9 @@ namespace ClayClimb.EditorTools
                 if (h.t == ClimbSim.HT.Crumble)
                     ClayKit.Obj("Crack", ClayKit.RoundedBox(new Vector3(0.02f, 0.14f, 0.02f), 0.008f, 2, 0f, 0), mCrack, CW(h.x, h.y, fz - 0.085f), Vector3.one, Quaternion.Euler(0, 0, 35), null).transform.SetParent(go.transform, true);
                 var standIn = go;
-                go = Swap(Pick("rock_hold_" + h.t.ToString().ToLowerInvariant(), i), go, false);
+                string holdModel = "rock_hold_" + h.t.ToString().ToLowerInvariant();
+                if (h.t == ClimbSim.HT.Top && !Has(holdModel + "_a") && !Has(holdModel)) holdModel = "rock_hold_rest";   // the grassy lip of a ledge: the Meshy moss shelf
+                go = Swap(Pick(holdModel, i), go, false);
                 if (go != standIn && h.t == ClimbSim.HT.Jug)
                 {   // one jug model used hundreds of times: turn each about the wall's normal and size it ±15% so the repeat doesn't show
                     var jr = new System.Random(7000 + i); var jc = BoundsOf(go).center;
