@@ -12,6 +12,15 @@ namespace ClayClimb.EditorTools
         /// Rebuilds the first shelter only (so the hero is dressed again with the prize models in Props/Items) and takes stills of the hero
         /// wearing every prize: close front, back, side, and from the game's own camera. Run: -executeMethod ClayClimb.EditorTools.BridgeSceneBuilder.PrizeLook
         /// </summary>
+        /// <summary>Rebuilds the first places of the way (stair bet, rope bridge, the lodge) so the hero there wears the prize models, then takes the stills.
+        /// The film itself: put D:/Unity/journey_prizes.flag and D:/Unity/journey_record.flag, then run JourneyPlayTest.</summary>
+        public static void PrizeFilmBuild()
+        {
+            AssetDatabase.Refresh();
+            for (int i = 0; i < Journey.Places.Length && i < 4; i++) { var pl = Journey.Places[i]; if (!pl.after && IsTrail(pl)) BuildTrailScene(pl); }
+            BuildScene();
+            PrizeLook();
+        }
         [MenuItem("ClayClimb/Prize look (rebuild one shelter)")]
         public static void PrizeLook()
         {

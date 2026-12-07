@@ -268,17 +268,17 @@ namespace ClayClimb.EditorTools
 
         // ------------------------------------------------------------------ prizes made in Meshy take the place of the clay stand-ins
         public const string PrizeDir = "Assets/Game/Props/Items";
-        /// <summary>How each prize model sits on the body: extra size over the stand-in, turn (character space, degrees), nudge (metres).</summary>
+        /// <summary>How each prize model sits on the body: its longest side in metres, turn (character space, degrees), nudge from where the stand-in was (metres).</summary>
         static readonly System.Collections.Generic.Dictionary<string, (float size, Vector3 rot, Vector3 nudge)> PrizeFit = new System.Collections.Generic.Dictionary<string, (float, Vector3, Vector3)>
         {
-            { "towel",  (1.30f, new Vector3(0, 0, 0),   new Vector3(0, -0.02f, 0.03f)) },
-            { "visor",  (1.45f, new Vector3(-6, 0, 0),  new Vector3(0, 0.02f, 0.06f)) },
-            { "basket", (1.60f, new Vector3(0, 180, 0), new Vector3(0, 0.08f, -0.08f)) },
-            { "gourd",  (1.50f, new Vector3(0, 0, 0),   new Vector3(0.04f, -0.04f, 0)) },
-            { "lid",    (1.45f, new Vector3(-90, 0, 0), new Vector3(0, 0, -0.04f)) },
-            { "stamp",  (1.60f, new Vector3(0, 0, 0),   new Vector3(0, -0.03f, 0.03f)) },
-            { "wings",  (1.50f, new Vector3(0, 180, 0), new Vector3(0, 0.02f, -0.06f)) },
-            { "horns",  (1.30f, new Vector3(0, 0, 0),   new Vector3(0, 0.02f, 0)) },
+            { "towel",  (0.62f, new Vector3(-8, 0, 0),  new Vector3(0, -0.06f, 0.10f)) },
+            { "visor",  (0.74f, new Vector3(-12, 0, 0), new Vector3(0, 0.13f, 0.05f)) },
+            { "basket", (0.72f, new Vector3(0, 180, 0), new Vector3(0, 0.06f, -0.10f)) },
+            { "gourd",  (0.40f, new Vector3(0, 0, 0),   new Vector3(0.04f, -0.06f, 0)) },
+            { "lid",    (0.56f, new Vector3(-90, 0, 0), new Vector3(0, 0.02f, -0.04f)) },
+            { "stamp",  (0.50f, new Vector3(0, 0, 0),   new Vector3(0, -0.08f, 0.12f)) },
+            { "wings",  (0.95f, new Vector3(0, 180, 0), new Vector3(0, 0.10f, -0.14f)) },
+            { "horns",  (0.58f, new Vector3(0, 0, 0),   new Vector3(0, 0.03f, 0)) },
         };
         /// <summary>If Props/Items/prize_[id].glb exists, it replaces the clay pieces of that prize: fitted to their size, centred where they were.</summary>
         static void PrizeModel(GameObject model, GameObject item, string id)
@@ -288,7 +288,7 @@ namespace ClayClimb.EditorTools
             var fit = PrizeFit.TryGetValue(id, out var f) ? f : (1f, Vector3.zero, Vector3.zero);
             var rs = item.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) return;
             var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
-            float target = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) * fit.Item1;
+            float target = fit.Item1 * model.transform.lossyScale.y;
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
             go.name = "Model_" + id;
