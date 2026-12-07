@@ -261,8 +261,47 @@ namespace ClayClimb.EditorTools
             Item("horns", "Head");
             foreach (int s in new[] { -1, 1 })
                 Piece(ClayKit.Cone(), mHorn, new Vector3(s * 0.16f, 0.27f, 0.02f), new Vector3(0.11f, 0.24f, 0.11f), new Vector3(0, 0, -s * 16));
+            for (int i = 0; i < ids.Count; i++) PrizeModel(model, gos[i], ids[i]);
             o.ids = ids.ToArray(); o.items = gos.ToArray();
             o.ShowAll(false);
+        }
+
+        // ------------------------------------------------------------------ prizes made in Meshy take the place of the clay stand-ins
+        public const string PrizeDir = "Assets/Game/Props/Items";
+        /// <summary>How each prize model sits on the body: extra size over the stand-in, turn (character space, degrees), nudge (metres).</summary>
+        static readonly System.Collections.Generic.Dictionary<string, (float size, Vector3 rot, Vector3 nudge)> PrizeFit = new System.Collections.Generic.Dictionary<string, (float, Vector3, Vector3)>
+        {
+            { "towel",  (1.10f, new Vector3(0, 0, 0),   Vector3.zero) },
+            { "visor",  (1.15f, new Vector3(0, 0, 0),   Vector3.zero) },
+            { "basket", (1.25f, new Vector3(0, 180, 0), Vector3.zero) },
+            { "gourd",  (1.15f, new Vector3(0, 0, 0),   Vector3.zero) },
+            { "lid",    (1.20f, new Vector3(90, 180, 0), Vector3.zero) },
+            { "stamp",  (1.10f, new Vector3(0, 0, 0),   Vector3.zero) },
+            { "wings",  (1.15f, new Vector3(0, 180, 0), Vector3.zero) },
+            { "horns",  (1.10f, new Vector3(0, 0, 0),   Vector3.zero) },
+        };
+        /// <summary>If Props/Items/prize_[id].glb exists, it replaces the clay pieces of that prize: fitted to their size, centred where they were.</summary>
+        static void PrizeModel(GameObject model, GameObject item, string id)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrizeDir}/prize_{id}.glb");
+            if (prefab == null || item == null) return;
+            var fit = PrizeFit.TryGetValue(id, out var f) ? f : (1f, Vector3.zero, Vector3.zero);
+            var rs = item.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) return;
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            float target = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) * fit.Item1;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            go.name = "Model_" + id;
+            foreach (var a in go.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(a);
+            go.transform.rotation = model.transform.rotation * Quaternion.Euler(fit.Item2);
+            var gr = go.GetComponentsInChildren<Renderer>(); if (gr.Length == 0) { Object.DestroyImmediate(go); return; }
+            var gb = gr[0].bounds; foreach (var r in gr) gb.Encapsulate(r.bounds);
+            float gs = Mathf.Max(gb.size.x, Mathf.Max(gb.size.y, gb.size.z)); if (gs > 1e-5f) go.transform.localScale *= target / gs;
+            gb = gr[0].bounds; foreach (var r in gr) gb.Encapsulate(r.bounds);
+            go.transform.position += b.center - gb.center + model.transform.TransformVector(fit.Item3);
+            for (int c = item.transform.childCount - 1; c >= 0; c--) Object.DestroyImmediate(item.transform.GetChild(c).gameObject);
+            go.transform.SetParent(item.transform, true);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
         }
 
         static void Equip(GameObject model, CharacterParts parts, EquipDef e)
