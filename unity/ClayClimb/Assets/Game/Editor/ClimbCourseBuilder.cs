@@ -579,7 +579,8 @@ namespace ClayClimb.EditorTools
                 {
                     var lp = sim.PL[sim.ledgePl]; Col("ColLedge", lp.a - 14, lp.y, lp.b + 14, lp.y + 24, ClimbCourse.LedgeFront, G + 0.1f);
                     // pebbles lying on the shelf: the hero kicks them off the edge
-                    for (int i = 0; i < 4; i++)
+                    // (워누님 2026-12-07: nothing small on the wall that can't be held — not with the granite cliff)
+                    for (int i = 0; i < (UsesCliffModules ? 0 : 4); i++)
                     {
                         float px = Mathf.Lerp(lp.a + 30, lp.b - 30, (i + 0.5f) / 4f);
                         var pb = ClayKit.Obj("LoosePebble", lump(140 + i, 0.2f), mRock, CW(px, lp.y, -0.02f + (i % 2) * 0.12f) + Vector3.up * 0.06f, new Vector3(0.11f, 0.08f, 0.1f) * (1f + (i % 3) * 0.25f), null, world);
@@ -615,6 +616,8 @@ namespace ClayClimb.EditorTools
             }
             if (!classicScene) SnapHoldsToRock(cliffT, cc.holds, i => ClimbCourse.OverOut(sim, sim.HOLDS[i].y) > 0f || (sim.ledgePl >= 0 && sim.HOLDS[i].t == ClimbSim.HT.Top && Mathf.Abs(sim.HOLDS[i].y - sim.PL[sim.ledgePl].y) < 20));
             if (!classicScene) HoldSockets(cc.holds, i => ClimbCourse.OverOut(sim, sim.HOLDS[i].y) > 0f || sim.HOLDS[i].t == ClimbSim.HT.Top);
+            TintLedgeTops(cc.holds, i => sim.HOLDS[i].t == ClimbSim.HT.Top);
+            if (!classicScene) SubtleFootHolds(cc.holds, i => sim.HOLDS[i].t == ClimbSim.HT.Foot);
 
             // ---- ropes and what they hang from
             if (classicScene)

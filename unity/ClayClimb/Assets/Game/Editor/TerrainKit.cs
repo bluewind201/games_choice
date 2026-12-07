@@ -302,7 +302,8 @@ namespace ClayClimb.EditorTools
                 // the Meshy jug is pale granite like the wall itself: warm it to the jug's terracotta so the big holds still stand out
                 if (id.Contains("hold_jug") && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(1.0f, 0.62f, 0.40f, c.a));
                 // Meshy models come in on the glTF shader, whose colour and glow are named differently
-                if (m.HasProperty("baseColorFactor")) m.SetColor("baseColorFactor", id.Contains("hold_jug") ? new Color(1.0f, 0.62f, 0.40f, 1f) : new Color(1.1f, 1.06f, 1.0f, 1f));
+                // (the moss-shelf rest hold's stone reads purple-grey: warmed toward the clay palette)
+                if (m.HasProperty("baseColorFactor")) m.SetColor("baseColorFactor", id.Contains("hold_jug") ? new Color(1.0f, 0.62f, 0.40f, 1f) : id.Contains("hold_rest") ? new Color(1.14f, 0.98f, 0.80f, 1f) : new Color(1.1f, 1.06f, 1.0f, 1f));
                 if (m.HasProperty("emissiveFactor")) m.SetColor("emissiveFactor", new Color(0.10f, 0.07f, 0.04f));
                 m.SetColor("_EmissionColor", new Color(0.10f, 0.07f, 0.04f)); m.EnableKeyword("_EMISSION");
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; m.enableInstancing = true;
@@ -322,6 +323,78 @@ namespace ClayClimb.EditorTools
                 s.transform.SetParent(h, true); n++;
             }
             Debug.Log($"[ClayClimb] SOCKETS {n}/{holds.Length}");
+        }
+
+        /// <summary>
+        /// The grassy lip holds on the ledges share the moss-shelf model with the rest holds: give them their own mossy, sunlit tint
+        /// so the two read apart (looks only).
+        /// </summary>
+        static void TintLedgeTops(Transform[] holds, System.Func<int, bool> isTop)
+        {
+            if (holds == null) return;
+            var made = new Dictionary<Material, Material>(); int n = 0;
+            for (int i = 0; i < holds.Length; i++)
+            {
+                if (holds[i] == null || !isTop(i)) continue;
+                foreach (var r in holds[i].GetComponentsInChildren<Renderer>())
+                {
+                    var ms = r.sharedMaterials;
+                    for (int k = 0; k < ms.Length; k++)
+                    {
+                        var src = ms[k]; if (src == null || !src.HasProperty("baseColorFactor")) continue;
+                        if (!made.TryGetValue(src, out var m))
+                        {
+                            string path = $"{ClayKit.Dir}/HoldLedgeTop_{made.Count}.mat";
+                            m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                            if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); } else m.CopyPropertiesFromMaterial(src);
+                            m.SetColor("baseColorFactor", new Color(0.98f, 1.04f, 0.62f, 1f));   // moss in the sun: yellow-green, warm
+                            if (m.HasProperty("emissiveFactor")) m.SetColor("emissiveFactor", new Color(0.08f, 0.08f, 0.03f));
+                            m.enableInstancing = true; EditorUtility.SetDirty(m); made[src] = m;
+                        }
+                        ms[k] = m;
+                    }
+                    r.sharedMaterials = ms;
+                }
+                n++;
+            }
+            Debug.Log($"[ClayClimb] LEDGETOPS {n} tinted");
+        }
+
+        /// <summary>
+        /// Foot holds stay where they are and still work, but melt into the rock: flattened against the face and wearing the cliff's own
+        /// clay granite, no socket, so on the wall only the hand holds stand out (워누님 2026-12-07, card "디딤은 바위에 녹이기").
+        /// </summary>
+        static void SubtleFootHolds(Transform[] holds, System.Func<int, bool> isFoot)
+        {
+            if (holds == null || !UsesCliffModules) return;
+            string key = HasPiece(PFace) ? PFace : PSlab;
+            var rock = PieceClay(key, AssetDatabase.LoadAssetAtPath<GameObject>($"{TerrainDir}/terrain_{key}_lod0.glb").GetComponentInChildren<Renderer>().sharedMaterial);
+            var mean = PieceMean(key);
+            var mFoot = ClayKit.Mat("HoldFootRock", new Color(mean.r * 0.9f, mean.g * 0.86f, mean.b * 0.82f), 0.26f, 0.5f);
+            if (rock.GetTexture("_BaseMap") != null) { mFoot.SetTexture("_BaseMap", rock.GetTexture("_BaseMap")); mFoot.SetColor("_BaseColor", new Color(0.86f, 0.82f, 0.78f)); }
+            mFoot.enableInstancing = true; EditorUtility.SetDirty(mFoot);
+            int n = 0;
+            for (int i = 0; i < holds.Length; i++)
+            {
+                var h = holds[i]; if (h == null || !isFoot(i)) continue;
+                var rs = h.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) continue;
+                foreach (var r in rs)
+                {
+                    if (r.name == "HoldSocket") { Object.DestroyImmediate(r.gameObject); continue; }
+                    var ms = r.sharedMaterials; for (int k = 0; k < ms.Length; k++) ms[k] = mFoot; r.sharedMaterials = ms;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                }
+                // flatten: thinner out from the rock and a little lower, keeping its back on the rock
+                var b = rs[0].bounds; foreach (var r in h.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+                var pivot = new Vector3(b.center.x, b.center.y, b.max.z);
+                var p0 = h.position; var s = h.localScale;
+                var k3 = new Vector3(1f, 0.75f, 0.45f);
+                // scale in world terms: holds are only turned about z, so x/y mix but z stays z
+                h.localScale = new Vector3(s.x * Mathf.Lerp(1f, 0.85f, 0.5f), s.y * 0.8f, s.z * k3.z);
+                var d = p0 - pivot; h.position = pivot + new Vector3(d.x, d.y * k3.y, d.z * k3.z);
+                n++;
+            }
+            Debug.Log($"[ClayClimb] FEET {n} foot holds melted into the rock");
         }
 
         /// <summary>A granite spire cluster: a few tall rock columns with weathered round heads, moss and a tree on the highest (replaces the smooth clay blobs).</summary>
