@@ -21,6 +21,10 @@ namespace ClayClimb.EditorTools
         const string FrameDir = "D:/Unity/journey_frames"; const int Fps = 20, W = 960, H = 540;
         static int lastFrame = -1, frames, tail; static float sceneGame; static RenderTexture rt; static Texture2D tex;
         static ClimbBot bot; static ClimbSim botSim; static bool fallback, tgLogged;
+        // D:/Unity/journey_prizes.flag ("from=0 secs=70"): wear every prize from the start, begin at place "from", stop after "secs" seconds of film (a short look at the outfit in play).
+        const string PrizeFlag = "D:/Unity/journey_prizes.flag";
+        static bool Prizes => SessionState.GetBool(Key + ".prizes", false);
+        static int FlagValue(string text, string name, int fallback) { var m = System.Text.RegularExpressions.Regex.Match(text ?? "", name + @"\s*=\s*(\d+)"); return m.Success ? int.Parse(m.Groups[1].Value) : fallback; }
         static void Shoot()
         {
             var cam = Camera.main; if (cam == null) return;
@@ -36,7 +40,11 @@ namespace ClayClimb.EditorTools
             SessionState.SetBool(Key + ".rec", System.Environment.GetEnvironmentVariable("JOURNEY_RECORD") == "1" || File.Exists("D:/Unity/journey_record.flag"));
             SessionState.SetBool(Key, true); SessionState.SetBool(Key + ".fell", false); File.WriteAllText(LogPath, "");
             if (Rec) { if (Directory.Exists(FrameDir)) Directory.Delete(FrameDir, true); Directory.CreateDirectory(FrameDir); }
-            EditorSceneManager.OpenScene("Assets/Scenes/" + Journey.Places[0].scene + ".unity");
+            string pf = File.Exists(PrizeFlag) ? File.ReadAllText(PrizeFlag) : null;
+            SessionState.SetBool(Key + ".prizes", pf != null);
+            int from = Mathf.Clamp(FlagValue(pf, "from", 0), 0, Journey.Places.Length - 1);
+            SessionState.SetInt(Key + ".secs", FlagValue(pf, "secs", 0));
+            EditorSceneManager.OpenScene("Assets/Scenes/" + Journey.Places[from].scene + ".unity");
             EditorApplication.update += Tick; EditorApplication.EnterPlaymode();
         }
         static void Log(string s) { File.AppendAllText(LogPath, s + "\n"); Debug.Log("[Journey] " + s); }
@@ -51,6 +59,13 @@ namespace ClayClimb.EditorTools
             string name = SceneManager.GetActiveScene().name;
             bool newFrame = Time.frameCount != lastFrame; lastFrame = Time.frameCount;
             if (Rec) { Time.captureFramerate = Fps; if (!newFrame) return; }
+            if (Prizes)
+            {
+                foreach (var pl in Journey.Places) if (pl.item != null && !Journey.items.Contains(pl.item)) Journey.items.Add(pl.item);
+                foreach (var o in Object.FindObjectsByType<HeroOutfit>(FindObjectsSortMode.None)) o.Refresh();
+                int secs = SessionState.GetInt(Key + ".secs", 0);
+                if (Rec && secs > 0 && frames >= secs * Fps) { Log($"END prize film, {frames} frames"); Finish(0); return; }
+            }
             if (name != last)
             {
                 last = name; sceneT = now; acted = false; sceneGame = 0; fallback = false; bot = null; tgLogged = false;

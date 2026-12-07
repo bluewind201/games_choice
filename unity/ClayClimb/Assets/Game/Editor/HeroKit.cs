@@ -261,8 +261,177 @@ namespace ClayClimb.EditorTools
             Item("horns", "Head");
             foreach (int s in new[] { -1, 1 })
                 Piece(ClayKit.Cone(), mHorn, new Vector3(s * 0.16f, 0.27f, 0.02f), new Vector3(0.11f, 0.24f, 0.11f), new Vector3(0, 0, -s * 16));
+            for (int i = 0; i < ids.Count; i++) PrizeModel(model, gos[i], ids[i]);
+            FlatBag(model, o);
             o.ids = ids.ToArray(); o.items = gos.ToArray();
             o.ShowAll(false);
+        }
+
+        // ------------------------------------------------------------------ prizes made in Meshy take the place of the clay stand-ins
+        public const string PrizeDir = "Assets/Game/Props/Items";
+        /// <summary>How each prize model sits on the body: its longest side in metres, turn (character space, degrees), nudge from where the stand-in was (metres).</summary>
+        static readonly System.Collections.Generic.Dictionary<string, (float size, Vector3 rot, Vector3 nudge)> PrizeFit = new System.Collections.Generic.Dictionary<string, (float, Vector3, Vector3)>
+        {
+            { "towel",  (0.56f, new Vector3(0, 0, 0),   new Vector3(0, -0.07f, -0.05f)) },  // bent round the neck, see BendTowel
+            { "visor",  (0.74f, new Vector3(-12, 0, 0), new Vector3(0, 0.13f, 0.05f)) },
+            { "basket", (0.68f, new Vector3(8, 180, 0), new Vector3(0, 0.04f, 0.02f)) },    // pressed onto the back, top leaning in
+            { "gourd",  (0.36f, new Vector3(0, 0, 0),   new Vector3(0.02f, -0.04f, -0.16f)) }, // at the belt behind the arm
+            { "lid",    (0.46f, new Vector3(-90, 0, 0), new Vector3(0, -0.10f, -0.02f)) },  // on the seat, below the basket
+            { "stamp",  (0.46f, new Vector3(0, 0, 0),   new Vector3(0, -0.10f, 0.20f)) },   // hung over the towel
+            { "wings",  (0.85f, new Vector3(0, 180, 0), new Vector3(0, 0.22f, -0.16f)) },   // out of the basket's sides, above it
+            { "horns",  (0.58f, new Vector3(0, 0, 0),   new Vector3(0, 0.03f, 0)) },
+        };
+        /// <summary>If Props/Items/prize_[id].glb exists, it replaces the clay pieces of that prize: fitted to their size, centred where they were.</summary>
+        static void PrizeModel(GameObject model, GameObject item, string id)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrizeDir}/prize_{id}.glb");
+            if (prefab == null || item == null) return;
+            var fit = PrizeFit.TryGetValue(id, out var f) ? f : (1f, Vector3.zero, Vector3.zero);
+            var rs = item.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) return;
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            float target = fit.Item1 * model.transform.lossyScale.y;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            go.name = "Model_" + id;
+            foreach (var a in go.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(a);
+            if (id == "towel") BendTowel(go);
+            go.transform.rotation = model.transform.rotation * Quaternion.Euler(fit.Item2);
+            var gr = go.GetComponentsInChildren<Renderer>(); if (gr.Length == 0) { Object.DestroyImmediate(go); return; }
+            var gb = gr[0].bounds; foreach (var r in gr) gb.Encapsulate(r.bounds);
+            float gs = Mathf.Max(gb.size.x, Mathf.Max(gb.size.y, gb.size.z)); if (gs > 1e-5f) go.transform.localScale *= target / gs;
+            gb = gr[0].bounds; foreach (var r in gr) gb.Encapsulate(r.bounds);
+            go.transform.position += b.center - gb.center + model.transform.TransformVector(fit.Item3);
+            for (int c = item.transform.childCount - 1; c >= 0; c--) Object.DestroyImmediate(item.transform.GetChild(c).gameObject);
+            go.transform.SetParent(item.transform, true);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            Swing(model, item, go, id);
+        }
+
+        // ------------------------------------------------------------------ how the prizes sit and move
+        /// <summary>
+        /// The Meshy towel is a flat U, made to be seen from the front. Its top third is bent back over a round,
+        /// so the loop lies over the shoulders behind the neck and the striped ends hang down the chest.
+        /// </summary>
+        static void BendTowel(GameObject go)
+        {
+            var mfs = go.GetComponentsInChildren<MeshFilter>(); if (mfs.Length == 0) return;
+            float yMin = float.MaxValue, yMax = float.MinValue, zMid = 0; int n = 0;
+            foreach (var mf in mfs) foreach (var v in mf.sharedMesh.vertices)
+            { var p = go.transform.InverseTransformPoint(mf.transform.TransformPoint(v)); yMin = Mathf.Min(yMin, p.y); yMax = Mathf.Max(yMax, p.y); zMid += p.z; n++; }
+            zMid /= Mathf.Max(1, n);
+            float h = yMax - yMin, y0 = yMax - 0.32f * h, arc = yMax - y0, R = arc / (Mathf.PI * 0.62f); // the bent part turns ~110 degrees
+            foreach (var mf in mfs)
+            {
+                var m = Object.Instantiate(mf.sharedMesh); m.name = mf.sharedMesh.name + "_bent";
+                var vs = m.vertices;
+                for (int i = 0; i < vs.Length; i++)
+                {
+                    var p = go.transform.InverseTransformPoint(mf.transform.TransformPoint(vs[i]));
+                    float d = p.y - y0; if (d <= 0) continue;
+                    // round an axis R behind the towel: the front face (further from the axis) takes the outside of the bend
+                    float a = d / R, r = R + (p.z - zMid);
+                    p = new Vector3(p.x, y0 + r * Mathf.Sin(a), zMid - R + r * Mathf.Cos(a));
+                    vs[i] = mf.transform.InverseTransformPoint(go.transform.TransformPoint(p));
+                }
+                m.vertices = vs; m.RecalculateNormals(); m.RecalculateBounds(); mf.sharedMesh = m;
+            }
+        }
+
+        /// <summary>Hangs a prize from a PrizeSwing pivot so it bobs with the walk; the wings are cut in two halves that beat.</summary>
+        static void Swing(GameObject model, GameObject item, GameObject go, string id)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return;
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            var up = model.transform.up; float s = model.transform.lossyScale.y;
+            PrizeSwing Pivot(Vector3 at, Transform child, string name)
+            {
+                var pv = new GameObject(name); pv.transform.SetPositionAndRotation(at, model.transform.rotation);
+                pv.transform.SetParent(item.transform, true); child.SetParent(pv.transform, true);
+                var sw = pv.AddComponent<PrizeSwing>(); sw.length = Mathf.Max(0.05f, Vector3.Distance(at, b.center) / Mathf.Max(1e-4f, s)) * s;
+                return sw;
+            }
+            Vector3 top = b.center + up * b.extents.y * 0.9f;
+            switch (id)
+            {
+                case "gourd": { var w = Pivot(top, go.transform, "Swing"); w.stiffness = 40; w.keep = 0.92f; w.gravity = 6; w.maxAngle = 30; break; }
+                case "stamp": { var w = Pivot(top, go.transform, "Swing"); w.stiffness = 50; w.keep = 0.9f; w.gravity = 5; w.maxAngle = 22; break; }
+                case "towel": { var w = Pivot(top, go.transform, "Swing"); w.stiffness = 120; w.keep = 0.88f; w.gravity = 2; w.maxAngle = 8; break; }
+                case "basket": { var w = Pivot(top, go.transform, "Swing"); w.stiffness = 220; w.keep = 0.85f; w.gravity = 0; w.maxAngle = 4; break; }
+                case "wings":
+                {
+                    // cut each mesh in a left and a right half (by which side of the spine a triangle lies), each beating on its own pivot
+                    var halves = new System.Collections.Generic.List<(Transform t, int side)>();
+                    foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+                    {
+                        var twin = Object.Instantiate(mf.gameObject, mf.transform.parent); twin.name = mf.name + "_R"; mf.name += "_L";
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            var f = side < 0 ? mf : twin.GetComponent<MeshFilter>();
+                            var src = f.sharedMesh; var m = Object.Instantiate(src); m.name = src.name + (side < 0 ? "_L" : "_R");
+                            var vs = src.vertices;
+                            for (int sm = 0; sm < src.subMeshCount; sm++)
+                            {
+                                var tri = src.GetTriangles(sm); var keep = new System.Collections.Generic.List<int>();
+                                for (int i = 0; i < tri.Length; i += 3)
+                                {
+                                    var c = f.transform.TransformPoint((vs[tri[i]] + vs[tri[i + 1]] + vs[tri[i + 2]]) / 3f);
+                                    float x = model.transform.InverseTransformPoint(c).x - model.transform.InverseTransformPoint(b.center).x;
+                                    if ((x < 0) == (side < 0)) { keep.Add(tri[i]); keep.Add(tri[i + 1]); keep.Add(tri[i + 2]); }
+                                }
+                                m.SetTriangles(keep, sm);
+                            }
+                            m.RecalculateBounds(); f.sharedMesh = m;
+                            halves.Add((f.transform, side));
+                        }
+                    }
+                    foreach (var (t, side) in halves)
+                    {
+                        var w = Pivot(b.center, t, side < 0 ? "WingL" : "WingR");
+                        w.restDir = new Vector3(side, 0, -0.4f); w.length = b.extents.x * 0.6f;
+                        w.stiffness = 160; w.keep = 0.85f; w.gravity = 0; w.maxAngle = 10;
+                        w.flapAngle = 16; w.flapSpeed = 3.5f; w.flapSign = side;
+                    }
+                    break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The hero's office backpack is part of the body mesh. Under the herb basket it is pressed flat onto the back
+        /// (vertex list made by bagmask.py from the body GLB), so the basket sits on the back and the backpack straps read as the basket's.
+        /// </summary>
+        static void FlatBag(GameObject model, HeroOutfit o)
+        {
+            string list = Root + "/Body/backpack_flatten.txt", asset = Root + "/Body/hero_female_body_flatbag.asset";
+            if (!File.Exists(list)) return;
+            SkinnedMeshRenderer body = null;
+            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (r.sharedMesh != null && (body == null || r.sharedMesh.vertexCount > body.sharedMesh.vertexCount)) body = r;
+            if (body == null) return;
+            var flat = AssetDatabase.LoadAssetAtPath<Mesh>(asset);
+            if (flat == null || flat.vertexCount != body.sharedMesh.vertexCount)
+            {
+                var rows = File.ReadAllLines(list).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split(' ')).ToArray();
+                var vs = body.sharedMesh.vertices;
+                // the importer may mirror or scale the axes: read the factor from the vertices themselves and make sure it holds for all
+                var big = rows.OrderByDescending(q => Mathf.Abs(float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture))).First();
+                int bi = int.Parse(big[0]); float k = vs[bi].z / float.Parse(big[1], System.Globalization.CultureInfo.InvariantCulture);
+                int bad = 0;
+                foreach (var q in rows)
+                {
+                    int i = int.Parse(q[0]); if (i >= vs.Length) { bad++; continue; }
+                    float z0 = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture) * k;
+                    if (Mathf.Abs(vs[i].z - z0) > 0.002f * Mathf.Abs(k)) bad++;
+                }
+                if (bad > rows.Length / 20) { Debug.LogError($"[HeroKit] backpack list does not match the body ({bad}/{rows.Length} off) - the backpack stays"); return; }
+                flat = Object.Instantiate(body.sharedMesh); flat.name = body.sharedMesh.name + "_flatbag";
+                foreach (var q in rows) { int i = int.Parse(q[0]); if (i < vs.Length) vs[i].z = float.Parse(q[2], System.Globalization.CultureInfo.InvariantCulture) * k; }
+                flat.vertices = vs; flat.RecalculateBounds();
+                if (AssetDatabase.LoadAssetAtPath<Mesh>(asset) != null) AssetDatabase.DeleteAsset(asset);
+                AssetDatabase.CreateAsset(flat, asset);
+                Debug.Log($"[HeroKit] backpack pressed flat: {rows.Length} vertices, axis factor {k:0.###}, {bad} off");
+            }
+            o.body = body; o.bodyMesh = body.sharedMesh; o.bodyFlatBag = flat;
         }
 
         static void Equip(GameObject model, CharacterParts parts, EquipDef e)
