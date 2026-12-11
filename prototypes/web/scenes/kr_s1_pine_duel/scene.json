@@ -1,0 +1,24 @@
+{
+  "id": "kr_s1_pine_duel",
+  "title": "1구간 · 솔숲 둘레길 대결",
+  "size": [1376, 768],
+  "plate": "plate.jpg",
+  "front": "front.png",
+  "camera": { "fov": 30, "pitchDeg": 22, "dist": 14 },
+  "light": {
+    "hemi":   { "sky": "#ffe7c4", "ground": "#7a5532", "intensity": 1.6 },
+    "sun":    { "color": "#ffc98a", "intensity": 2.6, "offset": [-4, 7, -5] },
+    "fill":   { "color": "#ffe9cf", "intensity": 2.2, "offset": [0.5, 2.5, 10] },
+    "bounce": { "color": "#ff9a4a", "intensity": 0.3, "offset": [1, -4, 5] },
+    "rim":    { "color": "#ffc27a", "intensity": 1.2, "offset": [3, 4, -8] }
+  },
+  "ground": { "mode": "floor", "charPx": 178, "refPx": [688, 560] },
+  "spots": {
+    "hero": { "px": [575, 560], "yawDeg": 35 },
+    "npc":  { "px": [805, 556], "yawDeg": -35, "heightScale": 0.9 }
+  },
+  "shadow": { "color": "#3a1e0a", "tint": [0.5, 0.36, 0.24], "blob": 0.8, "cast": 0.5, "castDir": [0.15, 1] },
+  "grade": { "warm": [1.03, 1.0, 0.95], "lift": [0.05, 0.03, 0.012], "sat": 1.0, "gain": 1.04, "grain": 0.012 },
+  "props": [],
+  "npcs": [ { "id": "sunja", "spot": "npc" } ]
+}

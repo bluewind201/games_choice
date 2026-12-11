@@ -1,0 +1,1986 @@
+{
+  "version": "0.7.0",
+  "mountain_id": "kr_gureumbawi",
+  "title_ko": "구름바위산",
+  "title_en": "Mt. Cloudrock",
+  "country": "KR",
+  "max_altitude_m": 1950,
+  "total_trail_length_m": 5200,
+  "estimated_playtime_minutes": 140,
+  "playable_heroes": [
+    {
+      "slug": "hero_male",
+      "name": "김대리",
+      "label": "김대리 (동양인 남)",
+      "color": "#3d5a96",
+      "desc": "야근 끝나고 외삼촌 손에 끌려온 직장인 등산러"
+    },
+    {
+      "slug": "hero_female",
+      "name": "이대리",
+      "label": "이대리 (동양인 여)",
+      "color": "#d95b72",
+      "desc": "주말 브이로그 찍으러 왔다가 정상까지 등반하는 에이스"
+    },
+    {
+      "slug": "hero_white_male",
+      "name": "알렉스 (Alex)",
+      "label": "알렉스 (백인 남)",
+      "color": "#b83f39",
+      "desc": "체크 셔츠 입고 동네 뒷산인 줄 알고 따라온 배낭여행객"
+    },
+    {
+      "slug": "hero_white_female",
+      "name": "엠마 (Emma)",
+      "label": "엠마 (백인 여)",
+      "color": "#f26c4f",
+      "desc": "강철 체력과 긍정 에너지로 무장한 글로벌 하이킹 마니아"
+    },
+    {
+      "slug": "hero_black_male",
+      "name": "마커스 (Marcus)",
+      "label": "마커스 (흑인 남)",
+      "color": "#e0a938",
+      "desc": "등산로도 댄스 플로어처럼 오르는 그루브 리듬 등산러"
+    },
+    {
+      "slug": "hero_black_female",
+      "name": "조이 (Zoe)",
+      "label": "조이 (흑인 여)",
+      "color": "#8b6bd6",
+      "desc": "기상천외한 등산 패션 수집에 진심인 트레일 크리에이터"
+    }
+  ],
+  "difficulty_tiers": [
+    {
+      "id": "beginner",
+      "order": 0,
+      "name": "하급 · 초보 등산객 투어",
+      "short_label": "🌱 하급 (초급)",
+      "badge_color": "#4fb878",
+      "speed_mult": 1.0,
+      "acorn_mult": 1.0,
+      "judge_window_mult": 1.0,
+      "fake_signal_rate": 0.0,
+      "unlock_rarities": [
+        "common",
+        "uncommon"
+      ],
+      "special_features": [
+        "🎲 5개국 명산 무작위(랜덤) 순서 배정 월드 투어",
+        "🎮 직관적인 Z·X·C 3버튼 미니게임 & 넉넉한 판정",
+        "🎒 일반·고급 괴짜 등산 패션 20종 오픈"
+      ],
+      "desc": "어느 나라 산부터 배정될지는 랜덤! 5개국 명산을 모두 등정하면 중급 난이도와 희귀 장비가 열립니다."
+    },
+    {
+      "id": "intermediate",
+      "order": 1,
+      "name": "중급 · 숙련 알피니스트 투어",
+      "short_label": "🔥 중급",
+      "badge_color": "#f08a32",
+      "speed_mult": 1.24,
+      "acorn_mult": 1.65,
+      "judge_window_mult": 0.86,
+      "fake_signal_rate": 0.14,
+      "unlock_rarities": [
+        "common",
+        "uncommon",
+        "rare",
+        "epic"
+      ],
+      "special_features": [
+        "🔥 3연승 피버(FEVER ×2) 황금 도토리 잭팟 발동!",
+        "🐾 귀여운 동행 펫(황금 다람쥐) 졸졸 팔로워 합류!",
+        "🌌 별빛 반딧불 야간 산행 연출 & 희귀·에픽 장비 9종 추가 해금!",
+        "🌪️ 돌발 절벽·클라이밍·밧줄·출렁다리 변칙 바람 추가"
+      ],
+      "desc": "하급 5개 산 올클리어 달성! 새로운 랜덤 국가 순서와 함께 피버 잭팟·동행 펫·희귀/에픽 아이템이 쏟아집니다."
+    },
+    {
+      "id": "hard",
+      "order": 2,
+      "name": "고급(하드) · 전설의 산악왕 마스터 투어",
+      "short_label": "👑 고급 (하드)",
+      "badge_color": "#e04838",
+      "speed_mult": 1.48,
+      "acorn_mult": 2.5,
+      "judge_window_mult": 0.74,
+      "fake_signal_rate": 0.28,
+      "unlock_rarities": [
+        "common",
+        "uncommon",
+        "rare",
+        "epic",
+        "legendary",
+        "mythic"
+      ],
+      "special_features": [
+        "⚡ 페이크(함정) 신호 회피 & 초고속 익스트림 리듬 대결!",
+        "👑 정상 보스 각성 모드 & 도토리 보상 2.5배 폭발!",
+        "✨ 캐릭터 주변 전설 황금 후광 오라(Aura) & 별빛 발자국 트레일!",
+        "🏆 전설·신화 등급 초희귀 코스튬 7종 & 마스터 황금 정상 인증 프레임 해금!"
+      ],
+      "desc": "중급 5개 산까지 제패한 진정한 산악왕을 위한 극한 도전! 전설·신화 오라 아이템으로 궁극의 정상 인증샷을 완성하세요."
+    }
+  ],
+  "audio_tracks": {
+    "engine": "Google Flow Music (Lyria 3.5)",
+    "bgm": {
+      "trail": "assets/audio/bgm/bgm_trail_breeze.mp3",
+      "minigame": "assets/audio/bgm/bgm_minigame_rush.mp3",
+      "cliff_sudden": "assets/audio/bgm/bgm_cliff_danger.mp3",
+      "lodge": "assets/audio/bgm/bgm_lodge_cozy.mp3",
+      "summit": "assets/audio/bgm/bgm_summit_glory.mp3"
+    },
+    "sfx": {
+      "step_trail": "assets/audio/sfx/sfx_step_trail.mp3",
+      "acorn_pickup": "assets/audio/sfx/sfx_acorn_pickup.mp3",
+      "hit_good": "assets/audio/sfx/sfx_hit_good.mp3",
+      "hit_miss": "assets/audio/sfx/sfx_hit_miss.mp3",
+      "cliff_rope": "assets/audio/sfx/sfx_cliff_rope.mp3",
+      "sudden_alert": "assets/audio/sfx/sfx_sudden_alert.mp3",
+      "win_fanfare": "assets/audio/sfx/sfx_win_fanfare.mp3",
+      "tier_unlock": "assets/audio/sfx/sfx_tier_unlock.mp3"
+    }
+  },
+  "world_mountains": [
+    {
+      "order": 1,
+      "id": "kr_gureumbawi",
+      "country_flag": "🇰🇷",
+      "country_name": "대한민국",
+      "name": "구름바위산 (1,950m)",
+      "summit_m": 1950,
+      "key_tier": "한국 민담 · 화강암 단풍 계곡",
+      "status": "playable",
+      "theme_palette": {
+        "ground": "#c29e63",
+        "foliage": [
+          "#5f8a3a",
+          "#e36b3c",
+          "#f2a33a"
+        ],
+        "sky_tint": "#fbeedd"
+      },
+      "folklore": "금도끼 은도끼 · 선녀와 나무꾼 · 해와 달 오누이 · 콩쥐팥쥐 · 혹부리 도깨비 · 산신령",
+      "desc": "단풍 계곡과 화강암 암릉, 따끈한 해물파전 산장이 반겨주는 한국의 명산 (8구간 · 5.2km)",
+      "biome_style": "korea_autumn_granite",
+      "path_style": "granite_cobble_switchback",
+      "water_color": "#38b6c9",
+      "rock_color": "#9e988e",
+      "cliff_color": "#878178",
+      "terrace_color": "#889e4b",
+      "zone_titles": [
+        "0구간 · 설악 들머리 산문마을",
+        "1구간 · 단풍 계곡 징검다리길",
+        "2구간 · 비선 폭포 출렁다리 협곡",
+        "3구간 · 수직 돌계단 아홉굽이",
+        "4구간 · 공룡 칼바람 화강암 능선",
+        "5구간 · 기암괴석 도깨비 너덜길",
+        "6구간 · 설벽 구름 대피소 깔딱고개",
+        "7구간 · 해발 1,950m 구름바위 정상"
+      ],
+      "treasure_ids": [
+        "treasure_kr_gold_crown",
+        "treasure_kr_haetae_pack",
+        "treasure_kr_ginseng_staff",
+        "treasure_kr_sunmoon_aura"
+      ]
+    },
+    {
+      "order": 2,
+      "id": "jp_fuji",
+      "country_flag": "🇯🇵",
+      "country_name": "일본",
+      "name": "안개벚꽃 화산봉 (3,776m)",
+      "summit_m": 3776,
+      "key_tier": "일본 민담 · 벚꽃 삼나무 숲 & 설산 분화구",
+      "status": "playable",
+      "theme_palette": {
+        "ground": "#a89890",
+        "foliage": [
+          "#f49ac2",
+          "#e86f9a",
+          "#4c7a58"
+        ],
+        "sky_tint": "#fceef5"
+      },
+      "folklore": "모모타로 · 우라시마 타로 · 대나무 공주(카구야) · 혀 잘린 참새 · 학의 보은",
+      "desc": "분홍빛 산벚꽃 숲길과 현무암 돌계단, 구름 위 만년설 분화구가 펼쳐지는 명산!",
+      "biome_style": "japan_torii_sakura_volcano",
+      "path_style": "torii_corridor_bamboo_zigzag",
+      "water_color": "#5ad2c8",
+      "rock_color": "#59565e",
+      "cliff_color": "#45424a",
+      "terrace_color": "#7aa85c",
+      "zone_titles": [
+        "0구간 · 후지 오합목 벚꽃 찻집거리",
+        "1구간 · 주홍 도리이 백단 회랑",
+        "2구간 · 푸른 대나무 숲 노천온천길",
+        "3구간 · 현무암 화산사면 지그재그길",
+        "4구간 · 구름 위 붉은 화산재 바람능선",
+        "5구간 · 카구야 달빛 용암 바위길",
+        "6구간 · 팔합목 만년설 빙벽 오르막",
+        "7구간 · 해발 3,776m 후지 분화구 정상"
+      ],
+      "treasure_ids": [
+        "treasure_jp_maneki_pack",
+        "treasure_jp_kitsune_mask",
+        "treasure_jp_bamboo_lantern",
+        "treasure_jp_sakura_aura"
+      ]
+    },
+    {
+      "order": 3,
+      "id": "ch_matterhorn",
+      "country_flag": "🇨🇭",
+      "country_name": "스위스",
+      "name": "알프스 별빛치즈봉 (4,478m)",
+      "summit_m": 4478,
+      "key_tier": "유럽 동화 · 에메랄드 초원 & 만년빙하 암봉",
+      "status": "playable",
+      "theme_palette": {
+        "ground": "#93b874",
+        "foliage": [
+          "#3d8b57",
+          "#6abf69",
+          "#dbe9f4"
+        ],
+        "sky_tint": "#e6f4ff"
+      },
+      "folklore": "빌헬름 텔(사과 명중) · 알프스 요들 목동 · 피리 부는 사나이 · 브레멘 음악대",
+      "desc": "푸른 알프스 야생화 초원과 퐁듀 샬레 산장, 아찔한 빙하 칼날 능선을 오르는 고산!",
+      "biome_style": "swiss_alpine_chalet_glacier",
+      "path_style": "wide_meadow_viaduct_loop",
+      "water_color": "#45c4e0",
+      "rock_color": "#a8b4be",
+      "cliff_color": "#8796a3",
+      "terrace_color": "#6ac259",
+      "zone_titles": [
+        "0구간 · 체르마트 샬레 목초지 마을",
+        "1구간 · 에델바이스 알프스 야생화 언덕",
+        "2구간 · 돌다리 고가교(비아덕트) 협곡",
+        "3구간 · 풍차 언덕 카우벨 오르막",
+        "4구간 · 빙하 호수 칼날 전망능선",
+        "5구간 · 만년빙 크레바스 로프길",
+        "6구간 · 회른리 설벽 산장 대피소",
+        "7구간 · 해발 4,478m 마터호른 피라미드 정상"
+      ],
+      "treasure_ids": [
+        "treasure_ch_cowbell",
+        "treasure_ch_cuckoo_pack",
+        "treasure_ch_alphorn_staff",
+        "treasure_ch_edelweiss_crown"
+      ]
+    },
+    {
+      "order": 4,
+      "id": "us_yosemite",
+      "country_flag": "🇺🇸",
+      "country_name": "미국",
+      "name": "레드캐니언 하프돔 (2,694m)",
+      "summit_m": 2694,
+      "key_tier": "아메리카 민담 · 거대 세쿼이아 & 붉은 수직 절벽",
+      "status": "playable",
+      "theme_palette": {
+        "ground": "#cf7b4e",
+        "foliage": [
+          "#3f6e43",
+          "#d98236",
+          "#b85233"
+        ],
+        "sky_tint": "#fff0de"
+      },
+      "folklore": "폴 버니언(거인 나무꾼) · 립 밴 윙클 · 존 헨리 · 빅풋 목격담",
+      "desc": "거대 세쿼이아 숲과 붉은 사암 협곡, 손에 땀을 쥐는 수직 화강암 절벽 로프 코스!",
+      "biome_style": "usa_sequoia_canyon_halfdome",
+      "path_style": "sequoia_tunnel_canyon_ledge",
+      "water_color": "#3d9ec9",
+      "rock_color": "#c97248",
+      "cliff_color": "#b05832",
+      "terrace_color": "#9c824c",
+      "zone_titles": [
+        "0구간 · 요세미티 밸리 레인저 캠프",
+        "1구간 · 자이언트 세쿼이아 고목 터널길",
+        "2구간 · 미스트 폭포 무지개 암벽길",
+        "3구간 · 레드캐니언 사암 스위치백",
+        "4구간 · 엘캐피탄 절벽 바람 테라스",
+        "5구간 · 빅풋 발자국 거대 화강암 지대",
+        "6구간 · 하프돔 수직 강철 케이블 벽",
+        "7구간 · 해발 2,694m 하프돔 평원 정상"
+      ],
+      "treasure_ids": [
+        "treasure_us_goldpan_hat",
+        "treasure_us_blueox_pack",
+        "treasure_us_eagle_staff",
+        "treasure_us_starlight_aura"
+      ]
+    },
+    {
+      "order": 5,
+      "id": "ca_banff",
+      "country_flag": "🇨🇦",
+      "country_name": "캐나다",
+      "name": "에메랄드 로키빙하산 (3,400m)",
+      "summit_m": 3400,
+      "key_tier": "북미 설산 전설 · 단풍 침엽수림 & 오로라 빙하호",
+      "status": "playable",
+      "theme_palette": {
+        "ground": "#9eb4c2",
+        "foliage": [
+          "#c93b2b",
+          "#2f6659",
+          "#e6f2fa"
+        ],
+        "sky_tint": "#e4f7f5"
+      },
+      "folklore": "날아가는 카누 · 에메랄드 빙하호 수호신 · 로키 산양 대장 · 벌목꾼 허풍담",
+      "desc": "옥빛 빙하 호수와 붉은 단풍 전나무 숲, 오로라가 춤추는 만년설 로키 대장정!",
+      "biome_style": "canada_moraine_lake_aurora",
+      "path_style": "lake_boardwalk_glacier_ridge",
+      "water_color": "#20c4b7",
+      "rock_color": "#7f92a0",
+      "cliff_color": "#647887",
+      "terrace_color": "#4f8a68",
+      "zone_titles": [
+        "0구간 · 밴프 통나무 카누 선착장",
+        "1구간 · 옥빛 모레인 호수 수상데크길",
+        "2구간 · 붉은 메이플 & 가문비 원시림",
+        "3구간 · 텐피크 빙하 계곡 통나무교",
+        "4구간 · 로키 산양 설원 능선길",
+        "5구간 · 푸른 얼음동굴 크리스탈 협곡",
+        "6구간 · 오로라 설벽 산장 고개",
+        "7구간 · 해발 3,400m 오로라 로키 정상"
+      ],
+      "treasure_ids": [
+        "treasure_ca_maple_pack",
+        "treasure_ca_snowshoes",
+        "treasure_ca_canoe_paddle",
+        "treasure_ca_aurora_aura"
+      ]
+    }
+  ],
+  "weathers": [
+    {
+      "id": "clear",
+      "name": "맑음 · 따스한 오후",
+      "icon": "☀️",
+      "sky_top": "#f2d6ae",
+      "sky_bottom": "#fbeedd",
+      "fog_color": "#f4e2c6",
+      "fog_density": 0.012,
+      "speed_mult": 1.0,
+      "slip_factor": 0.0,
+      "wind_push": 0.0,
+      "temp_drain": 0.0,
+      "bgm_tempo": 116,
+      "desc": "시야가 맑고 걷기 쾌적합니다. 정상 인증샷 선명도 보너스!"
+    },
+    {
+      "id": "rain",
+      "name": "산악 소나기",
+      "icon": "🌧️",
+      "sky_top": "#5d738a",
+      "sky_bottom": "#9ab0c2",
+      "fog_color": "#8ca2b5",
+      "fog_density": 0.025,
+      "speed_mult": 0.9,
+      "slip_factor": 0.45,
+      "wind_push": 0.15,
+      "temp_drain": 0.35,
+      "bgm_tempo": 98,
+      "desc": "돌계단과 징검다리가 미끄럽습니다! 비 오는 날 전용 히든미션(복두꺼비 구출)이 열립니다."
+    },
+    {
+      "id": "wind",
+      "name": "능선 돌풍 · 단풍바람",
+      "icon": "💨",
+      "sky_top": "#e6b88a",
+      "sky_bottom": "#f7dfc2",
+      "fog_color": "#edd1b0",
+      "fog_density": 0.016,
+      "speed_mult": 0.92,
+      "slip_factor": 0.1,
+      "wind_push": 0.85,
+      "temp_drain": 0.2,
+      "bgm_tempo": 124,
+      "desc": "주기적으로 강한 옆바람이 불어 몸이 밀립니다. 바위 뒤에 숨거나 균형을 잡으세요!"
+    },
+    {
+      "id": "fog",
+      "name": "짙은 산안개 · 운해",
+      "icon": "🌫️",
+      "sky_top": "#bfc8cf",
+      "sky_bottom": "#e4eaee",
+      "fog_color": "#d8e0e6",
+      "fog_density": 0.046,
+      "speed_mult": 0.95,
+      "slip_factor": 0.15,
+      "wind_push": 0.05,
+      "temp_drain": 0.15,
+      "bgm_tempo": 92,
+      "desc": "시야가 좁아져 석등 불빛을 따라가야 합니다. 안개 속에서만 숨은 전래동화 비경이 나타납니다!"
+    },
+    {
+      "id": "snow",
+      "name": "고지대 첫눈 · 눈보라",
+      "icon": "❄️",
+      "sky_top": "#9fb8d4",
+      "sky_bottom": "#eef5fc",
+      "fog_color": "#dce8f5",
+      "fog_density": 0.03,
+      "speed_mult": 0.85,
+      "slip_factor": 0.55,
+      "wind_push": 0.4,
+      "temp_drain": 0.8,
+      "bgm_tempo": 104,
+      "desc": "체온이 서서히 떨어집니다! 모닥불·쉼터나 핫팩으로 체온을 유지하세요."
+    }
+  ],
+  "sudden_events": [
+    {
+      "id": "se_cliff_ledge",
+      "name": "🧗 아찔한 절벽 벼랑 게걸음 통과!",
+      "weather_bias": [
+        "wind",
+        "clear",
+        "fog"
+      ],
+      "minigame_type": "cliff_traverse",
+      "stage_prop": "cliff_wall",
+      "is_extreme_action": true,
+      "duration_sec": 14,
+      "reward_acorns": 75,
+      "reward_badge": 1,
+      "fail_penalty": "life_1",
+      "prompt": "등산로가 끊기고 깎아지른 절벽 턱만 남았습니다! 낙석 경고 그림자를 피해 안전한 발판(Z · X · C)으로 붙어 게걸음 돌파하세요!"
+    },
+    {
+      "id": "se_rock_climbing",
+      "name": "⛰️ 수직 암벽 컬러 홀드 클라이밍!",
+      "weather_bias": [
+        "clear",
+        "wind",
+        "snow"
+      ],
+      "minigame_type": "rock_climbing",
+      "stage_prop": "climbing_wall",
+      "is_extreme_action": true,
+      "duration_sec": 15,
+      "reward_acorns": 85,
+      "reward_badge": 1,
+      "fail_penalty": "stamina_40",
+      "prompt": "거대한 수직 바위벽이 길을 막았습니다! 빛나는 컬러 클라이밍 홀드(좌 Z · 중 X · 우 C)를 순서대로 짚어 암벽 꼭대기까지 등반하세요!"
+    },
+    {
+      "id": "se_swinging_rope",
+      "name": "🪢 협곡 위 흔들리는 외줄 밧줄 타기!",
+      "weather_bias": [
+        "wind",
+        "rain",
+        "fog"
+      ],
+      "minigame_type": "rope_swing",
+      "stage_prop": "swinging_rope",
+      "is_extreme_action": true,
+      "duration_sec": 14,
+      "reward_acorns": 80,
+      "reward_badge": 1,
+      "fail_penalty": "life_1",
+      "prompt": "계곡 위 외줄 타잔 밧줄이 바람에 크게 흔들립니다! Z·C로 반동 리듬을 맞춘 뒤 초록 착지 구간에서 X로 건너뛰세요!"
+    },
+    {
+      "id": "se_wobbly_bridge",
+      "name": "🌉 강풍에 출렁이는 흔들다리 건너기!",
+      "weather_bias": [
+        "wind",
+        "rain",
+        "snow"
+      ],
+      "minigame_type": "wobbly_bridge",
+      "stage_prop": "wobbly_bridge",
+      "is_extreme_action": true,
+      "duration_sec": 15,
+      "reward_acorns": 80,
+      "reward_badge": 1,
+      "fail_penalty": "life_1",
+      "prompt": "나무판자 현수교가 돌풍에 좌우로 심하게 기우뚱거립니다! Z(좌측 체중)·C(우측 체중)로 수평을 잡으면서 X로 전진해 완주하세요!"
+    },
+    {
+      "id": "se_hat_gust",
+      "name": "👒 돌풍에 날아간 등산모 사수!",
+      "weather_bias": [
+        "wind",
+        "clear"
+      ],
+      "minigame_type": "catch",
+      "stage_prop": "acorn_baskets",
+      "duration_sec": 12,
+      "reward_acorns": 45,
+      "fail_penalty": "stamina_30",
+      "prompt": "갑자기 돌풍이 불어 모자가 휙 날아갑니다! 반짝이는 방향(Z · X · C)으로 점프해 잡으세요!"
+    },
+    {
+      "id": "se_rockfall",
+      "name": "🪨 낙석 주의보 긴급 회피!",
+      "weather_bias": [
+        "rain",
+        "wind",
+        "snow"
+      ],
+      "minigame_type": "dodge",
+      "stage_prop": "acorn_baskets",
+      "duration_sec": 14,
+      "reward_acorns": 55,
+      "fail_penalty": "life_1",
+      "prompt": "위쪽 비탈에서 둥근 바위가 굴러 내려옵니다! 안전한 칸(Z · X · C)으로 재빨리 피하세요!"
+    },
+    {
+      "id": "se_rain_shelter",
+      "name": "🌦️ 갑작스러운 소나기 정자 대피!",
+      "weather_bias": [
+        "rain"
+      ],
+      "minigame_type": "mash",
+      "stage_prop": "rope_climb",
+      "duration_sec": 10,
+      "reward_acorns": 50,
+      "fail_penalty": "stamina_40",
+      "prompt": "소나기가 억수같이 쏟아집니다! Z·X 번갈아 전력 질주해 정자 처마 밑으로 대피하세요!"
+    },
+    {
+      "id": "se_squirrel_thief",
+      "name": "🐿️ 도토리 날치기 다람쥐 추격!",
+      "weather_bias": [
+        "clear",
+        "fog"
+      ],
+      "minigame_type": "catch",
+      "stage_prop": "acorn_baskets",
+      "duration_sec": 12,
+      "reward_acorns": 65,
+      "fail_penalty": "acorn_15",
+      "prompt": "수풀에서 야생 다람쥐가 도토리 주머니를 노립니다! 손 내미는 레인(Z·X·C)을 탁 치세요!"
+    },
+    {
+      "id": "se_rare_goat_photo",
+      "name": "📸 희귀 산양 & 운해 기습 포토찬스!",
+      "weather_bias": [
+        "fog",
+        "clear",
+        "snow"
+      ],
+      "minigame_type": "timing",
+      "stage_prop": "shutter_frame",
+      "duration_sec": 9,
+      "reward_acorns": 40,
+      "reward_badge": 1,
+      "fail_penalty": "none",
+      "prompt": "바위 위에 전설의 산양이 잠깐 모습을 드러냈습니다! 초록 초점 구간에서 X로 셔터를 누르세요!"
+    },
+    {
+      "id": "se_ice_patch",
+      "name": "🧊 살얼음판 미끄럼 균형 잡기!",
+      "weather_bias": [
+        "snow",
+        "rain"
+      ],
+      "minigame_type": "balance",
+      "stage_prop": "sway_bridge",
+      "duration_sec": 11,
+      "reward_acorns": 50,
+      "fail_penalty": "life_1",
+      "prompt": "등산로에 살얼음이 얼었습니다! Z(왼쪽)·C(오른쪽)로 넘어지지 않게 중심을 유지하세요!"
+    }
+  ],
+  "hidden_missions": [
+    {
+      "id": "hm_golden_axe_pond",
+      "zone_index": 2,
+      "name": "🪓 폭포 뒤 신비한 금도끼 연못",
+      "unlock_hint": "2구간 좌측 계곡길 폭포수 뒤편 비밀 동굴 진입",
+      "weather_req": "any",
+      "npc_slug": "npc_mountain_spirit",
+      "npc_name": "연못 수호 산신령",
+      "folklore": "금도끼 은도끼",
+      "minigame_type": "timing",
+      "stage_prop": "axe_pond",
+      "reward_acorns": 120,
+      "reward_badge": 2,
+      "reward_item_id": "hand_gold_axe",
+      "dialogue": [
+        "허허, 폭포 뒤 숨은 연못까지 찾아오다니 눈썰미가 보통이 아니구나!",
+        "금도끼·은도끼에 욕심내지 말고 정중앙 타이밍(X)에 맞춰 정직한 도끼를 건져 보거라!"
+      ]
+    },
+    {
+      "id": "hm_fog_fairy_robe",
+      "zone_index": 2,
+      "name": "🧚 안개 자욱한 바위 뒤 선녀의 날개옷",
+      "unlock_hint": "산안개(🌫️) 또는 소나기(🌧️) 날씨일 때 2구간 상류 비경 바위 오픈",
+      "weather_req": "fog_or_rain",
+      "npc_slug": "npc_fairy",
+      "npc_name": "막차 급한 선녀 언니",
+      "folklore": "선녀와 나무꾼 (비틀기)",
+      "minigame_type": "memory",
+      "stage_prop": "glowing_stones",
+      "reward_acorns": 130,
+      "reward_badge": 2,
+      "reward_item_id": "acc_fairy_scarf",
+      "dialogue": [
+        "안개가 자욱해서 세탁해 널어 둔 날개옷 바위를 못 찾겠어요! 하늘행 막차 놓치면 월요일 출근 지각인데!",
+        "반짝이는 이끼 바위 순서(Z·X·C)를 기억해서 날개옷을 찾아 주세요!"
+      ]
+    },
+    {
+      "id": "hm_autumn_hermit_tea",
+      "zone_index": 3,
+      "name": "🍵 단풍 절벽 위 흔들바위 다도 시험",
+      "unlock_hint": "3구간 암릉길 흔들바위 전망대 비밀 오솔길",
+      "weather_req": "any",
+      "npc_slug": "npc_woodcutter",
+      "npc_name": "약초꾼 신선 아저씨",
+      "folklore": "신선 놀음에 도끼자루 썩는 줄 모른다",
+      "minigame_type": "timing",
+      "stage_prop": "shutter_frame",
+      "reward_acorns": 140,
+      "reward_badge": 2,
+      "reward_item_id": "head_pot_lid",
+      "dialogue": [
+        "이 가파른 흔들바위까지 올라오다니 장하구먼!",
+        "단풍잎 이슬이 찻잔 한가운데 떨어지는 순간(X) 정확히 받아내면 명품 냄비뚜껑 투구를 주지!"
+      ]
+    },
+    {
+      "id": "hm_rain_toad_rescue",
+      "zone_index": 4,
+      "name": "🐸 소나기 날 콩쥐네 복두꺼비 구출",
+      "unlock_hint": "소나기(🌧️) 날씨에 4구간 능선 옆 물길 샛길 활성화",
+      "weather_req": "rain",
+      "npc_slug": "npc_kongjwi",
+      "npc_name": "콩쥐 사장님과 복두꺼비",
+      "folklore": "콩쥐팥쥐",
+      "minigame_type": "catch",
+      "stage_prop": "leaking_jar",
+      "reward_acorns": 150,
+      "reward_badge": 2,
+      "reward_item_id": "top_toad_raincoat",
+      "dialogue": [
+        "아이고 큰일 났어요! 비가 갑자기 불어나서 우리 산장 마스코트 복두꺼비가 물길에 떠내려가요!",
+        "두꺼비가 튀어 오르는 방향(Z·X·C)을 재빨리 눌러 건져 주세요!"
+      ]
+    },
+    {
+      "id": "hm_goblin_night_market",
+      "zone_index": 5,
+      "name": "👹 석등 불빛 도깨비 야시장 방망이 대결",
+      "unlock_hint": "5구간 바위 너덜길 옆 석등 동굴 진입",
+      "weather_req": "any",
+      "npc_slug": "npc_goblin",
+      "npc_name": "흥부자 참도깨비",
+      "folklore": "혹부리 영감과 도깨비 방망이",
+      "minigame_type": "rhythm",
+      "stage_prop": "rhythm_totem",
+      "reward_acorns": 180,
+      "reward_badge": 3,
+      "reward_item_id": "head_goblin_horn",
+      "dialogue": [
+        "금 나와라 뚝딱! 은 나와라 뚝딱! 인간 등산객이 도깨비 장터까지 어쩐 일이냐!",
+        "내 방망이 북장단(Z·X·C)을 신명 나게 받아치면 도깨비 뿔 머리띠를 선물하마!"
+      ]
+    },
+    {
+      "id": "hm_snow_snowman_spirit",
+      "zone_index": 6,
+      "name": "⛄ 깔딱고개 설산 동자의 온기 나누기",
+      "unlock_hint": "첫눈(❄️) 또는 산안개(🌫️) 날씨에 6구간 대피소 뒤편 눈꽃 바위 개방",
+      "weather_req": "snow_or_fog",
+      "npc_slug": "npc_doto",
+      "npc_name": "설산 수호 다람쥐",
+      "folklore": "설산 산삼 전설",
+      "minigame_type": "mash",
+      "stage_prop": "rope_climb",
+      "reward_acorns": 200,
+      "reward_badge": 3,
+      "reward_item_id": "pack_watermelon",
+      "reward_max_heart": 1,
+      "dialogue": [
+        "얼어붙은 깔딱고개 비경을 찾아내다니 대단해요 찍!",
+        "손발이 꽁꽁 얼지 않게 Z·X·C 번갈아 열기 게이지를 끝까지 올리면 통수박 배낭을 드릴게요!"
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "index": 0,
+      "id": "z0_trailhead",
+      "name": "0구간 · 들머리 마을",
+      "slope_deg": 3,
+      "altitude_start_m": 80,
+      "altitude_end_m": 180,
+      "length_m": 550,
+      "default_weather": "clear",
+      "weather_pool": [
+        "clear",
+        "wind"
+      ],
+      "has_lodge": true,
+      "lodge_name": "🏠 들머리 덕만네 매점",
+      "theme_palette": {
+        "ground": "#c9a870",
+        "foliage": [
+          "#5f8a3a",
+          "#78a347",
+          "#e8873a"
+        ]
+      },
+      "routes": {
+        "left": "약수터 산책길 (완만 · 도토리 풍성)",
+        "right": "주차장 돌계단 지름길 (빠른 돌파)"
+      },
+      "npcs": [
+        {
+          "id": "npc_deokman",
+          "slug": "npc_deokman",
+          "name": "매점 사장 덕만 씨",
+          "role": "tutorial",
+          "expression": "기쁨",
+          "minigame": "catch",
+          "stage_prop": "acorn_baskets",
+          "mg_title": "T2. 생수 진열대 빨리 고르기",
+          "reason": "청바지에 정장 구두 차림으로 산에 왔다고?! 생수 사려면 내 순발력 테스트부터 통과해!",
+          "win_line": "오호라, 눈썰미는 합격이구먼! 시원한 약수 한 병 챙겨 가!",
+          "lose_line": "허허, 아직 잠이 덜 깼구먼! 다시 골라 봐!"
+        },
+        {
+          "id": "npc_shoe_uncle",
+          "slug": "npc_uncle",
+          "name": "등산화 끈 달인 철봉 씨",
+          "role": "normal",
+          "expression": "당황",
+          "minigame": "mash",
+          "stage_prop": "rope_climb",
+          "mg_title": "T1. 등산화 끈 단단히 묶기",
+          "reason": "운동화 끈 풀린 채로 산에 오르면 큰일 나! 10초 안에 꽉 조여 묶어 봐!",
+          "win_line": "매듭이 아주 야무지네! 이제 솔숲으로 올라가도 되겠어!",
+          "lose_line": "에이, 그렇게 느슨하게 묶으면 세 걸음 만에 풀린다니까!"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "id": "z1_pine_trail",
+      "name": "1구간 · 솔숲 둘레길",
+      "slope_deg": 7,
+      "altitude_start_m": 180,
+      "altitude_end_m": 380,
+      "length_m": 680,
+      "default_weather": "clear",
+      "weather_pool": [
+        "clear",
+        "wind",
+        "rain"
+      ],
+      "has_lodge": false,
+      "lodge_name": "솔숲 약수터 정자",
+      "theme_palette": {
+        "ground": "#c29e63",
+        "foliage": [
+          "#4f7a3a",
+          "#6f9a4a",
+          "#f08a32"
+        ]
+      },
+      "routes": {
+        "left": "맨발 황톳길 코스 (약수터 정자 경유)",
+        "right": "솔방울 언덕 코스 (도토리 보너스)"
+      },
+      "npcs": [
+        {
+          "id": "npc_sunja",
+          "slug": "npc_sunja",
+          "name": "맨발 등산 순자 할머니",
+          "role": "normal",
+          "expression": "분노",
+          "minigame": "rhythm",
+          "stage_prop": "rhythm_totem",
+          "mg_title": "1-1. 약수터 박수 체조",
+          "reason": "젊은 사람이 나보다 앞서 가면 내 30년 맨발 등산 기록이 무너져! 체조 박자부터 맞춰 봐!",
+          "win_line": "아이구 박자 감각이 우리 노인정 에이스 못지않네!",
+          "lose_line": "박자가 엉망진창이야! 허리 펴고 다시 해 봐!"
+        },
+        {
+          "id": "npc_doto",
+          "slug": "npc_doto",
+          "name": "다람쥐 도토",
+          "role": "normal",
+          "expression": "기쁨",
+          "minigame": "catch",
+          "stage_prop": "acorn_baskets",
+          "mg_title": "1-2. 겨울 도토리 통행세 지키기",
+          "reason": "찍찍! 이 솔숲은 내 구역이야! 바구니 속 도토리를 지키는 자만 지나갈 수 있다 찍!",
+          "win_line": "찍… 손놀림이 날다람쥐급이네! 지나가도 좋아 찍!",
+          "lose_line": "히히, 도토리 잘 먹겠습니다 찍!"
+        },
+        {
+          "id": "npc_mikyeong",
+          "slug": "npc_bongsoon",
+          "name": "산악회 총무 미경 씨",
+          "role": "boss",
+          "expression": "당황",
+          "minigame": "timing",
+          "stage_prop": "shutter_frame",
+          "mg_title": "1-3. 산악회 10인 무깜빡 단체 사진",
+          "reason": "단체 사진에 한 명이라도 눈 감으면 회장님께 혼나요! 전원 눈 뜬 순간(X) 셔터 좀 눌러주세요!",
+          "win_line": "와아! 10명 전원 눈 동그랗게 떴어요! 단톡방 프사 건졌다!",
+          "lose_line": "으악! 부회장님이 눈을 반쯤 감으셨잖아요! 한 장만 다시요!"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "id": "z2_valley_bridge",
+      "name": "2구간 · 계곡 다리길",
+      "slope_deg": 11,
+      "altitude_start_m": 380,
+      "altitude_end_m": 650,
+      "length_m": 740,
+      "default_weather": "clear",
+      "weather_pool": [
+        "clear",
+        "rain",
+        "fog"
+      ],
+      "has_lodge": true,
+      "lodge_name": "🏠 봉순 이모네 계곡 산장",
+      "theme_palette": {
+        "ground": "#b99a64",
+        "foliage": [
+          "#5f8a3a",
+          "#e36b3c",
+          "#f2a33a"
+        ]
+      },
+      "routes": {
+        "left": "옥빛 계곡 징검다리 & 폭포 비경길 (히든 연못 연결)",
+        "right": "출렁다리 직통 능선길"
+      },
+      "npcs": [
+        {
+          "id": "npc_woodcutter",
+          "slug": "npc_woodcutter",
+          "name": "등산로 정비 나무꾼 아저씨",
+          "role": "normal",
+          "expression": "지침",
+          "minigame": "timing",
+          "stage_prop": "axe_pond",
+          "mg_title": "2-1. 연못에 빠진 내 쇠도끼 건지기",
+          "reason": "도끼를 연못에 빠뜨렸더니 산신령님이 자꾸 부담스럽게 금도끼를 주시네! 내 쇠도끼만 건져 줘!",
+          "win_line": "맞아 맞아! 이 투박한 쇠도끼가 내 손에 딱 맞거든! 고마워!",
+          "lose_line": "아이고, 금도끼를 고르면 욕심쟁이라고 혼난다니까!"
+        },
+        {
+          "id": "npc_bridge_guard",
+          "slug": "npc_junpyo",
+          "name": "출렁다리 겁쟁이 등산객",
+          "role": "normal",
+          "expression": "당황",
+          "minigame": "balance",
+          "stage_prop": "sway_bridge",
+          "mg_title": "2-4. 흔들흔들 출렁다리 중심 잡기",
+          "reason": "계곡 바람 때문에 출렁다리가 너무 흔들려요! Z·C로 중심 잡는 시범 좀 보여주세요!",
+          "win_line": "우와, 흔들리는 다리 위를 춤추듯 건너시네요!",
+          "lose_line": "으아악! 같이 흔들리면 더 무섭잖아요!"
+        },
+        {
+          "id": "npc_bongsoon",
+          "slug": "npc_bongsoon",
+          "name": "계곡 산장 봉순 이모",
+          "role": "boss",
+          "expression": "기쁨",
+          "minigame": "catch",
+          "stage_prop": "pancake_griddle",
+          "mg_title": "2-3. 산장 철판 해물파전 3연속 뒤집기",
+          "reason": "누가 우리 산장 파전이 덜 바삭하대?! 불판 3칸(Z·X·C) 노릇해질 때 기가 막히게 뒤집어 봐!",
+          "win_line": "캬~ 소리부터 바삭하네! 산장 명예 셰프로 임명한다!",
+          "lose_line": "에그머니나, 아까운 오징어 다 탔잖아!"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "id": "z3_autumn_stairs",
+      "name": "3구간 · 단풍 오르막",
+      "slope_deg": 17,
+      "altitude_start_m": 650,
+      "altitude_end_m": 960,
+      "length_m": 760,
+      "default_weather": "wind",
+      "weather_pool": [
+        "clear",
+        "wind",
+        "rain"
+      ],
+      "has_lodge": false,
+      "lodge_name": "단풍 정자 쉼터",
+      "theme_palette": {
+        "ground": "#b9955a",
+        "foliage": [
+          "#e0552e",
+          "#f08a32",
+          "#f2b23a",
+          "#d2402a"
+        ]
+      },
+      "routes": {
+        "left": "단풍 터널 오솔길 (오누이 떡고개)",
+        "right": "깔딱 돌계단 암릉길 (흔들바위 히든 연결)"
+      },
+      "npcs": [
+        {
+          "id": "npc_junpyo",
+          "slug": "npc_junpyo",
+          "name": "등산 브이로거 준표",
+          "role": "normal",
+          "expression": "기쁨",
+          "minigame": "timing",
+          "stage_prop": "shutter_frame",
+          "mg_title": "3-1. 흔들리는 셀카봉 황금 앵글",
+          "reason": "여러분 안녕하세요! 구독자 떡상 각 나오게 단풍 베스트 앵글(X) 한 방만 찍어 주세요!",
+          "win_line": "대박! 썸네일 각 제대로 뽑혔습니다! 좋아요 구독 알림설정~!",
+          "lose_line": "앗 제 콧구멍만 크게 찍혔잖아요! 재촬영 가실게요!"
+        },
+        {
+          "id": "npc_siblings",
+          "slug": "npc_fairy",
+          "name": "떡 보따리 오누이",
+          "role": "normal",
+          "expression": "당황",
+          "minigame": "rhythm",
+          "stage_prop": "rhythm_totem",
+          "mg_title": "3-6. 호랑이 등산객에게 박자 맞춰 떡 던지기",
+          "reason": "고개마다 배고픈 호랑이 산악회원들이 '떡 하나 주면 안 잡아먹지~' 하며 기다려요!",
+          "win_line": "휴우, 박자 맞춰 인절미를 나눠 드렸더니 모두 행복해하셨어요!",
+          "lose_line": "떡 보따리를 놓쳐서 나무 위로 도망쳐야 해요!"
+        },
+        {
+          "id": "npc_uncle",
+          "slug": "npc_uncle",
+          "name": "동호회 철봉 아저씨",
+          "role": "boss",
+          "expression": "분노",
+          "minigame": "stair_race",
+          "stage_prop": "stair_sprint",
+          "mg_title": "3-3. 단풍 돌계단 오르기 경주",
+          "reason": "젊은 친구가 내 앞으로 추월하면 산악회 단톡방에서 내 체면이 말이 아니지! 계단 끝까지 승부다!",
+          "win_line": "헉… 헉… 요즘 직장인 하체 힘이 보통이 아니구먼! 내가 졌어!",
+          "lose_line": "으하하! 역시 등산은 경력이야! 천천히 따라오게!"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "id": "z4_windy_ridge",
+      "name": "4구간 · 능선 바람길",
+      "slope_deg": 22,
+      "altitude_start_m": 960,
+      "altitude_end_m": 1280,
+      "length_m": 720,
+      "default_weather": "wind",
+      "weather_pool": [
+        "wind",
+        "rain",
+        "fog"
+      ],
+      "has_lodge": true,
+      "lodge_name": "🏠 콩쥐 사장님네 능선 산장",
+      "theme_palette": {
+        "ground": "#ab9367",
+        "foliage": [
+          "#d96b2b",
+          "#6f9a4a",
+          "#c9472b"
+        ]
+      },
+      "routes": {
+        "left": "바람막이 숲길 (비 오는 날 두꺼비 물길 연결)",
+        "right": "칼바람 전망 능선길 (보너스 배지)"
+      },
+      "npcs": [
+        {
+          "id": "npc_manager_kang",
+          "slug": "npc_manager_kang",
+          "name": "무릎 아픈 강 부장님",
+          "role": "normal",
+          "expression": "지침",
+          "minigame": "rhythm",
+          "stage_prop": "rhythm_totem",
+          "mg_title": "4-1. 부하직원 몰래 무릎 보호대 감기",
+          "reason": "쉿! 뒤따라오는 팀원들 눈치채기 전에 리듬 맞춰서 내 무릎 보호대 좀 몰래 감아 주게!",
+          "win_line": "오오, 테이핑이 예술이야! 다시 스무 살 무릎으로 돌아간 기분일세!",
+          "lose_line": "아야야! 너무 세게 잡아당기면 비명 나온다니까!"
+        },
+        {
+          "id": "npc_traveler",
+          "slug": "npc_deokman",
+          "name": "롱패딩 여민 나그네",
+          "role": "normal",
+          "expression": "기본",
+          "minigame": "balance",
+          "stage_prop": "sway_bridge",
+          "mg_title": "4-6. 북풍과 해님 온도 게이지 밀당",
+          "reason": "능선 바람 신(Z)과 해님(C)이 제 패딩 벗기기 내기 중이래요! 적당한 온도를 맞춰 주세요!",
+          "win_line": "아~ 따스하니 절로 지퍼를 열게 되네요! 해님의 승리!",
+          "lose_line": "으으 추워! 지퍼 끝까지 잠글래요!"
+        },
+        {
+          "id": "npc_kongjwi",
+          "slug": "npc_kongjwi",
+          "name": "능선 산장 콩쥐 사장님",
+          "role": "boss",
+          "expression": "감동",
+          "minigame": "catch",
+          "stage_prop": "leaking_jar",
+          "mg_title": "4-7. 깨진 물항아리 구멍 막기",
+          "reason": "얄미운 팥쥐가 산장 물항아리에 구멍을 내 놨어요! 새는 구멍(Z·X·C)을 막아 라면 물을 채워 주세요!",
+          "win_line": "고마워요! 복두꺼비랑 함께 막아 준 덕분에 손님들 산장 라면을 끓일 수 있겠어요!",
+          "lose_line": "어쩌나, 항아리 물이 다 빠져 버렸어요!"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "id": "z5_rocky_scree",
+      "name": "5구간 · 바위 너덜길",
+      "slope_deg": 30,
+      "altitude_start_m": 1280,
+      "altitude_end_m": 1580,
+      "length_m": 680,
+      "default_weather": "fog",
+      "weather_pool": [
+        "fog",
+        "wind",
+        "snow"
+      ],
+      "has_lodge": false,
+      "lodge_name": "바위 그늘 비박 쉼터",
+      "theme_palette": {
+        "ground": "#9d978e",
+        "foliage": [
+          "#4f7a3a",
+          "#c9472b",
+          "#8a9485"
+        ]
+      },
+      "routes": {
+        "left": "석등 바위 동굴길 (도깨비 야시장 연결)",
+        "right": "수직 로프 직벽 코스"
+      },
+      "npcs": [
+        {
+          "id": "npc_mint",
+          "slug": "npc_sunja",
+          "name": "발자국 탐정 등산객",
+          "role": "normal",
+          "expression": "당황",
+          "minigame": "memory",
+          "stage_prop": "glowing_stones",
+          "mg_title": "5-1. 반짝이는 바위 발자국 기억하기",
+          "reason": "안개 낀 바위길에서는 앞서간 발자국 순서를 정확히 밟아야 미끄러지지 않아요!",
+          "win_line": "정확해요! 이제 까다로운 너덜길도 문제없겠어요!",
+          "lose_line": "앗, 엉뚱한 바위를 밟아서 기우뚱했어요!"
+        },
+        {
+          "id": "npc_singer_gramps",
+          "slug": "npc_goblin",
+          "name": "노래주머니 도깨비 악사",
+          "role": "normal",
+          "expression": "기쁨",
+          "minigame": "rhythm",
+          "stage_prop": "rhythm_totem",
+          "mg_title": "5-6. 혹 떼는 도깨비 3음 메아리",
+          "reason": "산울림 메아리 3음 장단(Z·X·C)을 틀리지 않고 받아치면 피로 혹을 떼어 주지!",
+          "win_line": "얼씨구 절씨구! 산 전체가 울릴 만큼 기막힌 목청이로구나!",
+          "lose_line": "음정이 삑사리 났구나! 혹 하나 더 붙여 줄까 보다!"
+        },
+        {
+          "id": "npc_rescue_kang",
+          "slug": "npc_rescue_kang",
+          "name": "산악구조 강철 대원",
+          "role": "boss",
+          "expression": "분노",
+          "minigame": "mash",
+          "stage_prop": "rope_climb",
+          "mg_title": "5-3. 구호 맞춰 암벽 밧줄 당기기",
+          "reason": "산악구조 에이스보다 밧줄 구간을 빨리 주파하겠다고? Z·X·C 전신 로프 등반 승부다!",
+          "win_line": "경이로운 악력입니다! 명예 산악구조대원으로 스카우트하고 싶군요!",
+          "lose_line": "안전 로프는 급하게 당기면 손 미끄러집니다! 자세 다시 잡으세요!"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "id": "z6_misty_pass",
+      "name": "6구간 · 깔딱고개",
+      "slope_deg": 38,
+      "altitude_start_m": 1580,
+      "altitude_end_m": 1860,
+      "length_m": 620,
+      "default_weather": "snow",
+      "weather_pool": [
+        "snow",
+        "fog",
+        "wind"
+      ],
+      "has_lodge": true,
+      "lodge_name": "🏠 구름 대피소 (최종 정비소)",
+      "theme_palette": {
+        "ground": "#b8c4cf",
+        "foliage": [
+          "#5c7668",
+          "#dce8f5",
+          "#9fb8d4"
+        ]
+      },
+      "routes": {
+        "left": "눈꽃 대피소 우회길 (눈꽃 동자 히든 연결)",
+        "right": "안개 깔딱 직등 계단"
+      },
+      "npcs": [
+        {
+          "id": "npc_hotpack_hiker",
+          "slug": "npc_manager_kang",
+          "name": "덜덜 떠는 산린이",
+          "role": "normal",
+          "expression": "지침",
+          "minigame": "mash",
+          "stage_prop": "rope_climb",
+          "mg_title": "6-4. 체온 사수 핫팩 흔들기",
+          "reason": "깔딱고개 칼바람에 손이 꽁꽁 얼었어요! 같이 핫팩을 마구 흔들어 열을 내요!",
+          "win_line": "후아~ 핫팩이 뜨끈뜨끈 달아올랐어요! 살 것 같다!",
+          "lose_line": "에취! 아직 핫팩이 미지근해요!"
+        },
+        {
+          "id": "npc_rival",
+          "slug": "npc_uncle",
+          "name": "안개 속 라이벌 등산객",
+          "role": "boss",
+          "expression": "분노",
+          "minigame": "stair_race",
+          "stage_prop": "stair_sprint",
+          "mg_title": "6-3. 깔딱고개 라이벌 결승 경주",
+          "reason": "들머리 매점 덕만 할아버지의 손자로서 정상 첫 발자국은 절대 양보 못 한다!",
+          "win_line": "이 가파른 깔딱고개에서 나를 제치다니… 정상석이 당신을 기다리고 있어요!",
+          "lose_line": "깔딱고개의 벽은 높다! 호흡을 가다듬고 다시 덤벼라!"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "id": "z7_cloud_summit",
+      "name": "7구간 · 정상 구름바위 (1,950m)",
+      "slope_deg": 12,
+      "altitude_start_m": 1860,
+      "altitude_end_m": 1950,
+      "length_m": 450,
+      "default_weather": "clear",
+      "weather_pool": [
+        "clear",
+        "fog"
+      ],
+      "has_lodge": false,
+      "lodge_name": "📸 구름바위 정상석 포토존",
+      "theme_palette": {
+        "ground": "#a39d93",
+        "foliage": [
+          "#ffffff",
+          "#f2b23a",
+          "#6f9a4a"
+        ]
+      },
+      "routes": {
+        "left": "운해 일출 전망대길",
+        "right": "정상석 정면 계단"
+      },
+      "npcs": [
+        {
+          "id": "npc_mountain_spirit",
+          "slug": "npc_mountain_spirit",
+          "name": "구름바위 산신령",
+          "role": "final_boss",
+          "expression": "감동",
+          "minigame": "medley",
+          "stage_prop": "rhythm_totem",
+          "mg_title": "7-F. 구름바위 산신령 최종 메들리 한판",
+          "reason": "허허허! 꽃화관에 대파까지 들고 1,950m 구름 위까지 올라오다니! 산신령과 마지막 축제를 벌여 보자!",
+          "win_line": "장하다 산린이야! 이제 구름바위산 정상석에서 세상에서 제일 웃긴 인증샷을 남기거라!",
+          "lose_line": "허허, 정상 바람에 긴장했느냐! 숨 고르고 다시 놀아 보자!"
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "head_none",
+      "slot": "head",
+      "rarity": "common",
+      "min_tier": 0,
+      "name": "기본 맨머리",
+      "price_acorns": 0,
+      "price_badges": 0,
+      "color": "#222222",
+      "funny_tag": ""
+    },
+    {
+      "id": "head_flower_helmet",
+      "slot": "head",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "안전모 위 핑크 꽃화관",
+      "price_acorns": 140,
+      "price_badges": 0,
+      "color": "#ff7ab8",
+      "funny_tag": "안전제일 꽃미남"
+    },
+    {
+      "id": "head_pot_lid",
+      "slot": "head",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "양은 냄비 뚜껑 투구",
+      "price_acorns": 180,
+      "price_badges": 1,
+      "color": "#e2b857",
+      "funny_tag": "라면 끓일 준비 완료"
+    },
+    {
+      "id": "head_goblin_horn",
+      "slot": "head",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "도깨비 외뿔 머리띠",
+      "price_acorns": 0,
+      "price_badges": 2,
+      "color": "#e04838",
+      "funny_tag": "도깨비 야시장 보상"
+    },
+    {
+      "id": "head_alpine_feather",
+      "slot": "head",
+      "rarity": "rare",
+      "min_tier": 1,
+      "name": "알프스 요들 깃털 모자",
+      "price_acorns": 340,
+      "price_badges": 2,
+      "color": "#2e8b57",
+      "funny_tag": "[중급 해금] 요들레이히~"
+    },
+    {
+      "id": "head_neon_headset",
+      "slot": "head",
+      "rarity": "epic",
+      "min_tier": 1,
+      "name": "RGB 게이밍 고양이 헤드셋",
+      "price_acorns": 460,
+      "price_badges": 3,
+      "color": "#00e5ff",
+      "funny_tag": "[중급 해금] 산속에서도 풀프레임"
+    },
+    {
+      "id": "head_dragon_crown",
+      "slot": "head",
+      "rarity": "legendary",
+      "min_tier": 2,
+      "name": "구름 용왕 황금 면류관",
+      "price_acorns": 780,
+      "price_badges": 5,
+      "color": "#ffd700",
+      "funny_tag": "[하드 전용] 황금 왕관 발광!"
+    },
+    {
+      "id": "top_suit",
+      "slot": "top",
+      "rarity": "common",
+      "min_tier": 0,
+      "name": "야근 후 정장 자켓",
+      "price_acorns": 0,
+      "price_badges": 0,
+      "color": "#3d5a96",
+      "funny_tag": "기본 직장인룩"
+    },
+    {
+      "id": "top_neon_vest",
+      "slot": "top",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "산악회 형광 조끼",
+      "price_acorns": 110,
+      "price_badges": 0,
+      "color": "#9be03a",
+      "funny_tag": "1km 밖에서도 보임"
+    },
+    {
+      "id": "top_toad_raincoat",
+      "slot": "top",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "복두꺼비 노란 우비",
+      "price_acorns": 0,
+      "price_badges": 2,
+      "color": "#f5c838",
+      "funny_tag": "소나기 히든 보상"
+    },
+    {
+      "id": "top_royal_cape",
+      "slot": "top",
+      "rarity": "rare",
+      "min_tier": 1,
+      "name": "알피니스트 진홍 벨벳 망토",
+      "price_acorns": 380,
+      "price_badges": 2,
+      "color": "#c92a42",
+      "funny_tag": "[중급 해금] 바람 불면 멋짐 2배"
+    },
+    {
+      "id": "top_astro_suit",
+      "slot": "top",
+      "rarity": "legendary",
+      "min_tier": 2,
+      "name": "성층권 우주인 등산복",
+      "price_acorns": 820,
+      "price_badges": 5,
+      "color": "#e8f0f8",
+      "funny_tag": "[하드 전용] 산소통 풀장착"
+    },
+    {
+      "id": "bottom_slacks",
+      "slot": "bottom",
+      "rarity": "common",
+      "min_tier": 0,
+      "name": "정장 슬랙스",
+      "price_acorns": 0,
+      "price_badges": 0,
+      "color": "#282c37",
+      "funny_tag": ""
+    },
+    {
+      "id": "bottom_floral_pants",
+      "slot": "bottom",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "할머니 꽃무늬 몸빼",
+      "price_acorns": 120,
+      "price_badges": 0,
+      "color": "#e84a7f",
+      "funny_tag": "하체 가동범위 200%"
+    },
+    {
+      "id": "bottom_disco_bell",
+      "slot": "bottom",
+      "rarity": "epic",
+      "min_tier": 1,
+      "name": "미러볼 스팽글 나팔바지",
+      "price_acorns": 420,
+      "price_badges": 3,
+      "color": "#9b5de5",
+      "funny_tag": "[중급 해금] 돌계단 댄스왕"
+    },
+    {
+      "id": "bottom_tiger_pants",
+      "slot": "bottom",
+      "rarity": "legendary",
+      "min_tier": 2,
+      "name": "전설의 백호 무늬 바지",
+      "price_acorns": 740,
+      "price_badges": 4,
+      "color": "#f4f6f8",
+      "funny_tag": "[하드 전용] 산신령 호랑이 기운"
+    },
+    {
+      "id": "shoes_sneakers",
+      "slot": "shoes",
+      "rarity": "common",
+      "min_tier": 0,
+      "name": "출퇴근 운동화",
+      "price_acorns": 0,
+      "price_badges": 0,
+      "color": "#d8dde3",
+      "funny_tag": ""
+    },
+    {
+      "id": "shoes_flippers",
+      "slot": "shoes",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "노란 잠수 오리발",
+      "price_acorns": 160,
+      "price_badges": 0,
+      "color": "#ffcc29",
+      "funny_tag": "산에서 왜 이걸?!"
+    },
+    {
+      "id": "shoes_spring_boots",
+      "slot": "shoes",
+      "rarity": "rare",
+      "min_tier": 1,
+      "name": "통통 코일 스프링 부츠",
+      "price_acorns": 360,
+      "price_badges": 2,
+      "color": "#ff6b35",
+      "funny_tag": "[중급 해금] 발걸음 탄력 상승"
+    },
+    {
+      "id": "shoes_cloud_walkers",
+      "slot": "shoes",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "name": "풍운아 구름 날개 신발",
+      "price_acorns": 920,
+      "price_badges": 6,
+      "color": "#7ce8ff",
+      "funny_tag": "[하드 신화] 별빛 구름 트레일!"
+    },
+    {
+      "id": "pack_office",
+      "slot": "backpack",
+      "rarity": "common",
+      "min_tier": 0,
+      "name": "노트북 백팩",
+      "price_acorns": 0,
+      "price_badges": 0,
+      "color": "#7c5c38",
+      "funny_tag": ""
+    },
+    {
+      "id": "pack_watermelon",
+      "slot": "backpack",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "통수박 아이스 배낭",
+      "price_acorns": 220,
+      "price_badges": 1,
+      "color": "#2f8f46",
+      "funny_tag": "정상 화채용"
+    },
+    {
+      "id": "pack_gimbap",
+      "slot": "backpack",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "특대형 충무김밥 배낭",
+      "price_acorns": 190,
+      "price_badges": 0,
+      "color": "#232629",
+      "funny_tag": "참기름 고소한 향"
+    },
+    {
+      "id": "pack_cheese_fondue",
+      "slot": "backpack",
+      "rarity": "rare",
+      "min_tier": 1,
+      "name": "스위스 치즈 퐁듀 냄비 배낭",
+      "price_acorns": 390,
+      "price_badges": 2,
+      "color": "#f4b942",
+      "funny_tag": "[중급 해금] 고소한 치즈 향기"
+    },
+    {
+      "id": "pack_golden_taiyaki",
+      "slot": "backpack",
+      "rarity": "epic",
+      "min_tier": 1,
+      "name": "황금 슈크림 붕어빵 배낭",
+      "price_acorns": 490,
+      "price_badges": 3,
+      "color": "#f0a22e",
+      "funny_tag": "[중급 해금] 겨울 산행 필수품"
+    },
+    {
+      "id": "pack_rocket_jetpack",
+      "slot": "backpack",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "name": "은하계 미니 트윈 제트팩",
+      "price_acorns": 980,
+      "price_badges": 6,
+      "color": "#ff4d6d",
+      "funny_tag": "[하드 신화] 추진 불꽃 이펙트!"
+    },
+    {
+      "id": "hand_none",
+      "slot": "hand",
+      "rarity": "common",
+      "min_tier": 0,
+      "name": "맨손",
+      "price_acorns": 0,
+      "price_badges": 0,
+      "color": "#cccccc",
+      "funny_tag": ""
+    },
+    {
+      "id": "hand_green_onion",
+      "slot": "hand",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "싱싱한 왕대파 스틱",
+      "price_acorns": 150,
+      "price_badges": 0,
+      "color": "#4eb84e",
+      "funny_tag": "파전 재료 겸용"
+    },
+    {
+      "id": "hand_gold_axe",
+      "slot": "hand",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "산신령의 황금 도끼 스틱",
+      "price_acorns": 0,
+      "price_badges": 2,
+      "color": "#ffd23f",
+      "funny_tag": "폭포 연못 히든 보상"
+    },
+    {
+      "id": "hand_rainbow_poles",
+      "slot": "hand",
+      "rarity": "epic",
+      "min_tier": 1,
+      "name": "쌍무지개 프리즘 등산스틱",
+      "price_acorns": 480,
+      "price_badges": 3,
+      "color": "#ff70a6",
+      "funny_tag": "[중급 해금] 휘두르면 무지개빛"
+    },
+    {
+      "id": "hand_thunder_staff",
+      "slot": "hand",
+      "rarity": "legendary",
+      "min_tier": 2,
+      "name": "천둥 번개 도깨비 금강저",
+      "price_acorns": 860,
+      "price_badges": 5,
+      "color": "#4cc9f0",
+      "funny_tag": "[하드 전용] 짜릿한 번개 스파크!"
+    },
+    {
+      "id": "acc_none",
+      "slot": "acc",
+      "rarity": "common",
+      "min_tier": 0,
+      "name": "장신구 없음",
+      "price_acorns": 0,
+      "price_badges": 0,
+      "color": "#ffffff",
+      "funny_tag": ""
+    },
+    {
+      "id": "acc_spirit_beard",
+      "slot": "acc",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "구름 산신령 흰 수염",
+      "price_acorns": 200,
+      "price_badges": 1,
+      "color": "#f5f7fa",
+      "funny_tag": "산신령도 깜짝 놀람"
+    },
+    {
+      "id": "acc_fairy_scarf",
+      "slot": "acc",
+      "rarity": "uncommon",
+      "min_tier": 0,
+      "name": "선녀의 구름 날개 머플러",
+      "price_acorns": 0,
+      "price_badges": 2,
+      "color": "#9be7ff",
+      "funny_tag": "안개 선녀 히든 보상"
+    },
+    {
+      "id": "acc_pet_squirrel",
+      "slot": "acc",
+      "rarity": "rare",
+      "min_tier": 1,
+      "name": "어깨 위 황금 다람쥐 친구",
+      "price_acorns": 410,
+      "price_badges": 2,
+      "color": "#f5b700",
+      "funny_tag": "[중급 해금] 귀여운 동행 펫!"
+    },
+    {
+      "id": "acc_aurora_muffler",
+      "slot": "acc",
+      "rarity": "epic",
+      "min_tier": 1,
+      "name": "오로라 은하수 롱 머플러",
+      "price_acorns": 520,
+      "price_badges": 3,
+      "color": "#72efdd",
+      "funny_tag": "[중급 해금] 영롱한 오로라 빛"
+    },
+    {
+      "id": "acc_golden_halo_aura",
+      "slot": "acc",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "name": "전설 산악왕 황금 후광 오라",
+      "price_acorns": 1100,
+      "price_badges": 7,
+      "color": "#ffd700",
+      "funny_tag": "[하드 신화] 360도 황금 오라 링!"
+    },
+    {
+      "id": "treasure_kr_gold_crown",
+      "slot": "head",
+      "rarity": "rare",
+      "min_tier": 0,
+      "is_country_treasure": true,
+      "country_id": "kr_gureumbawi",
+      "country_flag": "🇰🇷",
+      "name": "🇰🇷 천년 신라 황금 금관",
+      "price_acorns": 280,
+      "price_badges": 2,
+      "color": "#ffd700",
+      "funny_tag": "[한국 보물·희귀] 출(出)자 황금 장식과 비취 곡옥"
+    },
+    {
+      "id": "treasure_kr_haetae_pack",
+      "slot": "backpack",
+      "rarity": "epic",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "kr_gureumbawi",
+      "country_flag": "🇰🇷",
+      "name": "🇰🇷 수호신 황금 해태 배낭",
+      "price_acorns": 440,
+      "price_badges": 3,
+      "color": "#e8c547",
+      "funny_tag": "[한국 보물·에픽] 액운을 막아주는 귀여운 해치 조각상"
+    },
+    {
+      "id": "treasure_kr_ginseng_staff",
+      "slot": "hand",
+      "rarity": "legendary",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "kr_gureumbawi",
+      "country_flag": "🇰🇷",
+      "name": "🇰🇷 산신령 천년 황금산삼 지팡이",
+      "price_acorns": 680,
+      "price_badges": 4,
+      "color": "#f5b700",
+      "funny_tag": "[한국 보물·전설] 영롱한 황금 뿌리와 초록 잎사귀"
+    },
+    {
+      "id": "treasure_kr_sunmoon_aura",
+      "slot": "acc",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "is_country_treasure": true,
+      "country_id": "kr_gureumbawi",
+      "country_flag": "🇰🇷",
+      "name": "🇰🇷 일월오봉도 해·달 왕실 후광",
+      "price_acorns": 960,
+      "price_badges": 6,
+      "color": "#ff595e",
+      "funny_tag": "[한국 보물·신화] 붉은 해와 달이 도는 왕실 금박 오라!"
+    },
+    {
+      "id": "treasure_jp_maneki_pack",
+      "slot": "backpack",
+      "rarity": "rare",
+      "min_tier": 0,
+      "is_country_treasure": true,
+      "country_id": "jp_fuji",
+      "country_flag": "🇯🇵",
+      "name": "🇯🇵 황금 마네키네코 복배낭",
+      "price_acorns": 290,
+      "price_badges": 2,
+      "color": "#ffd166",
+      "funny_tag": "[일본 보물·희귀] 손 흔들며 도토리 복을 부르는 금고양이"
+    },
+    {
+      "id": "treasure_jp_kitsune_mask",
+      "slot": "head",
+      "rarity": "epic",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "jp_fuji",
+      "country_flag": "🇯🇵",
+      "name": "🇯🇵 천년 여우불 키츠네 가면관",
+      "price_acorns": 450,
+      "price_badges": 3,
+      "color": "#ff4d6d",
+      "funny_tag": "[일본 보물·에픽] 푸른 도깨비불이 맴도는 백여우 가면"
+    },
+    {
+      "id": "treasure_jp_bamboo_lantern",
+      "slot": "hand",
+      "rarity": "legendary",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "jp_fuji",
+      "country_flag": "🇯🇵",
+      "name": "🇯🇵 카구야 공주의 달빛 대나무통",
+      "price_acorns": 700,
+      "price_badges": 4,
+      "color": "#80ed99",
+      "funny_tag": "[일본 보물·전설] 청죽 마디에서 뿜어져 나오는 황금 달빛"
+    },
+    {
+      "id": "treasure_jp_sakura_aura",
+      "slot": "acc",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "is_country_treasure": true,
+      "country_id": "jp_fuji",
+      "country_flag": "🇯🇵",
+      "name": "🇯🇵 후지 초승달 벚꽃 폭풍 오라",
+      "price_acorns": 980,
+      "price_badges": 6,
+      "color": "#ff85a1",
+      "funny_tag": "[일본 보물·신화] 초승달 고리와 분홍 벚꽃잎 360도 선회!"
+    },
+    {
+      "id": "treasure_ch_cowbell",
+      "slot": "acc",
+      "rarity": "rare",
+      "min_tier": 0,
+      "is_country_treasure": true,
+      "country_id": "ch_matterhorn",
+      "country_flag": "🇨🇭",
+      "name": "🇨🇭 알프스 대장 황금 카우벨",
+      "price_acorns": 280,
+      "price_badges": 2,
+      "color": "#f9c74f",
+      "funny_tag": "[스위스 보물·희귀] 걸을 때마다 청아하게 빛나는 황금 종"
+    },
+    {
+      "id": "treasure_ch_cuckoo_pack",
+      "slot": "backpack",
+      "rarity": "epic",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "ch_matterhorn",
+      "country_flag": "🇨🇭",
+      "name": "🇨🇭 장인의 황금태엽 뻐꾸기시계 배낭",
+      "price_acorns": 460,
+      "price_badges": 3,
+      "color": "#b07d4f",
+      "funny_tag": "[스위스 보물·에픽] 황금 톱니바퀴와 뻐꾸기가 튀어나옴"
+    },
+    {
+      "id": "treasure_ch_alphorn_staff",
+      "slot": "hand",
+      "rarity": "legendary",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "ch_matterhorn",
+      "country_flag": "🇨🇭",
+      "name": "🇨🇭 알프호른 황금 메아리 나팔스틱",
+      "price_acorns": 710,
+      "price_badges": 4,
+      "color": "#f3a712",
+      "funny_tag": "[스위스 보물·전설] 만년설 봉우리를 울리는 금장 알프호른"
+    },
+    {
+      "id": "treasure_ch_edelweiss_crown",
+      "slot": "head",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "is_country_treasure": true,
+      "country_id": "ch_matterhorn",
+      "country_flag": "🇨🇭",
+      "name": "🇨🇭 만년설 에델바이스 빙하 왕관",
+      "price_acorns": 990,
+      "price_badges": 6,
+      "color": "#90e0ef",
+      "funny_tag": "[스위스 보물·신화] 알프스 빙하 크리스탈과 순백의 별꽃!"
+    },
+    {
+      "id": "treasure_us_goldpan_hat",
+      "slot": "head",
+      "rarity": "rare",
+      "min_tier": 0,
+      "is_country_treasure": true,
+      "country_id": "us_yosemite",
+      "country_flag": "🇺🇸",
+      "name": "🇺🇸 골드러시 황금 너겟 카우보이햇",
+      "price_acorns": 280,
+      "price_badges": 2,
+      "color": "#d4a373",
+      "funny_tag": "[미국 보물·희귀] 큼직한 순금 사금 덩어리가 박힌 모자"
+    },
+    {
+      "id": "treasure_us_blueox_pack",
+      "slot": "backpack",
+      "rarity": "epic",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "us_yosemite",
+      "country_flag": "🇺🇸",
+      "name": "🇺🇸 폴 버니언의 푸른 황소 베이브 배낭",
+      "price_acorns": 460,
+      "price_badges": 3,
+      "color": "#3a86ff",
+      "funny_tag": "[미국 보물·에픽] 거인 나무꾼 전설의 코발트블루 황소"
+    },
+    {
+      "id": "treasure_us_eagle_staff",
+      "slot": "hand",
+      "rarity": "legendary",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "us_yosemite",
+      "country_flag": "🇺🇸",
+      "name": "🇺🇸 요세미티 황금 독수리 토템스틱",
+      "price_acorns": 720,
+      "price_badges": 4,
+      "color": "#ffb703",
+      "funny_tag": "[미국 보물·전설] 날개를 활짝 편 황금 흰머리독수리 지팡이"
+    },
+    {
+      "id": "treasure_us_starlight_aura",
+      "slot": "acc",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "is_country_treasure": true,
+      "country_id": "us_yosemite",
+      "country_flag": "🇺🇸",
+      "name": "🇺🇸 에메랄드 성화 & 골든스타 오라",
+      "price_acorns": 990,
+      "price_badges": 6,
+      "color": "#06d6a0",
+      "funny_tag": "[미국 보물·신화] 민트빛 성화 불꽃과 황금 별 5개 회전!"
+    },
+    {
+      "id": "treasure_ca_maple_pack",
+      "slot": "backpack",
+      "rarity": "rare",
+      "min_tier": 0,
+      "is_country_treasure": true,
+      "country_id": "ca_banff",
+      "country_flag": "🇨🇦",
+      "name": "🇨🇦 황금 메이플 크리스탈 호리병 배낭",
+      "price_acorns": 290,
+      "price_badges": 2,
+      "color": "#f77f00",
+      "funny_tag": "[캐나다 보물·희귀] 호박빛 황금 단풍 원액 보석 호리병"
+    },
+    {
+      "id": "treasure_ca_snowshoes",
+      "slot": "shoes",
+      "rarity": "epic",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "ca_banff",
+      "country_flag": "🇨🇦",
+      "name": "🇨🇦 로키 그리즐리 황금 발바닥 설피",
+      "price_acorns": 450,
+      "price_badges": 3,
+      "color": "#fcbf49",
+      "funny_tag": "[캐나다 보물·에픽] 눈밭에 황금 곰발자국을 찍는 보물 설피"
+    },
+    {
+      "id": "treasure_ca_canoe_paddle",
+      "slot": "hand",
+      "rarity": "legendary",
+      "min_tier": 1,
+      "is_country_treasure": true,
+      "country_id": "ca_banff",
+      "country_flag": "🇨🇦",
+      "name": "🇨🇦 하늘 나는 전설의 황금 카누 노",
+      "price_acorns": 720,
+      "price_badges": 4,
+      "color": "#ffd166",
+      "funny_tag": "[캐나다 보물·전설] 퀘벡 민담 속 은하수를 젓는 황금 패들"
+    },
+    {
+      "id": "treasure_ca_aurora_aura",
+      "slot": "acc",
+      "rarity": "mythic",
+      "min_tier": 2,
+      "is_country_treasure": true,
+      "country_id": "ca_banff",
+      "country_flag": "🇨🇦",
+      "name": "🇨🇦 밴프 극광(오로라) 커튼 후광",
+      "price_acorns": 1020,
+      "price_badges": 6,
+      "color": "#48cae4",
+      "funny_tag": "[캐나다 보물·신화] 에메랄드·보랏빛 극광 물결 3중 후광!"
+    }
+  ],
+  "shop_consumables": [
+    {
+      "id": "item_heart",
+      "name": "❤️ 따끈한 쑥떡 (라이프 +1)",
+      "price_acorns": 90,
+      "effect": "heal_1"
+    },
+    {
+      "id": "item_chocobar",
+      "name": "🍫 초코바 (다음 대결 판정 +25%)",
+      "price_acorns": 60,
+      "effect": "judge_buff"
+    },
+    {
+      "id": "item_hotpack",
+      "name": "🔥 특대 핫팩 (체온·스태미나 100% 회복)",
+      "price_acorns": 50,
+      "effect": "stamina_full"
+    },
+    {
+      "id": "item_heart_container",
+      "name": "💖 최대 하트 그릇 +1 확장 (최대 8)",
+      "price_acorns": 0,
+      "price_badges": 3,
+      "effect": "max_heart_1"
+    }
+  ],
+  "achievements": [
+    {
+      "id": "ach_first_win",
+      "name": "🥾 첫 등산 대결 승리",
+      "desc": "등산로에서 첫 미니게임 대결을 승리로 장식했다."
+    },
+    {
+      "id": "ach_sudden_clear",
+      "name": "⚡ 산길 위기관리 만렙",
+      "desc": "예고 없는 돌발상황을 침착하게 돌파했다."
+    },
+    {
+      "id": "ach_extreme_cliff",
+      "name": "🧗 절벽·밧줄·출렁다리 마스터",
+      "desc": "절벽 타기·클라이밍·밧줄·출렁다리 돌발 액션을 돌파했다."
+    },
+    {
+      "id": "ach_hidden_finder",
+      "name": "✨ 전래동화 비경 탐험가",
+      "desc": "숨겨진 비경 히든미션을 찾아내 클리어했다."
+    },
+    {
+      "id": "ach_weird_fashion",
+      "name": "🎭 이게 등산복이야?!",
+      "desc": "괴상한 등산 장비를 3부위 이상 조합해 입었다."
+    },
+    {
+      "id": "ach_summit_1950",
+      "name": "🏔️ 첫 번째 명산 정상 정복",
+      "desc": "산신령을 꺾고 정상 포토존에 도달해 다음 랜덤 국가를 해금했다."
+    },
+    {
+      "id": "ach_tier_intermediate",
+      "name": "🔥 중급 알피니스트 승급!",
+      "desc": "하급 난이도 5개국 명산을 모두 클리어하고 중급 투어와 희귀 장비를 해금했다."
+    },
+    {
+      "id": "ach_tier_hard",
+      "name": "👑 전설의 하드 마스터 등극!",
+      "desc": "중급 난이도 5개국 명산을 모두 클리어하고 하드 난이도와 신화 오라 장비를 해금했다."
+    },
+    {
+      "id": "ach_country_treasure",
+      "name": "💎 5개국 전설 보물 헌터",
+      "desc": "각 나라 산에 숨겨진 고유 국가 희귀 보물을 발굴해 장착했다."
+    }
+  ]
+}

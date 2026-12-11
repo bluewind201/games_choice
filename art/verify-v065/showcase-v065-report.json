@@ -1,0 +1,2249 @@
+{
+  "targetUrl": "http://127.0.0.1:8788/prototypes/web/map-concept-preview.html",
+  "results": [
+    {
+      "tag": "desktop",
+      "elapsedMs": 8435,
+      "screenshot": "D:\\Dev_project\\Let's_Go_MiniGame\\art\\verify-v065\\showcase-v065-desktop.png",
+      "consoleErrors": [],
+      "consoleWarningsCount": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "title": "렛츠고! 정상까지 — 와이드 장거리 등산 코스 & 미니어처 디오라마 시안",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollSize": {
+        "width": 1440,
+        "height": 7295
+      },
+      "horizontalOverflow": false,
+      "landmarks": [
+        {
+          "tag": "header",
+          "role": "",
+          "label": "",
+          "rect": {
+            "x": 100,
+            "y": 32,
+            "w": 1240,
+            "h": 150
+          }
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h1",
+          "text": "⛰️ 렛츠고! 정상까지 v0.65 — Google Flow 캐릭터·장면·음악 & 19종 Meshy 3D 쇼케이스"
+        },
+        {
+          "tag": "h2",
+          "text": "🍌 v0.65 신규 — Google Flow 「캐릭터 만들기」 다인종 주인공 3면도·4면도 시트 (Nano Banana 2.1)"
+        },
+        {
+          "tag": "h2",
+          "text": "알렉스 (Alex) — 정면·측면·후면 3면도"
+        },
+        {
+          "tag": "h2",
+          "text": "엠마 (Emma) — 정면·반측면·측면·후면 4면도"
+        },
+        {
+          "tag": "h2",
+          "text": "마커스 (Marcus) — 정면·측면·후면 3면도"
+        },
+        {
+          "tag": "h2",
+          "text": "조이 (Zoe) — 정면·측면·후면 3면도"
+        },
+        {
+          "tag": "h2",
+          "text": "🎬 v0.65 신규 — Google Flow 「장면 만들기」 캐릭터 소재 연동 핵심 연출 4장면"
+        },
+        {
+          "tag": "h2",
+          "text": "절벽 벼랑 게걸음 통과 & 수직 암벽 컬러 홀드 클라이밍"
+        },
+        {
+          "tag": "h2",
+          "text": "협곡 외줄 밧줄 스윙 & 강풍에 출렁이는 흔들다리 건너기"
+        },
+        {
+          "tag": "h2",
+          "text": "6인 다인종 주인공 전원 집결 & 무작위 5개국 명산 지구본 출발"
+        },
+        {
+          "tag": "h2",
+          "text": "고급(하드) 난이도 전설·신화 풀세트(용왕 면류관·제트팩·황금 오라·황금 다람쥐) 정상 정복"
+        },
+        {
+          "tag": "h2",
+          "text": "🎵 v0.6 신규 — Google Flow Music (Lyria 3.5) 오리지널 BGM 5곡 & 효과음 8종 청취실"
+        },
+        {
+          "tag": "h2",
+          "text": "🧸 v0.6 완료 — 전체 19종 Meshy 3D 리깅·애니메이션 피규어 (다인종 주인공 6종 + NPC 13종)"
+        },
+        {
+          "tag": "h2",
+          "text": "🟢 신규 확장안 — 넓은 스크롤링 등산 코스 (산 1개 클리어 약 1시간 45분 ~ 2시간 30분)"
+        },
+        {
+          "tag": "h2",
+          "text": "장거리 S자 등산 코스 & 두 갈래 루트 (계곡 우회길 vs 암릉 지름길)"
+        },
+        {
+          "tag": "h2",
+          "text": "테이블 테두리 잘림 없이 화면 100% 꽉 차게 이어지는 연속 필드"
+        },
+        {
+          "tag": "h2",
+          "text": "📌 기존 시안 — 즉시 미니게임 전환 & 정상 포토 모드 연출"
+        },
+        {
+          "tag": "h2",
+          "text": "등산로를 걷다 NPC와 마주치면 그 자리로 카메라만 줌인되어 Z·X·C 대결!"
+        },
+        {
+          "tag": "h2",
+          "text": "긴 등반 끝에 도착한 1,950m 정상 & 괴상한 등산 패션 기념 촬영"
+        }
+      ],
+      "interactiveCount": 22,
+      "visibleInteractives": [
+        {
+          "tag": "a",
+          "type": "",
+          "text": "🎮 v0.65 풀 게임 웹 빌드 바로 실행 (랜덤 5개국·6종 주인공·절벽 돌발·Flow Music)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 100,
+            "y": 119,
+            "w": 566,
+            "h": 44
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "▶ 기존 계단 경주 단품 시제품",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 676,
+            "y": 119,
+            "w": 216,
+            "h": 44
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 102,
+            "y": 300,
+            "w": 294,
+            "h": 164
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 416,
+            "y": 300,
+            "w": 294,
+            "h": 164
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 730,
+            "y": 300,
+            "w": 294,
+            "h": 164
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 1044,
+            "y": 300,
+            "w": 294,
+            "h": 164
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 102,
+            "y": 779,
+            "w": 606,
+            "h": 339
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 732,
+            "y": 779,
+            "w": 606,
+            "h": 339
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 102,
+            "y": 1304,
+            "w": 606,
+            "h": 339
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 732,
+            "y": 1304,
+            "w": 606,
+            "h": 339
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🥾 등산 발걸음",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 256,
+            "y": 2141,
+            "w": 115,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🌰 도토리 획득",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 379,
+            "y": 2141,
+            "w": 115,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "✨ 정확 타격",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 502,
+            "y": 2141,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "💦 실수 삐끗",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 612,
+            "y": 2141,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🪢 절벽·밧줄 그립",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 721,
+            "y": 2141,
+            "w": 132,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "⚠️ 돌발 경보",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 862,
+            "y": 2141,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🎉 대결 승리",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 972,
+            "y": 2141,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "👑 난이도 승급 축전",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 1081,
+            "y": 2141,
+            "w": 145,
+            "h": 29
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 102,
+            "y": 3723,
+            "w": 1236,
+            "h": 690
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 102,
+            "y": 4607,
+            "w": 1236,
+            "h": 690
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 101,
+            "y": 5544,
+            "w": 1238,
+            "h": 691
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 101,
+            "y": 6402,
+            "w": 1238,
+            "h": 691
+          }
+        }
+      ],
+      "brokenImageCount": 0,
+      "brokenImages": [],
+      "domOutline": {
+        "node": "body",
+        "box": "1440x7295",
+        "children": [
+          {
+            "node": "div.container",
+            "box": "1240x7199",
+            "children": [
+              {
+                "node": "header",
+                "box": "1240x150",
+                "children": [
+                  {
+                    "node": "div",
+                    "box": "1073x75",
+                    "children": [
+                      {
+                        "node": "h1",
+                        "box": "1073x45",
+                        "text": "⛰️ 렛츠고! 정상까지 v0.65 — Google Flow 캐릭터·장면·음악 & 19종 Meshy 3D 쇼케"
+                      },
+                      {
+                        "node": "p.sub",
+                        "box": "1073x25",
+                        "text": "🍌 Google Flow 캐릭터 만들기(3면도 4종) & 장면 만들기(핵심 4장면) · 🎵 Flow Mu"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div",
+                    "box": "792x44",
+                    "children": [
+                      {
+                        "node": "a.proto-link",
+                        "box": "566x44",
+                        "text": "🎮 v0.65 풀 게임 웹 빌드 바로 실행 (랜덤 5개국·6종 주인공·절벽 돌발·Flow Music)"
+                      },
+                      {
+                        "node": "a.proto-link",
+                        "box": "216x44",
+                        "text": "▶ 기존 계단 경주 단품 시제품"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "1240x35",
+                "text": "🍌 v0.65 신규 — Google Flow 「캐릭터 만들기」 다인종 주인공 3면도·4면도 시트 (Nano"
+              },
+              {
+                "node": "p",
+                "box": "1240x24",
+                "children": [
+                  {
+                    "node": "b",
+                    "box": "283x21",
+                    "text": "재사용 가능한 공식 캐릭터 소재(Ingredient)"
+                  }
+                ]
+              },
+              {
+                "node": "div",
+                "box": "1240x362",
+                "children": [
+                  {
+                    "node": "article.card.highlight",
+                    "box": "298x362",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "294x164"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "294x194",
+                        "text": "Flow 캐릭터 만들기 · 백인 남 알렉스 (Alex) — 정면·측면·후면 3면도 레드 체크 셔츠·카키 카고"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "298x362",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "294x164"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "294x194",
+                        "text": "Flow 캐릭터 만들기 · 백인 여 엠마 (Emma) — 정면·반측면·측면·후면 4면도 코랄 핑크 윈드브레이"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "298x362",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "294x164"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "294x194",
+                        "text": "Flow 캐릭터 만들기 · 흑인 남 마커스 (Marcus) — 정면·측면·후면 3면도 머스터드 옐로 패딩 조"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "298x362",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "294x164"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "294x194",
+                        "text": "Flow 캐릭터 만들기 · 흑인 여 조이 (Zoe) — 정면·측면·후면 3면도 트윈 아프로 번·라벤더&민트 "
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "1240x35",
+                "text": "🎬 v0.65 신규 — Google Flow 「장면 만들기」 캐릭터 소재 연동 핵심 연출 4장면"
+              },
+              {
+                "node": "p",
+                "box": "1240x25",
+                "children": [
+                  {
+                    "node": "code",
+                    "box": "40x15",
+                    "text": "@Alex"
+                  },
+                  {
+                    "node": "code",
+                    "box": "40x15",
+                    "text": "@Emma"
+                  },
+                  {
+                    "node": "code",
+                    "box": "56x15",
+                    "text": "@Marcus"
+                  },
+                  {
+                    "node": "code",
+                    "box": "32x15",
+                    "text": "@Zoe"
+                  }
+                ]
+              },
+              {
+                "node": "div",
+                "box": "1240x1060",
+                "children": [
+                  {
+                    "node": "article.card.highlight",
+                    "box": "610x504",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "606x339"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "606x162",
+                        "text": "Flow 장면 01 · 신규 돌발 미니게임 절벽 벼랑 게걸음 통과 & 수직 암벽 컬러 홀드 클라이밍 낙석을 "
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "610x504",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "606x339"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "606x162",
+                        "text": "Flow 장면 02 · 신규 돌발 미니게임 협곡 외줄 밧줄 스윙 & 강풍에 출렁이는 흔들다리 건너기 에메랄드"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "610x536",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "606x339"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "606x162",
+                        "text": "Flow 장면 03 · 랜덤 5개국 투어 6인 다인종 주인공 전원 집결 & 무작위 5개국 명산 지구본 출발 "
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "610x536",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "606x339"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "606x194",
+                        "text": "Flow 장면 04 · 고급(하드) 승급 보상 고급(하드) 난이도 전설·신화 풀세트(용왕 면류관·제트팩·황금"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "1240x35",
+                "text": "🎵 v0.6 신규 — Google Flow Music (Lyria 3.5) 오리지널 BGM 5곡 & 효과음"
+              },
+              {
+                "node": "div",
+                "box": "1240x268",
+                "children": [
+                  {
+                    "node": "div",
+                    "box": "1198x176",
+                    "children": [
+                      {
+                        "node": "div",
+                        "box": "289x93",
+                        "text": "🌲 1. 등산로 탐험 테마 (Sunny Trail)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "289x93",
+                        "text": "🎪 2. NPC 대결 미니게임 (Arcade Rush)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "289x93",
+                        "text": "🧗 3. 절벽·클라이밍·밧줄 돌발 (Cliff Danger)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "289x93",
+                        "text": "🏠 4. 산장·월드맵 왈츠 (Cozy Lodge)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "289x70",
+                        "text": "🏔️ 5. 정상 등정 팡파르 (Summit Glory)"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div",
+                    "box": "1198x40",
+                    "children": [
+                      {
+                        "node": "span",
+                        "box": "123x22",
+                        "text": "🔊 효과음 즉시 재생:"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "115x29",
+                        "text": "🥾 등산 발걸음"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "115x29",
+                        "text": "🌰 도토리 획득"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "✨ 정확 타격"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "💦 실수 삐끗"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "132x29",
+                        "text": "🪢 절벽·밧줄 그립"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "⚠️ 돌발 경보"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "🎉 대결 승리"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "145x29",
+                        "text": "👑 난이도 승급 축전"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "1240x35",
+                "text": "🧸 v0.6 완료 — 전체 19종 Meshy 3D 리깅·애니메이션 피규어 (다인종 주인공 6종 + NPC "
+              },
+              {
+                "node": "p",
+                "box": "1240x48",
+                "children": [
+                  {
+                    "node": "b",
+                    "box": "329x21",
+                    "text": "백인 남/여(알렉스·엠마) 및 흑인 남/여(마커스·조이)"
+                  },
+                  {
+                    "node": "b",
+                    "box": "515x21",
+                    "text": "Meshy AI 3D 모델링 + 자동 스켈레톤 리깅 + Idle/Walk/Run 모션(총 95개 .glb)"
+                  },
+                  {
+                    "node": "b",
+                    "box": "104x21",
+                    "text": "웹툰 대화 초상화"
+                  }
+                ]
+              },
+              {
+                "node": "div.roster-grid",
+                "box": "1240x1310",
+                "children": [
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "김대리 (동양인 남) 플레이어블 주인공 1 · 정장 출근룩"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "이대리 (동양인 여) 플레이어블 주인공 2 · 오피스룩"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x91",
+                        "text": "NEW 알렉스 (백인 남) 플레이어블 주인공 3 · 체크 셔츠 배낭여행객"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x91",
+                        "text": "NEW 엠마 (백인 여) 플레이어블 주인공 4 · 코랄 하이킹 마니아"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x91",
+                        "text": "NEW 마커스 (흑인 남) 플레이어블 주인공 5 · 그루브 리듬 등산러"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x91",
+                        "text": "NEW 조이 (흑인 여) 플레이어블 주인공 6 · 트레일 패션 크리에이터"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "외삼촌 박만수 0~7구간 멘토 · 네온 등산복 마니아"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "약초꾼 덕만씨 1구간 둘레길 · 도토리 받기 대결"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "막걸리 아줌마 순자 1구간 산장 · 파전 뒤집기 대결"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x326",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "다람쥐 도토 1·2구간 마스코트 · 도토리 서리범"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "나무꾼 칠성 2구간 & 안개 히든 · 금도끼 은도끼"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "선녀 아라 2구간 폭포 비경 · 날개옷 구출 리듬"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "산악회장 봉순 언니 3구간 돌계단 지옥 · 계단 경주 에이스"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "등산 크리에이터 준표 3·5구간 · 라이브 앵글 사수 대결"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "강부장 (주말 등산 상사) 4구간 칼바람 능선 · 결재 서류 방어전"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "콩쥐 3구간 소나기 히든 · 깨진 독 물 채우기"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "도깨비 두두리 5구간 히든 · 도깨비 방망이 씨름"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "산악구조대 강대원 6구간 설벽 · 로프 등반 안전 훈련"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "235x305",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "233x233"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "233x70",
+                        "text": "구름바위 산신령 6~7구간 최종 대장 · 정상 시련 주관"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "1240x35",
+                "text": "🟢 신규 확장안 — 넓은 스크롤링 등산 코스 (산 1개 클리어 약 1시간 45분 ~ 2시간 30분)"
+              },
+              {
+                "node": "div.grid",
+                "box": "1240x1739",
+                "children": [
+                  {
+                    "node": "article.card.highlight",
+                    "box": "1240x855",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "1236x690"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "1236x162",
+                        "text": "NEW 시안 05 · 확장된 1개 구간 전체 크기 (약 400~500m 코스) 장거리 S자 등산 코스 & 두"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "1240x855",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "1236x690"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "1236x162",
+                        "text": "NEW 시안 06 · 실제 인게임 플레이 카메라 (화면 밖으로 계속 스크롤) 테이블 테두리 잘림 없이 화면 "
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "1240x35",
+                "text": "📌 기존 시안 — 즉시 미니게임 전환 & 정상 포토 모드 연출"
+              },
+              {
+                "node": "div.grid",
+                "box": "1240x1689",
+                "children": [
+                  {
+                    "node": "article.card",
+                    "box": "1240x830",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "1238x691"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "1238x137",
+                        "text": "인플레이스 미니게임 연출 등산로를 걷다 NPC와 마주치면 그 자리로 카메라만 줌인되어 Z·X·C 대결! 넓은"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card",
+                    "box": "1240x830",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "1238x691"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "1238x137",
+                        "text": "정상 인증샷 모드 긴 등반 끝에 도착한 1,950m 정상 & 괴상한 등산 패션 기념 촬영 2시간에 걸친 산행"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "tag": "mobile",
+      "elapsedMs": 5452,
+      "screenshot": "D:\\Dev_project\\Let's_Go_MiniGame\\art\\verify-v065\\showcase-v065-mobile.png",
+      "consoleErrors": [],
+      "consoleWarningsCount": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "title": "렛츠고! 정상까지 — 와이드 장거리 등산 코스 & 미니어처 디오라마 시안",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollSize": {
+        "width": 390,
+        "height": 15935
+      },
+      "horizontalOverflow": false,
+      "landmarks": [
+        {
+          "tag": "header",
+          "role": "",
+          "label": "",
+          "rect": {
+            "x": 20,
+            "y": 32,
+            "w": 350,
+            "h": 411
+          }
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h1",
+          "text": "⛰️ 렛츠고! 정상까지 v0.65 — Google Flow 캐릭터·장면·음악 & 19종 Meshy 3D 쇼케이스"
+        },
+        {
+          "tag": "h2",
+          "text": "🍌 v0.65 신규 — Google Flow 「캐릭터 만들기」 다인종 주인공 3면도·4면도 시트 (Nano Banana 2.1)"
+        },
+        {
+          "tag": "h2",
+          "text": "알렉스 (Alex) — 정면·측면·후면 3면도"
+        },
+        {
+          "tag": "h2",
+          "text": "엠마 (Emma) — 정면·반측면·측면·후면 4면도"
+        },
+        {
+          "tag": "h2",
+          "text": "마커스 (Marcus) — 정면·측면·후면 3면도"
+        },
+        {
+          "tag": "h2",
+          "text": "조이 (Zoe) — 정면·측면·후면 3면도"
+        },
+        {
+          "tag": "h2",
+          "text": "🎬 v0.65 신규 — Google Flow 「장면 만들기」 캐릭터 소재 연동 핵심 연출 4장면"
+        },
+        {
+          "tag": "h2",
+          "text": "절벽 벼랑 게걸음 통과 & 수직 암벽 컬러 홀드 클라이밍"
+        },
+        {
+          "tag": "h2",
+          "text": "협곡 외줄 밧줄 스윙 & 강풍에 출렁이는 흔들다리 건너기"
+        },
+        {
+          "tag": "h2",
+          "text": "6인 다인종 주인공 전원 집결 & 무작위 5개국 명산 지구본 출발"
+        },
+        {
+          "tag": "h2",
+          "text": "고급(하드) 난이도 전설·신화 풀세트(용왕 면류관·제트팩·황금 오라·황금 다람쥐) 정상 정복"
+        },
+        {
+          "tag": "h2",
+          "text": "🎵 v0.6 신규 — Google Flow Music (Lyria 3.5) 오리지널 BGM 5곡 & 효과음 8종 청취실"
+        },
+        {
+          "tag": "h2",
+          "text": "🧸 v0.6 완료 — 전체 19종 Meshy 3D 리깅·애니메이션 피규어 (다인종 주인공 6종 + NPC 13종)"
+        },
+        {
+          "tag": "h2",
+          "text": "🟢 신규 확장안 — 넓은 스크롤링 등산 코스 (산 1개 클리어 약 1시간 45분 ~ 2시간 30분)"
+        },
+        {
+          "tag": "h2",
+          "text": "장거리 S자 등산 코스 & 두 갈래 루트 (계곡 우회길 vs 암릉 지름길)"
+        },
+        {
+          "tag": "h2",
+          "text": "테이블 테두리 잘림 없이 화면 100% 꽉 차게 이어지는 연속 필드"
+        },
+        {
+          "tag": "h2",
+          "text": "📌 기존 시안 — 즉시 미니게임 전환 & 정상 포토 모드 연출"
+        },
+        {
+          "tag": "h2",
+          "text": "등산로를 걷다 NPC와 마주치면 그 자리로 카메라만 줌인되어 Z·X·C 대결!"
+        },
+        {
+          "tag": "h2",
+          "text": "긴 등반 끝에 도착한 1,950m 정상 & 괴상한 등산 패션 기념 촬영"
+        }
+      ],
+      "interactiveCount": 22,
+      "visibleInteractives": [
+        {
+          "tag": "a",
+          "type": "",
+          "text": "🎮 v0.65 풀 게임 웹 빌드 바로 실행 (랜덤 5개국·6종 주인공·절벽 돌발·Flow Music)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 20,
+            "y": 303,
+            "w": 350,
+            "h": 67
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "▶ 기존 계단 경주 단품 시제품",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 20,
+            "y": 380,
+            "w": 216,
+            "h": 44
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 701,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 1108,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 1515,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 1921,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 2547,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 2982,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 3418,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 3853,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🥾 등산 발걸음",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 176,
+            "y": 4898,
+            "w": 115,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🌰 도토리 획득",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 41,
+            "y": 4935,
+            "w": 115,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "✨ 정확 타격",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 164,
+            "y": 4935,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "💦 실수 삐끗",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 41,
+            "y": 4972,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🪢 절벽·밧줄 그립",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 151,
+            "y": 4972,
+            "w": 132,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "⚠️ 돌발 경보",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 41,
+            "y": 5009,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🎉 대결 승리",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 151,
+            "y": 5009,
+            "w": 102,
+            "h": 29
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "👑 난이도 승급 축전",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 41,
+            "y": 5046,
+            "w": 145,
+            "h": 29
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 13773,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 22,
+            "y": 14358,
+            "w": 346,
+            "h": 193
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 21,
+            "y": 14984,
+            "w": 348,
+            "h": 194
+          }
+        },
+        {
+          "tag": "a",
+          "type": "",
+          "text": "",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 21,
+            "y": 15458,
+            "w": 348,
+            "h": 194
+          }
+        }
+      ],
+      "brokenImageCount": 0,
+      "brokenImages": [],
+      "domOutline": {
+        "node": "body",
+        "box": "390x15935",
+        "children": [
+          {
+            "node": "div.container",
+            "box": "350x15839",
+            "children": [
+              {
+                "node": "header",
+                "box": "350x411",
+                "children": [
+                  {
+                    "node": "div",
+                    "box": "350x259",
+                    "children": [
+                      {
+                        "node": "h1",
+                        "box": "350x179",
+                        "text": "⛰️ 렛츠고! 정상까지 v0.65 — Google Flow 캐릭터·장면·음악 & 19종 Meshy 3D 쇼케"
+                      },
+                      {
+                        "node": "p.sub",
+                        "box": "350x74",
+                        "text": "🍌 Google Flow 캐릭터 만들기(3면도 4종) & 장면 만들기(핵심 4장면) · 🎵 Flow Mu"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div",
+                    "box": "350x121",
+                    "children": [
+                      {
+                        "node": "a.proto-link",
+                        "box": "350x67",
+                        "text": "🎮 v0.65 풀 게임 웹 빌드 바로 실행 (랜덤 5개국·6종 주인공·절벽 돌발·Flow Music)"
+                      },
+                      {
+                        "node": "a.proto-link",
+                        "box": "216x44",
+                        "text": "▶ 기존 계단 경주 단품 시제품"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "350x104",
+                "text": "🍌 v0.65 신규 — Google Flow 「캐릭터 만들기」 다인종 주인공 3면도·4면도 시트 (Nano"
+              },
+              {
+                "node": "p",
+                "box": "350x95",
+                "children": [
+                  {
+                    "node": "b",
+                    "box": "344x45",
+                    "text": "재사용 가능한 공식 캐릭터 소재(Ingredient)"
+                  }
+                ]
+              },
+              {
+                "node": "div",
+                "box": "350x1611",
+                "children": [
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x391",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x194",
+                        "text": "Flow 캐릭터 만들기 · 백인 남 알렉스 (Alex) — 정면·측면·후면 3면도 레드 체크 셔츠·카키 카고"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x391",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x194",
+                        "text": "Flow 캐릭터 만들기 · 백인 여 엠마 (Emma) — 정면·반측면·측면·후면 4면도 코랄 핑크 윈드브레이"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x391",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x194",
+                        "text": "Flow 캐릭터 만들기 · 흑인 남 마커스 (Marcus) — 정면·측면·후면 3면도 머스터드 옐로 패딩 조"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x391",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x194",
+                        "text": "Flow 캐릭터 만들기 · 흑인 여 조이 (Zoe) — 정면·측면·후면 3면도 트윈 아프로 번·라벤더&민트 "
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "350x104",
+                "text": "🎬 v0.65 신규 — Google Flow 「장면 만들기」 캐릭터 소재 연동 핵심 연출 4장면"
+              },
+              {
+                "node": "p",
+                "box": "350x73",
+                "children": [
+                  {
+                    "node": "code",
+                    "box": "40x15",
+                    "text": "@Alex"
+                  },
+                  {
+                    "node": "code",
+                    "box": "40x15",
+                    "text": "@Emma"
+                  },
+                  {
+                    "node": "code",
+                    "box": "56x15",
+                    "text": "@Marcus"
+                  },
+                  {
+                    "node": "code",
+                    "box": "32x15",
+                    "text": "@Zoe"
+                  }
+                ]
+              },
+              {
+                "node": "div",
+                "box": "350x1753",
+                "children": [
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x415",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x218",
+                        "text": "Flow 장면 01 · 신규 돌발 미니게임 절벽 벼랑 게걸음 통과 & 수직 암벽 컬러 홀드 클라이밍 낙석을 "
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x415",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x218",
+                        "text": "Flow 장면 02 · 신규 돌발 미니게임 협곡 외줄 밧줄 스윙 & 강풍에 출렁이는 흔들다리 건너기 에메랄드"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x415",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x218",
+                        "text": "Flow 장면 03 · 랜덤 5개국 투어 6인 다인종 주인공 전원 집결 & 무작위 5개국 명산 지구본 출발 "
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x447",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x250",
+                        "text": "Flow 장면 04 · 고급(하드) 승급 보상 고급(하드) 난이도 전설·신화 풀세트(용왕 면류관·제트팩·황금"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "350x104",
+                "text": "🎵 v0.6 신규 — Google Flow Music (Lyria 3.5) 오리지널 BGM 5곡 & 효과음"
+              },
+              {
+                "node": "div",
+                "box": "350x644",
+                "children": [
+                  {
+                    "node": "div",
+                    "box": "308x404",
+                    "children": [
+                      {
+                        "node": "div",
+                        "box": "308x70",
+                        "text": "🌲 1. 등산로 탐험 테마 (Sunny Trail)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "308x70",
+                        "text": "🎪 2. NPC 대결 미니게임 (Arcade Rush)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "308x70",
+                        "text": "🧗 3. 절벽·클라이밍·밧줄 돌발 (Cliff Danger)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "308x70",
+                        "text": "🏠 4. 산장·월드맵 왈츠 (Cozy Lodge)"
+                      },
+                      {
+                        "node": "div",
+                        "box": "308x70",
+                        "text": "🏔️ 5. 정상 등정 팡파르 (Summit Glory)"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div",
+                    "box": "308x188",
+                    "children": [
+                      {
+                        "node": "span",
+                        "box": "123x22",
+                        "text": "🔊 효과음 즉시 재생:"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "115x29",
+                        "text": "🥾 등산 발걸음"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "115x29",
+                        "text": "🌰 도토리 획득"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "✨ 정확 타격"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "💦 실수 삐끗"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "132x29",
+                        "text": "🪢 절벽·밧줄 그립"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "⚠️ 돌발 경보"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "102x29",
+                        "text": "🎉 대결 승리"
+                      },
+                      {
+                        "node": "button.proto-link",
+                        "box": "145x29",
+                        "text": "👑 난이도 승급 축전"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "350x104",
+                "text": "🧸 v0.6 완료 — 전체 19종 Meshy 3D 리깅·애니메이션 피규어 (다인종 주인공 6종 + NPC "
+              },
+              {
+                "node": "p",
+                "box": "350x95",
+                "children": [
+                  {
+                    "node": "b",
+                    "box": "350x45",
+                    "text": "백인 남/여(알렉스·엠마) 및 흑인 남/여(마커스·조이)"
+                  },
+                  {
+                    "node": "b",
+                    "box": "350x69",
+                    "text": "Meshy AI 3D 모델링 + 자동 스켈레톤 리깅 + Idle/Walk/Run 모션(총 95개 .glb)"
+                  },
+                  {
+                    "node": "b",
+                    "box": "104x21",
+                    "text": "웹툰 대화 초상화"
+                  }
+                ]
+              },
+              {
+                "node": "div.roster-grid",
+                "box": "350x8269",
+                "children": [
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "김대리 (동양인 남) 플레이어블 주인공 1 · 정장 출근룩"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "이대리 (동양인 여) 플레이어블 주인공 2 · 오피스룩"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "NEW 알렉스 (백인 남) 플레이어블 주인공 3 · 체크 셔츠 배낭여행객"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "NEW 엠마 (백인 여) 플레이어블 주인공 4 · 코랄 하이킹 마니아"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "NEW 마커스 (흑인 남) 플레이어블 주인공 5 · 그루브 리듬 등산러"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "NEW 조이 (흑인 여) 플레이어블 주인공 6 · 트레일 패션 크리에이터"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "외삼촌 박만수 0~7구간 멘토 · 네온 등산복 마니아"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "약초꾼 덕만씨 1구간 둘레길 · 도토리 받기 대결"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "막걸리 아줌마 순자 1구간 산장 · 파전 뒤집기 대결"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "다람쥐 도토 1·2구간 마스코트 · 도토리 서리범"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "나무꾼 칠성 2구간 & 안개 히든 · 금도끼 은도끼"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "선녀 아라 2구간 폭포 비경 · 날개옷 구출 리듬"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "산악회장 봉순 언니 3구간 돌계단 지옥 · 계단 경주 에이스"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "등산 크리에이터 준표 3·5구간 · 라이브 앵글 사수 대결"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "강부장 (주말 등산 상사) 4구간 칼바람 능선 · 결재 서류 방어전"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "콩쥐 3구간 소나기 히든 · 깨진 독 물 채우기"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "도깨비 두두리 5구간 히든 · 도깨비 방망이 씨름"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "산악구조대 강대원 6구간 설벽 · 로프 등반 안전 훈련"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.char-card",
+                    "box": "350x420",
+                    "children": [
+                      {
+                        "node": "div.thumb-wrap",
+                        "box": "348x348"
+                      },
+                      {
+                        "node": "div.c-info",
+                        "box": "348x70",
+                        "text": "구름바위 산신령 6~7구간 최종 대장 · 정상 시련 주관"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "350x104",
+                "text": "🟢 신규 확장안 — 넓은 스크롤링 등산 코스 (산 1개 클리어 약 1시간 45분 ~ 2시간 30분)"
+              },
+              {
+                "node": "div.grid",
+                "box": "350x1095",
+                "children": [
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x558",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x361",
+                        "text": "NEW 시안 05 · 확장된 1개 구간 전체 크기 (약 400~500m 코스) 장거리 S자 등산 코스 & 두"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card.highlight",
+                    "box": "350x509",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "346x193"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "346x312",
+                        "text": "NEW 시안 06 · 실제 인게임 플레이 카메라 (화면 밖으로 계속 스크롤) 테이블 테두리 잘림 없이 화면 "
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "h2.section-title",
+                "box": "350x69",
+                "text": "📌 기존 시안 — 즉시 미니게임 전환 & 정상 포토 모드 연출"
+              },
+              {
+                "node": "div.grid",
+                "box": "350x888",
+                "children": [
+                  {
+                    "node": "article.card",
+                    "box": "350x446",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "348x194"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "348x250",
+                        "text": "인플레이스 미니게임 연출 등산로를 걷다 NPC와 마주치면 그 자리로 카메라만 줌인되어 Z·X·C 대결! 넓은"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "article.card",
+                    "box": "350x414",
+                    "children": [
+                      {
+                        "node": "a",
+                        "box": "348x194"
+                      },
+                      {
+                        "node": "div.meta",
+                        "box": "348x218",
+                        "text": "정상 인증샷 모드 긴 등반 끝에 도착한 1,950m 정상 & 괴상한 등산 패션 기념 촬영 2시간에 걸친 산행"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

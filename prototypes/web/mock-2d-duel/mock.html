@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2D 대결 화면 시안</title>
+<style>
+:root{--ink:#3a2a20;--paper:#fbf4e8;--z:#e2574c;--x:#f0b43c;--c:#3bb08f;--bg:#1d1712}
+html,body{margin:0;background:var(--bg);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+.shot{position:relative;width:1376px;height:768px;overflow:hidden;border-radius:8px;margin:0 auto 24px}
+.bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(6px) saturate(1.1) brightness(.92)}
+.rays{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,240,200,.16) 0 4deg,rgba(255,240,200,0) 4deg 10deg);mix-blend-mode:screen}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 45%,rgba(40,20,5,.55) 100%)}
+.top{position:absolute;left:24px;right:24px;top:18px;display:flex;justify-content:space-between;align-items:center}
+.pill{background:var(--paper);border-radius:999px;padding:8px 18px;font-size:20px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.title{background:var(--ink);color:var(--paper);border-radius:14px;padding:8px 22px;font-size:26px;transform:rotate(-2deg);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.title b{color:#ffcf4a}
+.char{position:absolute;bottom:150px;filter:drop-shadow(0 10px 0 rgba(60,30,10,.25))}
+.char canvas{display:block}
+.sunja{left:70px}.kim{right:70px}
+.bub{position:absolute;background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:12px 22px;font-size:30px;box-shadow:0 5px 0 rgba(0,0,0,.25);white-space:nowrap}
+.bub:after{content:"";position:absolute;bottom:-22px;left:60px;border:12px solid transparent;border-top:14px solid var(--ink)}
+.sfx{position:absolute;font-size:110px;color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;transform:rotate(-12deg);text-shadow:0 8px 0 rgba(0,0,0,.25);letter-spacing:-4px}
+.burst{position:absolute;width:260px;height:260px;background:radial-gradient(circle,#fff6c9 0 30%,rgba(255,220,120,.0) 31%),repeating-conic-gradient(#ffd25a 0 8deg,transparent 8deg 20deg);border-radius:50%;opacity:.9}
+.lane{position:absolute;left:330px;right:330px;top:300px;height:150px;background:rgba(251,244,232,.88);border:5px solid var(--ink);border-radius:80px;box-shadow:0 7px 0 rgba(0,0,0,.3)}
+.ring{position:absolute;left:18px;top:50%;width:118px;height:118px;margin-top:-59px;border-radius:50%;border:7px dashed var(--ink);box-sizing:border-box}
+.note{position:absolute;top:50%;width:104px;height:122px;margin-top:-64px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.note .disc{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:5px solid var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.28)}
+.note small{margin-top:4px;font-size:19px;font-weight:bold;line-height:1;color:var(--ink);opacity:.85;letter-spacing:1px}
+.note.z .disc{background:#ffd9d3}.note.x .disc{background:#ffe9b8}.note.c .disc{background:#c9f0e2}
+.note.ghost{opacity:.45}
+.stamp{position:absolute;left:120px;top:236px;font-size:52px;color:#2f9e6e;border:6px solid #2f9e6e;border-radius:16px;padding:2px 18px;transform:rotate(-14deg);background:rgba(255,255,255,.75)}
+.combo{position:absolute;left:50%;top:462px;transform:translateX(-50%);font-size:28px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.keys{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:26px}
+.key{width:112px;height:120px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:5px solid var(--ink);box-shadow:0 8px 0 var(--ink)}
+.key small{font-size:20px;margin-top:2px;color:var(--ink);opacity:.85;letter-spacing:1px}
+.key.z{background:#ff8a7c}.key.x{background:#ffc94d}.key.c{background:#5fd0aa}
+.key.on{transform:translateY(6px);box-shadow:0 2px 0 var(--ink)}
+.hearts{color:#d0433a;letter-spacing:3px}
+.speed{position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,0) 0 38px,rgba(255,255,255,.55) 38px 41px,rgba(255,255,255,0) 41px 90px)}
+/* cut-in */
+.half{position:absolute;top:0;bottom:0;width:58%;overflow:hidden}
+.half.l{left:-4%;clip-path:polygon(0 0,100% 0,78% 100%,0 100%);background:#e2574c}
+.half.r{right:-4%;clip-path:polygon(22% 0,100% 0,100% 100%,0 100%);background:#3b7fd0}
+.half canvas{position:absolute;bottom:-40px}
+.vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-6deg);font-size:170px;color:#ffcf4a;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;text-shadow:0 12px 0 rgba(0,0,0,.3)}
+.ribbon{position:absolute;left:0;right:0;top:560px;height:120px;background:var(--ink);display:flex;align-items:center;justify-content:center;gap:30px;transform:rotate(-3deg)}
+.ribbon .t{font-size:62px;color:var(--paper)}.ribbon .t b{color:#ffcf4a}
+.rule{display:flex;gap:16px;align-items:center;color:var(--paper);font-size:24px}
+.mini{display:flex;flex-direction:column;align-items:center}
+.mini .disc{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:4px solid var(--paper)}
+.mini small{font-size:15px;margin-top:2px;color:var(--paper)}
+.name{position:absolute;top:40px;font-size:40px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+</style></head><body>
+
+<!-- A: 2D duel play screen -->
+<div class="shot" id="shotA">
+  <div class="bg" data-plate></div><div class="rays"></div><div class="vig"></div>
+  <div class="top">
+    <span class="pill"><span class="hearts">♥♥♥</span></span>
+    <span class="title">대결! <b>박수 체조</b></span>
+    <span class="pill">라운드 2/3 · 1250점</span>
+  </div>
+  <div class="burst" style="left:120px;top:110px"></div>
+  <div class="char sunja"><canvas data-cut="sunja" data-h="440"></canvas></div>
+  <div class="bub" style="left:300px;top:96px">하나 둘, <b style="color:#e2574c">짝!</b></div>
+  <div class="sfx" style="left:96px;top:170px">짝!</div>
+  <div class="char kim"><canvas data-cut="kim" data-h="430" data-flip="1"></canvas></div>
+  <div class="lane">
+    <div class="ring"></div>
+    <div class="note z" style="left:24px"><div class="disc" data-icon="palm"></div><small>Z</small></div>
+    <div class="note x" style="left:200px"><div class="disc" data-icon="foot"></div><small>X</small></div>
+    <div class="note z" style="left:340px"><div class="disc" data-icon="palm"></div><small>Z</small></div>
+    <div class="note c" style="left:480px"><div class="disc" data-icon="hurray"></div><small>C</small></div>
+    <div class="note z ghost" style="left:600px"><div class="disc" data-icon="palm"></div><small>Z</small></div>
+  </div>
+  <div class="stamp" style="left:360px;top:232px">완벽!</div>
+  <div class="combo">7 콤보!</div>
+  <div class="keys">
+    <div class="key z on"><div data-icon="palm" data-size="64"></div><small>Z</small></div>
+    <div class="key x"><div data-icon="foot" data-size="64"></div><small>X</small></div>
+    <div class="key c"><div data-icon="hurray" data-size="64"></div><small>C</small></div>
+  </div>
+</div>
+
+<!-- B: duel cut-in -->
+<div class="shot" id="shotB" style="background:#1d1712">
+  <div class="half l"><div class="speed"></div><canvas data-cut="kim" data-h="620" style="left:90px"></canvas><div class="name" style="left:110px">김대리</div></div>
+  <div class="half r"><div class="speed"></div><canvas data-cut="sunja" data-h="600" data-flip="1" style="right:80px"></canvas><div class="name" style="right:110px">순자 할머니</div></div>
+  <div class="vs">VS</div>
+  <div class="ribbon"><span class="t">대결! <b>박수 체조</b></span>
+    <span class="rule">
+      <span class="mini"><span class="disc" style="background:#ff8a7c" data-icon="palm" data-size="40"></span><small>Z</small></span>
+      <span class="mini"><span class="disc" style="background:#ffc94d" data-icon="foot" data-size="40"></span><small>X</small></span>
+      <span class="mini"><span class="disc" style="background:#5fd0aa" data-icon="hurray" data-size="40"></span><small>C</small></span>
+      할머니 박자 따라 하기!
+    </span>
+  </div>
+</div>
+
+
+<!-- C: 2-4 출렁다리 건너기, 2D 전용 화면 (옆에서 본 다리) -->
+<div class="shot" id="shotC" style="background:linear-gradient(#ffd8a0,#f3b878 55%,#8fc9c0 56%,#5fa9a8)">
+  <div class="bg" data-plate2 style="opacity:.55"></div>
+  <div class="speed" style="opacity:.25;transform:rotate(-90deg) scale(2)"></div>
+  <div class="top">
+    <span class="pill"><span class="hearts">♥♥♡</span></span>
+    <span class="title">대결! <b>출렁다리 건너기</b></span>
+    <span class="pill">남은 거리 12m · 00:18</span>
+  </div>
+  <svg style="position:absolute;left:0;top:0" width="1376" height="768" viewBox="0 0 1376 768">
+    <defs><pattern id="pl" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" rx="5" fill="#b88552" stroke="#3a2a20" stroke-width="3"/><path d="M8 14h22M10 26h18" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></pattern></defs>
+    <path d="M-20 300 Q688 560 1396 300" fill="none" stroke="#7a5230" stroke-width="10" stroke-linecap="round"/>
+    <path d="M-20 420 Q688 680 1396 420" fill="none" stroke="url(#pl)" stroke-width="40"/>
+    <path d="M-20 420 Q688 680 1396 420" fill="none" stroke="#3a2a20" stroke-width="3" opacity=".4"/>
+    <g stroke="#7a5230" stroke-width="6" stroke-linecap="round">
+      <path d="M120 343 L120 455"/><path d="M300 401 L300 510"/><path d="M480 437 L480 545"/><path d="M896 437 L896 545"/><path d="M1076 401 L1076 510"/><path d="M1256 343 L1256 455"/>
+    </g>
+    <path d="M-20 340 Q688 600 1396 340" fill="none" stroke="#a5783f" stroke-width="7" stroke-linecap="round"/>
+    <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"><path d="M1120 170 q40 -18 80 0 t80 0"/><path d="M1150 215 q30 -14 60 0 t60 0"/><path d="M1095 255 q35 -16 70 0"/></g>
+    <text x="1170" y="140" font-size="34" fill="#fff" stroke="#3a2a20" stroke-width="6" paint-order="stroke" font-family="Malgun Gothic">휘잉~</text>
+  </svg>
+  <div class="char" style="left:560px;bottom:auto;top:208px;transform:rotate(-14deg);transform-origin:50% 100%"><canvas data-cut="kim" data-h="330"></canvas></div>
+  <div class="sfx" style="left:420px;top:150px;font-size:76px">휘청!</div>
+  <div style="position:absolute;left:50%;top:94px;transform:translateX(-50%);width:520px">
+    <div style="position:relative;height:30px;background:var(--paper);border:5px solid var(--ink);border-radius:20px;overflow:hidden">
+      <div style="position:absolute;left:35%;right:35%;top:0;bottom:0;background:#c9f0e2"></div>
+      <div style="position:absolute;left:26%;top:-4px;bottom:-4px;width:10px;background:var(--ink);border-radius:4px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:18px;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;margin-top:4px"><span>◀ 왼쪽으로 기울어짐</span><span>오른쪽 ▶</span></div>
+  </div>
+  <div class="stamp" style="left:860px;top:210px;color:#d9952b;border-color:#d9952b">좋음!</div>
+  <div class="keys">
+    <div class="key z"><div data-icon="footL" data-size="64"></div><small>Z</small></div>
+    <div class="key x on"><div data-icon="step" data-size="64"></div><small>X</small></div>
+    <div class="key c"><div data-icon="footR" data-size="64"></div><small>C</small></div>
+  </div>
+</div>
+<script>
+// simple clay-style icons (original SVG)
+const ICONS = {
+  palm: `<svg viewBox="0 0 64 64"><g fill="#fbe0c8" stroke="#3a2a20" stroke-width="3.2" stroke-linejoin="round"><path d="M20 58c-6-3-10-10-11-17l-3-12c-1-3 3-5 5-2l5 9V12c0-3 5-3 5 0v16-20c0-3 5-3 5 0v20-22c0-3 5-3 5 0v22-18c0-3 5-3 5 0v26l3-6c2-3 6-1 5 2l-5 14c-2 7-6 13-12 16z"/></g><path d="M22 40c3 2 7 2 10 0" fill="none" stroke="#e08f78" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  foot: `<svg viewBox="0 0 64 64"><g fill="#fbe0c8" stroke="#3a2a20" stroke-width="3.2" stroke-linejoin="round"><path d="M24 58c-9 0-13-8-11-17 1-7 3-14 2-21-1-6 4-10 10-9 7 1 9 7 8 13-1 7 2 12 6 17 5 6 1 17-15 17z"/><circle cx="40" cy="9" r="4"/><circle cx="47" cy="14" r="3.4"/><circle cx="51" cy="21" r="3"/><circle cx="52" cy="28" r="2.6"/></g><path d="M6 60h52" stroke="#3a2a20" stroke-width="3" stroke-linecap="round"/><path d="M8 52l-5-3M10 46l-6-1M56 52l5-3" stroke="#3a2a20" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  hurray: `<svg viewBox="0 0 64 64"><g fill="#fbe0c8" stroke="#3a2a20" stroke-width="3.2" stroke-linejoin="round"><circle cx="32" cy="36" r="10"/><path d="M24 30L12 10" fill="none"/><path d="M40 30L52 10" fill="none"/><circle cx="11" cy="8" r="5"/><circle cx="53" cy="8" r="5"/><path d="M22 46c3 8 17 8 20 0" fill="#7a6cd0"/></g><path d="M28 38c2 2 6 2 8 0" fill="none" stroke="#3a2a20" stroke-width="2.4" stroke-linecap="round"/><path d="M4 22l5 2M60 22l-5 2M6 32h5M58 32h-5" stroke="#3a2a20" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+};
+ICONS.footL = ICONS.foot.replace('<svg viewBox="0 0 64 64">', '<svg viewBox="0 0 64 64"><g transform="translate(64,0) scale(-1,1)">').replace('</svg>', '</g><path d="M14 34 L4 34 M4 34 l6 -6 M4 34 l6 6" stroke="#e2574c" stroke-width="4" fill="none" stroke-linecap="round"/></svg>');
+ICONS.footR = ICONS.foot.replace('</svg>', '<path d="M50 34 L60 34 M60 34 l-6 -6 M60 34 l-6 6" stroke="#2f9e6e" stroke-width="4" fill="none" stroke-linecap="round"/></svg>');
+ICONS.step = '<svg viewBox="0 0 64 64"><g fill="#fbe0c8" stroke="#3a2a20" stroke-width="3.2" stroke-linejoin="round"><ellipse cx="22" cy="44" rx="9" ry="14"/><ellipse cx="42" cy="24" rx="9" ry="14"/></g><path d="M50 50 q6 -8 0 -16" stroke="#3a2a20" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(el => { const s = el.dataset.size || 70; el.innerHTML = ICONS[el.dataset.icon].replace('<svg', `<svg width="${s}" height="${s}"`); });
+document.querySelectorAll('[data-plate]').forEach(el => el.style.backgroundImage = `url(${window.__PLATE})`);
+// cut characters out of the white reference backgrounds (flood fill from the edges)
+async function cut(src) {
+  const im = new Image(); im.src = src; await im.decode();
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, W = c.width, H = c.height, seen = new Uint8Array(W * H), st = [];
+  const white = i => { const r = p[i * 4], g2 = p[i * 4 + 1], b2 = p[i * 4 + 2], mn = Math.min(r, g2, b2), mx = Math.max(r, g2, b2); return mn > 178 && mx - mn < 22; };
+  for (let x = 0; x < W; x++) { st.push(x, (H - 1) * W + x); } for (let y = 0; y < H; y++) { st.push(y * W, y * W + W - 1); }
+  while (st.length) { const i = st.pop(); if (seen[i] || !white(i)) continue; seen[i] = 1; p[i * 4 + 3] = 0; const x = i % W; if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (i >= W) st.push(i - W); if (i < W * (H - 1)) st.push(i + W); }
+  // soften edge
+  for (let i = 0; i < W * H; i++) if (!seen[i]) { const x = i % W; let n = 0; for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < W * H && seen[j]) n++; if (n) p[i * 4 + 3] = 255 - n * 50; }
+  g.putImageData(d, 0, 0);
+  let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return { c, box: [x0, y0, x1 - x0 + 1, y1 - y0 + 1] };
+}
+(async () => {
+  const cuts = { kim: await cut(window.__KIM), sunja: await cut(window.__SUNJA) };
+  document.querySelectorAll('canvas[data-cut]').forEach(cv => {
+    const { c, box } = cuts[cv.dataset.cut], h = +cv.dataset.h, w = Math.round(box[2] * h / box[3]);
+    cv.width = w; cv.height = h; const g = cv.getContext('2d');
+    if (cv.dataset.flip) { g.translate(w, 0); g.scale(-1, 1); }
+    g.drawImage(c, box[0], box[1], box[2], box[3], 0, 0, w, h);
+  });
+  window.__ready = true;
+})();
+</script>
+</body></html>

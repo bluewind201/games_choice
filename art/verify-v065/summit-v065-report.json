@@ -1,0 +1,773 @@
+{
+  "targetUrl": "http://127.0.0.1:8788/prototypes/web/summit-full-game.html",
+  "results": [
+    {
+      "tag": "desktop",
+      "elapsedMs": 18148,
+      "screenshot": "D:\\Dev_project\\Let's_Go_MiniGame\\art\\verify-v065\\summit-v065-desktop.png",
+      "consoleErrors": [],
+      "consoleWarningsCount": 4,
+      "pageErrors": [],
+      "failedRequests": [],
+      "title": "렛츠고! 정상까지 v0.6 — 랜덤 5개국 투어 · 3단계 난이도 · 19종 3D 캐릭터 · 절벽/클라이밍 돌발 · Flow Music",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollSize": {
+        "width": 1440,
+        "height": 900
+      },
+      "horizontalOverflow": false,
+      "landmarks": [],
+      "headings": [
+        {
+          "tag": "h3",
+          "text": "매점 사장 덕만 씨"
+        },
+        {
+          "tag": "h3",
+          "text": "산장 철판 파전 뒤집기"
+        },
+        {
+          "tag": "h2",
+          "text": "🏠 산장 상점 · 7슬롯 패션 옷장 · 산장 오락기"
+        },
+        {
+          "tag": "h3",
+          "text": "🍙 산장 회복 · 소모품"
+        },
+        {
+          "tag": "h3",
+          "text": "🎭 7슬롯 등산 패션 장비 (머리·상의·하의·신발·배낭·손·장신구)"
+        },
+        {
+          "tag": "h3",
+          "text": "🕹️ 산장 오락기 & 신규 절벽·밧줄 돌발 액션 (Google Flow 장면 연출)"
+        },
+        {
+          "tag": "h2",
+          "text": "🗺️ 구름바위산 8개 구간 (총 5.2km) & 6대 전래동화 히든미션"
+        },
+        {
+          "tag": "h3",
+          "text": "✨ 6대 전래동화 비경 히든미션 도감 (날씨·비경 연동)"
+        },
+        {
+          "tag": "h2",
+          "text": "🎲 랜덤 5개국 월드 투어 · 3단계 난이도 승급 (하급 → 중급 → 하드)"
+        },
+        {
+          "tag": "h3",
+          "text": "🗺️ 이번 회차 무작위(랜덤) 배정 5개국 등반 순서"
+        },
+        {
+          "tag": "h3",
+          "text": "🏆 등산 업적 달성 현황"
+        }
+      ],
+      "interactiveCount": 20,
+      "visibleInteractives": [
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🌱 하급 (초급) · 1/5산 (일본)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 73,
+            "w": 227,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "☀️ 맑음 · 따스한 오후",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 247,
+            "y": 73,
+            "w": 177,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🧑 김대리 (동양인 남)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 430,
+            "y": 73,
+            "w": 178,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🔍 미니어처 블러 ON",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 614,
+            "y": 73,
+            "w": 177,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🎵 Flow Music ON",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 796,
+            "y": 73,
+            "w": 174,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🥾 등산 전진 (누르고 있기 / W·↑)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 795,
+            "w": 235,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "✨ 히든미션 탐색 (H)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 256,
+            "y": 795,
+            "w": 160,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🧗 절벽·클라이밍·밧줄 돌발",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 423,
+            "y": 795,
+            "w": 202,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🏠 산장 · 희귀옷장 · 오락기 (B)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 632,
+            "y": 795,
+            "w": 223,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🗺️ 구간 · 비경 이동 (M)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 862,
+            "y": 795,
+            "w": 176,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🎲 랜덤 5개국 · 난이도 (G)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 1045,
+            "y": 795,
+            "w": 195,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "📸 정상 포토 · 다음산 (P)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 844,
+            "w": 186,
+            "h": 42
+          }
+        }
+      ],
+      "brokenImageCount": 0,
+      "brokenImages": [],
+      "domOutline": {
+        "node": "body",
+        "box": "1440x900",
+        "children": [
+          {
+            "node": "div#app",
+            "box": "1440x900",
+            "children": [
+              {
+                "node": "canvas#worldCanvas",
+                "box": "1440x900"
+              },
+              {
+                "node": "div.hud-top",
+                "box": "1412x101",
+                "children": [
+                  {
+                    "node": "div.pill",
+                    "box": "268x46",
+                    "children": [
+                      {
+                        "node": "span#hudHearts.hearts",
+                        "box": "131x26",
+                        "text": "❤️❤️❤️❤️❤️"
+                      },
+                      {
+                        "node": "span#hudCurrency",
+                        "box": "96x21",
+                        "text": "🌰 320 · 🏅 2"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.pill.alt-wrap",
+                    "box": "264x53",
+                    "children": [
+                      {
+                        "node": "div",
+                        "box": "232x19",
+                        "text": "🇯🇵 0구간 · 들머리 마을 155m / 3,776m"
+                      },
+                      {
+                        "node": "div.alt-bar",
+                        "box": "4x10"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div",
+                    "box": "956x40",
+                    "children": [
+                      {
+                        "node": "button#btnTierInfo.pill.chip-btn",
+                        "box": "227x40",
+                        "text": "🌱 하급 (초급) · 1/5산 (일본)"
+                      },
+                      {
+                        "node": "button#btnWeatherCycle.pill.chip-btn",
+                        "box": "177x40",
+                        "text": "☀️ 맑음 · 따스한 오후"
+                      },
+                      {
+                        "node": "button#btnHeroSwitch.pill.chip-btn",
+                        "box": "178x40",
+                        "text": "🧑 김대리 (동양인 남)"
+                      },
+                      {
+                        "node": "button#btnDofToggle.pill.chip-btn",
+                        "box": "177x40",
+                        "text": "🔍 미니어처 블러 ON"
+                      },
+                      {
+                        "node": "button#btnSoundToggle.pill.chip-btn",
+                        "box": "174x40",
+                        "text": "🎵 Flow Music ON"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "div#toastBanner",
+                "box": "720x64",
+                "text": "🎲 v0.6 준비 완료! 이번 랜덤 출발지: 🇯🇵 일본 (🌱 하급 (초급)) · 6종 주인공 · 절벽"
+              },
+              {
+                "node": "div.hud-bottom",
+                "box": "1412x190",
+                "children": [
+                  {
+                    "node": "div.gauges",
+                    "box": "487x89",
+                    "children": [
+                      {
+                        "node": "div.g-row",
+                        "box": "455x19",
+                        "text": "💨 호흡·체력"
+                      },
+                      {
+                        "node": "div.g-row",
+                        "box": "455x19",
+                        "text": "🌡️ 체온 유지"
+                      },
+                      {
+                        "node": "div#hudRouteHint",
+                        "box": "455x17",
+                        "text": "[🌱 하급 (초급)] 🇯🇵일본 · 루트: 약수터 산책길 (완만 · 도토리 풍성) (0m/550m) · "
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.ctrl-dock",
+                    "box": "1412x91",
+                    "children": [
+                      {
+                        "node": "button#btnMoveHold.btn",
+                        "box": "235x42",
+                        "text": "🥾 등산 전진 (누르고 있기 / W·↑)"
+                      },
+                      {
+                        "node": "button#btnHiddenCheck.btn.secret",
+                        "box": "160x42",
+                        "text": "✨ 히든미션 탐색 (H)"
+                      },
+                      {
+                        "node": "button#btnSuddenTest.btn",
+                        "box": "202x42",
+                        "text": "🧗 절벽·클라이밍·밧줄 돌발"
+                      },
+                      {
+                        "node": "button#btnOpenLodge.btn.primary",
+                        "box": "223x42",
+                        "text": "🏠 산장 · 희귀옷장 · 오락기 (B)"
+                      },
+                      {
+                        "node": "button#btnOpenZones.btn",
+                        "box": "176x42",
+                        "text": "🗺️ 구간 · 비경 이동 (M)"
+                      },
+                      {
+                        "node": "button#btnOpenWorld.btn.blue",
+                        "box": "195x42",
+                        "text": "🎲 랜덤 5개국 · 난이도 (G)"
+                      },
+                      {
+                        "node": "button#btnSummitPhoto.btn.green",
+                        "box": "186x42",
+                        "text": "📸 정상 포토 · 다음산 (P)"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "tag": "mobile",
+      "elapsedMs": 9488,
+      "screenshot": "D:\\Dev_project\\Let's_Go_MiniGame\\art\\verify-v065\\summit-v065-mobile.png",
+      "consoleErrors": [],
+      "consoleWarningsCount": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "title": "렛츠고! 정상까지 v0.6 — 랜덤 5개국 투어 · 3단계 난이도 · 19종 3D 캐릭터 · 절벽/클라이밍 돌발 · Flow Music",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollSize": {
+        "width": 390,
+        "height": 844
+      },
+      "horizontalOverflow": false,
+      "landmarks": [],
+      "headings": [
+        {
+          "tag": "h3",
+          "text": "매점 사장 덕만 씨"
+        },
+        {
+          "tag": "h3",
+          "text": "산장 철판 파전 뒤집기"
+        },
+        {
+          "tag": "h2",
+          "text": "🏠 산장 상점 · 7슬롯 패션 옷장 · 산장 오락기"
+        },
+        {
+          "tag": "h3",
+          "text": "🍙 산장 회복 · 소모품"
+        },
+        {
+          "tag": "h3",
+          "text": "🎭 7슬롯 등산 패션 장비 (머리·상의·하의·신발·배낭·손·장신구)"
+        },
+        {
+          "tag": "h3",
+          "text": "🕹️ 산장 오락기 & 신규 절벽·밧줄 돌발 액션 (Google Flow 장면 연출)"
+        },
+        {
+          "tag": "h2",
+          "text": "🗺️ 구름바위산 8개 구간 (총 5.2km) & 6대 전래동화 히든미션"
+        },
+        {
+          "tag": "h3",
+          "text": "✨ 6대 전래동화 비경 히든미션 도감 (날씨·비경 연동)"
+        },
+        {
+          "tag": "h2",
+          "text": "🎲 랜덤 5개국 월드 투어 · 3단계 난이도 승급 (하급 → 중급 → 하드)"
+        },
+        {
+          "tag": "h3",
+          "text": "🗺️ 이번 회차 무작위(랜덤) 배정 5개국 등반 순서"
+        },
+        {
+          "tag": "h3",
+          "text": "🏆 등산 업적 달성 현황"
+        }
+      ],
+      "interactiveCount": 20,
+      "visibleInteractives": [
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🌱 하급 (초급) · 1/5산 (스위스)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 127,
+            "w": 241,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "☀️ 맑음 · 따스한 오후",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 173,
+            "w": 177,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🧑 김대리 (동양인 남)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 197,
+            "y": 173,
+            "w": 178,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🔍 미니어처 블러 ON",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 219,
+            "w": 177,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🎵 Flow Music ON",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 197,
+            "y": 219,
+            "w": 174,
+            "h": 40
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🥾 등산 전진 (누르고 있기 / W·↑)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 494,
+            "w": 235,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "✨ 히든미션 탐색 (H)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 543,
+            "w": 160,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🧗 절벽·클라이밍·밧줄 돌발",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 592,
+            "w": 202,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🏠 산장 · 희귀옷장 · 오락기 (B)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 641,
+            "w": 223,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🗺️ 구간 · 비경 이동 (M)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 690,
+            "w": 176,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "🎲 랜덤 5개국 · 난이도 (G)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 739,
+            "w": 195,
+            "h": 42
+          }
+        },
+        {
+          "tag": "button",
+          "type": "",
+          "text": "📸 정상 포토 · 다음산 (P)",
+          "visible": true,
+          "disabled": false,
+          "rect": {
+            "x": 14,
+            "y": 788,
+            "w": 186,
+            "h": 42
+          }
+        }
+      ],
+      "brokenImageCount": 0,
+      "brokenImages": [],
+      "domOutline": {
+        "node": "body",
+        "box": "390x844",
+        "children": [
+          {
+            "node": "div#app",
+            "box": "390x844",
+            "children": [
+              {
+                "node": "canvas#worldCanvas",
+                "box": "390x844"
+              },
+              {
+                "node": "div.hud-top",
+                "box": "362x247",
+                "children": [
+                  {
+                    "node": "div.pill",
+                    "box": "268x46",
+                    "children": [
+                      {
+                        "node": "span#hudHearts.hearts",
+                        "box": "131x26",
+                        "text": "❤️❤️❤️❤️❤️"
+                      },
+                      {
+                        "node": "span#hudCurrency",
+                        "box": "96x21",
+                        "text": "🌰 320 · 🏅 2"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.pill.alt-wrap",
+                    "box": "267x53",
+                    "children": [
+                      {
+                        "node": "div",
+                        "box": "235x19",
+                        "text": "🇨🇭 0구간 · 들머리 마을 184m / 4,478m"
+                      },
+                      {
+                        "node": "div.alt-bar",
+                        "box": "4x10"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div",
+                    "box": "362x132",
+                    "children": [
+                      {
+                        "node": "button#btnTierInfo.pill.chip-btn",
+                        "box": "241x40",
+                        "text": "🌱 하급 (초급) · 1/5산 (스위스)"
+                      },
+                      {
+                        "node": "button#btnWeatherCycle.pill.chip-btn",
+                        "box": "177x40",
+                        "text": "☀️ 맑음 · 따스한 오후"
+                      },
+                      {
+                        "node": "button#btnHeroSwitch.pill.chip-btn",
+                        "box": "178x40",
+                        "text": "🧑 김대리 (동양인 남)"
+                      },
+                      {
+                        "node": "button#btnDofToggle.pill.chip-btn",
+                        "box": "177x40",
+                        "text": "🔍 미니어처 블러 ON"
+                      },
+                      {
+                        "node": "button#btnSoundToggle.pill.chip-btn",
+                        "box": "174x40",
+                        "text": "🎵 Flow Music ON"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node": "div#toastBanner.show",
+                "box": "195x148",
+                "text": "🎲 v0.6 준비 완료! 이번 랜덤 출발지: 🇨🇭 스위스 (🌱 하급 (초급)) · 6종 주인공 · 절"
+              },
+              {
+                "node": "div.hud-bottom",
+                "box": "362x452",
+                "children": [
+                  {
+                    "node": "div.gauges",
+                    "box": "362x106",
+                    "children": [
+                      {
+                        "node": "div.g-row",
+                        "box": "330x19",
+                        "text": "💨 호흡·체력"
+                      },
+                      {
+                        "node": "div.g-row",
+                        "box": "330x19",
+                        "text": "🌡️ 체온 유지"
+                      },
+                      {
+                        "node": "div#hudRouteHint",
+                        "box": "330x34",
+                        "text": "[🌱 하급 (초급)] 🇨🇭스위스 · 루트: 약수터 산책길 (완만 · 도토리 풍성) (0m/550m) ·"
+                      }
+                    ]
+                  },
+                  {
+                    "node": "div.ctrl-dock",
+                    "box": "362x336",
+                    "children": [
+                      {
+                        "node": "button#btnMoveHold.btn",
+                        "box": "235x42",
+                        "text": "🥾 등산 전진 (누르고 있기 / W·↑)"
+                      },
+                      {
+                        "node": "button#btnHiddenCheck.btn.secret",
+                        "box": "160x42",
+                        "text": "✨ 히든미션 탐색 (H)"
+                      },
+                      {
+                        "node": "button#btnSuddenTest.btn",
+                        "box": "202x42",
+                        "text": "🧗 절벽·클라이밍·밧줄 돌발"
+                      },
+                      {
+                        "node": "button#btnOpenLodge.btn.primary",
+                        "box": "223x42",
+                        "text": "🏠 산장 · 희귀옷장 · 오락기 (B)"
+                      },
+                      {
+                        "node": "button#btnOpenZones.btn",
+                        "box": "176x42",
+                        "text": "🗺️ 구간 · 비경 이동 (M)"
+                      },
+                      {
+                        "node": "button#btnOpenWorld.btn.blue",
+                        "box": "195x42",
+                        "text": "🎲 랜덤 5개국 · 난이도 (G)"
+                      },
+                      {
+                        "node": "button#btnSummitPhoto.btn.green",
+                        "box": "186x42",
+                        "text": "📸 정상 포토 · 다음산 (P)"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
