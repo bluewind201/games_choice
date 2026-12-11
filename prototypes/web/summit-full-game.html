@@ -1,0 +1,2255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>렛츠고! 정상까지 v0.6 — 랜덤 5개국 투어 · 3단계 난이도 · 19종 3D 캐릭터 · 절벽/클라이밍 돌발 · Flow Music</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;600;800&display=swap">
+  <style>
+    :root {
+      --ink: #241f1b;
+      --cream: #fcfaf4;
+      --amber: #f08a32;
+      --coral: #e35d3b;
+      --green: #3f9b5f;
+      --blue: #3f7fbf;
+      --purple: #7c5ce6;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #181614; color: var(--ink);
+      font-family: "Noto Sans KR", system-ui, sans-serif;
+      overflow: hidden;
+    }
+    #app { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #e9dcc6; }
+    canvas#worldCanvas { display: block; width: 100% !important; height: 100% !important; }
+
+    /* Top HUD */
+    .hud-top {
+      position: absolute; top: 12px; left: 14px; right: 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none; z-index: 10;
+    }
+    .pill {
+      pointer-events: auto;
+      background: rgba(252, 250, 244, 0.94);
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 7px 13px;
+      box-shadow: 0 4px 0 rgba(36, 31, 27, 0.22);
+      display: flex; align-items: center; gap: 9px;
+      font-weight: 800; font-size: 0.9rem;
+    }
+    .hearts { color: #e53e3e; font-size: 1.15rem; letter-spacing: 1px; }
+    .alt-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 250px; }
+    .alt-bar { height: 10px; background: #e2dcd0; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+    .alt-fill { height: 100%; background: linear-gradient(90deg, #4fb878, #f08a32, #e35d3b); width: 5%; transition: width 0.2s; }
+    .chip-btn { cursor: pointer; transition: transform 0.1s; }
+    .chip-btn:active { transform: translateY(2px); }
+
+    /* Bottom HUD */
+    .hud-bottom {
+      position: absolute; left: 14px; right: 14px; bottom: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 10px; pointer-events: none; z-index: 10;
+    }
+    .gauges {
+      pointer-events: auto;
+      background: rgba(252, 250, 244, 0.93);
+      border: 3px solid var(--ink);
+      border-radius: 16px; padding: 9px 13px;
+      min-width: 255px; display: grid; gap: 5px;
+    }
+    .g-row { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 800; }
+    .g-bar { flex: 1; height: 10px; background: #e5dfd3; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+    .g-fill { height: 100%; transition: width 0.15s; }
+
+    .ctrl-dock { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .btn {
+      font: 800 0.86rem "Noto Sans KR", sans-serif;
+      background: var(--cream); color: var(--ink);
+      border: 3px solid var(--ink); border-radius: 13px;
+      padding: 8px 13px; cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .btn:hover { filter: brightness(0.97); }
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .btn.primary { background: var(--amber); color: #fff; }
+    .btn.secret { background: var(--purple); color: #fff; }
+    .btn.green { background: var(--green); color: #fff; }
+    .btn.blue { background: var(--blue); color: #fff; }
+
+    /* Toast */
+    #toastBanner {
+      position: absolute; top: 76px; left: 50%; transform: translateX(-50%);
+      background: rgba(36, 31, 27, 0.93); color: #fff;
+      border: 3px solid #ffd23f; border-radius: 999px;
+      padding: 8px 20px; font-weight: 800; font-size: 0.94rem;
+      z-index: 18; pointer-events: none;
+      opacity: 0; transition: opacity 0.25s; max-width: 92vw; text-align: center;
+    }
+    #toastBanner.show { opacity: 1; }
+
+    /* Fork Selector */
+    #forkOverlay {
+      position: absolute; top: 128px; left: 50%; transform: translateX(-50%);
+      background: rgba(252, 250, 244, 0.96); border: 3px solid var(--ink);
+      border-radius: 18px; padding: 12px 16px; z-index: 14;
+      display: none; gap: 8px; align-items: center; flex-wrap: wrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    }
+
+    /* Webtoon 2D Dialogue Cut-In Card */
+    #dialogueOverlay {
+      position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%);
+      width: min(740px, 95vw);
+      background: var(--cream); border: 4px solid var(--ink); border-radius: 22px;
+      padding: 16px 20px; z-index: 24; display: none;
+      box-shadow: 0 16px 42px rgba(0,0,0,0.45);
+    }
+    .dlg-wrap { display: flex; gap: 16px; align-items: center; }
+    .dlg-portrait-box {
+      position: relative; width: 108px; height: 108px; flex-shrink: 0;
+      border: 3px solid var(--ink); border-radius: 18px; overflow: hidden; background: #fff;
+    }
+    .dlg-portrait-box img { width: 100%; height: 100%; object-fit: cover; }
+    .dlg-expr {
+      position: absolute; right: 4px; bottom: 4px;
+      background: var(--ink); color: #ffd23f; font-size: 0.72rem; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px;
+    }
+    .dlg-body { flex: 1; }
+    .dlg-speaker { font-family: "Gaegu", cursive; font-size: 1.6rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+    .dlg-text { margin: 0 0 12px; font-size: 0.98rem; line-height: 1.55; min-height: 44px; font-weight: 600; }
+    .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* In-Place Minigame Overlay */
+    #mgOverlay {
+      position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%);
+      width: min(680px, 94vw);
+      background: rgba(252, 250, 244, 0.95);
+      border: 4px solid var(--ink); border-radius: 22px;
+      padding: 14px 18px; z-index: 22; display: none;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+    }
+    .mg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .mg-title { font-family: "Gaegu", cursive; font-size: 1.6rem; margin: 0; }
+    .mg-timer { font-weight: 800; font-size: 1.18rem; color: var(--coral); }
+    .mg-stage-bar {
+      position: relative; height: 22px; background: #e3ddd0;
+      border: 3px solid var(--ink); border-radius: 11px; overflow: hidden; margin-bottom: 8px;
+    }
+    .mg-stage-fill { height: 100%; background: linear-gradient(90deg, #4fb878, #f08a32); width: 0%; transition: width 0.08s; }
+    .mg-sweetspot {
+      position: absolute; top: 0; bottom: 0; left: 36%; width: 28%;
+      background: rgba(63, 155, 95, 0.35); border-left: 2px dashed var(--green); border-right: 2px dashed var(--green);
+      display: none;
+    }
+    .mg-needle { position: absolute; top: -2px; bottom: -2px; width: 8px; background: var(--coral); left: 50%; display: none; }
+    .mg-pads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+    .zxc-btn {
+      font: 800 1.12rem "Noto Sans KR", sans-serif;
+      color: #fff; border: 3px solid var(--ink); border-radius: 14px;
+      padding: 12px 8px; cursor: pointer; box-shadow: 0 4px 0 var(--ink);
+    }
+    .zxc-btn.active-target {
+      outline: 4px solid #ffd23f; transform: scale(1.04);
+      box-shadow: 0 0 18px rgba(255, 210, 63, 0.95);
+    }
+    .zxc-btn small { display: block; font-size: 0.76rem; font-weight: 600; opacity: 0.92; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: absolute; inset: 0; background: rgba(20, 18, 15, 0.65);
+      display: none; place-items: center; z-index: 30; padding: 16px;
+    }
+    .modal-card {
+      width: min(920px, 96vw); max-height: 88vh; overflow-y: auto;
+      background: var(--cream); border: 4px solid var(--ink); border-radius: 22px;
+      padding: 20px 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
+    .modal-head h2 { margin: 0; font-family: "Gaegu", cursive; font-size: 1.95rem; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+    .item-box {
+      background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .item-box.equipped { border-color: var(--green); background: #eefaf2; }
+    .zone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; margin-top: 8px; }
+    .world-hero-img {
+      width: 100%; max-height: 260px; object-fit: cover;
+      border: 3px solid var(--ink); border-radius: 16px; margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="pill">
+      <span class="hearts" id="hudHearts">❤️❤️❤️❤️❤️</span>
+      <span id="hudCurrency">🌰 260 · 🏅 2</span>
+    </div>
+
+    <div class="pill alt-wrap">
+      <div style="display:flex;justify-content:space-between;gap:10px;font-size:0.82rem;">
+        <span id="hudZoneName">🇰🇷 0구간 · 들머리 마을</span>
+        <span id="hudAltitude">80m / 1,950m</span>
+      </div>
+      <div class="alt-bar"><div class="alt-fill" id="hudAltFill"></div></div>
+    </div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <a class="pill chip-btn" href="../../build/godot-web/index.html" style="background:#3a86ff;color:#fff;text-decoration:none;" title="간이 웹 프로토타입이 아닌 실제 Godot 4.3 게임엔진 데모로 전환">
+        🚀 실제 Godot 4.3 엔진 데모 열기
+      </a>
+      <button class="pill chip-btn" id="btnTierInfo" title="랜덤 5개국 투어 및 난이도 승급 현황 보기" style="background:#fff6d6;">
+        <span id="hudTierBadge">🌱 하급 · 1/5산</span>
+      </button>
+      <button class="pill chip-btn" id="btnWeatherCycle" title="5종 산악 날씨 즉시 순환">
+        <span id="hudWeather">☀️ 맑음 · 따스한 오후</span>
+      </button>
+      <button class="pill chip-btn" id="btnHeroSwitch" title="6종 다인종 남/여 주인공 Meshy 3D 전환 (Tab)">
+        <span id="hudHeroLabel">🧑 김대리 (동양 남)</span>
+      </button>
+      <button class="pill chip-btn" id="btnDofToggle" title="미니어처 가장자리 아웃포커싱 전환">
+        <span id="hudDofLabel">🔍 미니어처 블러 ON</span>
+      </button>
+      <button class="pill chip-btn" id="btnSoundToggle" title="Google Flow Music BGM 및 효과음 켜기/끄기">
+        <span id="hudSoundLabel">🎵 Flow Music ON</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="toastBanner"></div>
+
+  <!-- Fork Signpost -->
+  <div id="forkOverlay">
+    <strong>🪧 등산로 갈림길 선택:</strong>
+    <button class="btn green" id="btnRouteLeft">🌊 좌측 계곡 우회길 (약수터·출렁다리·폭포 비경)</button>
+    <button class="btn primary" id="btnRouteRight">🪨 우측 암릉 지름길 (돌계단·보너스)</button>
+  </div>
+
+  <!-- Webtoon 2D Dialogue Cut-In -->
+  <div id="dialogueOverlay">
+    <div class="dlg-wrap">
+      <div class="dlg-portrait-box">
+        <img id="dlgPortrait" src="../../godot/assets/portraits/npc_deokman.png" alt="NPC 초상화">
+        <span class="dlg-expr" id="dlgExpr">기쁨</span>
+      </div>
+      <div class="dlg-body">
+        <h3 class="dlg-speaker"><span id="dlgSpeaker">매점 사장 덕만 씨</span></h3>
+        <p class="dlg-text" id="dlgText"></p>
+        <div class="dlg-actions" id="dlgActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Place Minigame Panel -->
+  <div id="mgOverlay">
+    <div class="mg-head">
+      <h3 class="mg-title" id="mgTitle">산장 철판 파전 뒤집기</h3>
+      <span class="mg-timer" id="mgTimer">20.0초</span>
+    </div>
+    <div class="mg-stage-bar">
+      <div class="mg-sweetspot" id="mgSweet"></div>
+      <div class="mg-stage-fill" id="mgFill"></div>
+      <div class="mg-needle" id="mgNeedle"></div>
+    </div>
+    <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;" id="mgHint">3D 무대를 보며 Z · X · C 버튼을 누르세요!</div>
+    <div class="mg-pads">
+      <button class="zxc-btn" id="padZ" style="background:#e35d3b">Z<small>좌측 칸 / 왼발</small></button>
+      <button class="zxc-btn" id="padX" style="background:#3f7fbf">X<small>중앙 칸 / 타이밍</small></button>
+      <button class="zxc-btn" id="padC" style="background:#3f9b5f">C<small>우측 칸 / 심호흡</small></button>
+    </div>
+  </div>
+
+  <!-- Bottom HUD -->
+  <div class="hud-bottom">
+    <div class="gauges">
+      <div class="g-row">
+        <span>💨 호흡·체력</span>
+        <div class="g-bar"><div class="g-fill" id="barStamina" style="width:100%;background:#4aa3df;"></div></div>
+      </div>
+      <div class="g-row">
+        <span>🌡️ 체온 유지</span>
+        <div class="g-bar"><div class="g-fill" id="barTemp" style="width:100%;background:#f08a32;"></div></div>
+      </div>
+      <div style="font-size:0.75rem;color:#5a5147;" id="hudRouteHint">이동: W/S 또는 ↑/↓ · A/D 좌우 이동</div>
+    </div>
+
+    <div class="ctrl-dock">
+      <button class="btn" id="btnMoveHold">🥾 등산 전진 (누르고 있기 / W·↑)</button>
+      <button class="btn secret" id="btnHiddenCheck">✨ 히든미션 탐색 (H)</button>
+      <button class="btn" id="btnSuddenTest" style="background:#ffe8d6;">🧗 절벽·클라이밍·밧줄 돌발</button>
+      <button class="btn primary" id="btnOpenLodge">🏠 산장 · 희귀옷장 · 오락기 (B)</button>
+      <button class="btn" id="btnOpenZones">🗺️ 구간 · 비경 이동 (M)</button>
+      <button class="btn blue" id="btnOpenWorld">🎲 랜덤 5개국 · 난이도 (G)</button>
+      <button class="btn green" id="btnSummitPhoto">📸 정상 포토 · 다음산 (P)</button>
+    </div>
+  </div>
+
+  <!-- Lodge, 7-Slot Wardrobe & Arcade Modal -->
+  <div class="modal-backdrop" id="lodgeModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🏠 산장 상점 · 7슬롯 패션 옷장 · 산장 오락기</h2>
+        <button class="btn" id="btnCloseLodge">닫기 ✕</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:0.9rem;color:#554c43;">보유 재화: <strong id="shopWallet"></strong> · 장착 즉시 3D 캐릭터(오리발·꽃화관·수박배낭·왕대파 등)에 실시간 반영됩니다!</p>
+      <h3 style="margin:8px 0;">🍙 산장 회복 · 소모품</h3>
+      <div class="shop-grid" id="consumableGrid"></div>
+      <h3 style="margin:16px 0 8px;">🎭 7슬롯 등산 패션 장비 (머리·상의·하의·신발·배낭·손·장신구)</h3>
+      <div class="shop-grid" id="equipGrid"></div>
+      <h3 style="margin:16px 0 8px;">🕹️ 산장 오락기 & 신규 절벽·밧줄 돌발 액션 (Google Flow 장면 연출)</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:10px;">
+        <img src="../../art/flow-2026-11-29/flow_scene_01_cliff_climbing.jpg" alt="절벽 게걸음 및 수직 클라이밍 장면" style="width:100%;height:150px;object-fit:cover;border:2.5px solid var(--ink);border-radius:12px;">
+        <img src="../../art/flow-2026-11-29/flow_scene_02_rope_bridge.jpg" alt="협곡 밧줄 타기 및 출렁다리 장면" style="width:100%;height:150px;object-fit:cover;border:2.5px solid var(--ink);border-radius:12px;">
+      </div>
+      <div class="shop-grid" id="arcadeGrid"></div>
+    </div>
+  </div>
+
+  <!-- Zone & Hidden Mission Modal -->
+  <div class="modal-backdrop" id="zoneModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🗺️ 구름바위산 8개 구간 (총 5.2km) & 6대 전래동화 히든미션</h2>
+        <button class="btn" id="btnCloseZones">닫기 ✕</button>
+      </div>
+      <div class="zone-grid" id="zoneListGrid"></div>
+      <h3 style="margin:16px 0 8px;">✨ 6대 전래동화 비경 히든미션 도감 (날씨·비경 연동)</h3>
+      <div class="shop-grid" id="hiddenListGrid"></div>
+    </div>
+  </div>
+
+  <!-- 5-Country World Map & Achievements Modal -->
+  <div class="modal-backdrop" id="worldModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🎲 랜덤 5개국 월드 투어 · 3단계 난이도 승급 (하급 → 중급 → 하드)</h2>
+        <button class="btn" id="btnCloseWorld">닫기 ✕</button>
+      </div>
+      <div id="tierSummaryBox" style="background:#fff8e6;border:3px solid #241f1b;border-radius:16px;padding:12px 16px;margin-bottom:12px;"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
+        <img class="world-hero-img" style="margin-bottom:0;height:185px;" src="../../art/flow-2026-11-29/flow_scene_03_diverse_heroes_tour.jpg" alt="6인 다인종 주인공 랜덤 5개국 월드 투어">
+        <img class="world-hero-img" style="margin-bottom:0;height:185px;" src="../../art/flow-2026-11-29/flow_scene_04_hard_mythic_summit.jpg" alt="하드 난이도 전설 신화 오라 정상 등정">
+      </div>
+      <h3 style="margin:8px 0;">🗺️ 이번 회차 무작위(랜덤) 배정 5개국 등반 순서</h3>
+      <div class="shop-grid" id="worldMountainGrid"></div>
+      <h3 style="margin:18px 0 8px;">🏆 등산 업적 달성 현황</h3>
+      <div class="shop-grid" id="achGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
+import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
+
+const DATA_URL = '../../godot/data/korea_mountain.json';
+const MODEL_BASE = '../../godot/assets/models_compact/';
+const PORTRAIT_BASE = '../../godot/assets/portraits/';
+const AUDIO_BASE = '../../godot/';
+const SAVE_KEY = 'lets_go_summit_v06_save';
+
+const master = await fetch(DATA_URL).then(r => r.json());
+
+// ---------------- Google Flow Music (Lyria 3.5) Studio BGM & SFX Engine ----------------
+const sfx = {
+  enabled: true,
+  unlocked: false,
+  curBgmKey: '',
+  bgmEls: {},
+  sfxUrls: {},
+  init() {
+    const tr = master.audio_tracks || { bgm: {}, sfx: {} };
+    Object.entries(tr.bgm || {}).forEach(([k, rel]) => {
+      const a = new Audio(AUDIO_BASE + rel);
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = 0.42;
+      this.bgmEls[k] = a;
+    });
+    Object.entries(tr.sfx || {}).forEach(([k, rel]) => {
+      this.sfxUrls[k] = AUDIO_BASE + rel;
+    });
+  },
+  playBgm(key = 'trail') {
+    if (!this.enabled) return;
+    const next = this.bgmEls[key];
+    if (!next) return;
+    if (this.curBgmKey === key && !next.paused) return;
+    Object.entries(this.bgmEls).forEach(([k, el]) => {
+      if (k !== key) { try { el.pause(); } catch (_) {} }
+    });
+    this.curBgmKey = key;
+    next.play().then(() => { this.unlocked = true; }).catch(() => {});
+  },
+  stopAllBgm() {
+    Object.values(this.bgmEls).forEach(el => { try { el.pause(); } catch (_) {} });
+  },
+  playOneShot(key, vol = 0.65) {
+    if (!this.enabled || !this.sfxUrls[key]) return;
+    try {
+      const a = new Audio(this.sfxUrls[key]);
+      a.volume = vol;
+      a.play().catch(() => {});
+    } catch (_) {}
+  },
+  pip() { this.playOneShot('hit_good', 0.22); },
+  step() { this.playOneShot('step_trail', 0.35); },
+  acorn() { this.playOneShot('acorn_pickup', 0.62); },
+  flip() { this.playOneShot('hit_good', 0.55); },
+  rope() { this.playOneShot('cliff_rope', 0.65); },
+  alert() { this.playOneShot('sudden_alert', 0.72); },
+  win() { this.playOneShot('win_fanfare', 0.75); },
+  tierUp() { this.playOneShot('tier_unlock', 0.85); },
+  lose() { this.playOneShot('hit_miss', 0.68); },
+  shutter() { this.playOneShot('acorn_pickup', 0.55); },
+  startBgmLoop() {
+    if (!this.enabled) return;
+    this.playBgm(this.curBgmKey || 'trail');
+  }
+};
+sfx.init();
+
+function shuffleIds(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ---------------- Game State + Random 5-Country Tour + 3-Tier Progression ----------------
+const state = {
+  heroSlug: 'hero_male',
+  tierIdx: 0, // 0=하급, 1=중급, 2=고급(하드)
+  maxTier: 0,
+  countryTour: shuffleIds((master.world_mountains || []).map(m => m.id)),
+  tourStep: 0,
+  clearedMountains: new Set(),
+  comboStreak: 0,
+  feverActive: false,
+  suddenCycleIdx: 0,
+  zoneIdx: 0,
+  route: 'left',
+  distM: 0,
+  checkpointM: 0,
+  lives: 5,
+  maxLives: 5,
+  stamina: 100,
+  temp: 100,
+  acorns: 320,
+  zoneAcorns: 0,
+  badges: 2,
+  weatherIdx: 0,
+  judgeBuff: false,
+  dofEnabled: true,
+  springUsedInZone: false,
+  mode: 'explore', // explore | dialogue | minigame | photo
+  clearedNpcs: new Set(),
+  clearedHidden: new Set(),
+  unlockedAch: new Set(),
+  owned: new Set(['head_none','top_suit','bottom_slacks','shoes_sneakers','pack_office','hand_none','acc_none']),
+  equipped: {
+    head: 'head_none', top: 'top_suit', bottom: 'bottom_slacks',
+    shoes: 'shoes_sneakers', backpack: 'pack_office', hand: 'hand_none', acc: 'acc_none'
+  }
+};
+
+function getHeroMeta() {
+  const list = master.playable_heroes || [];
+  return list.find(h => h.slug === state.heroSlug) || list[0] || { slug: 'hero_male', name: '김대리', label: '김대리 (동양 남)', color: '#3d5a96' };
+}
+function getTierMeta() {
+  const list = master.difficulty_tiers || [];
+  return list[Math.min(list.length - 1, Math.max(0, state.tierIdx))] || { id: 'beginner', order: 0, short_label: '🌱 하급', acorn_mult: 1.0, speed_mult: 1.0 };
+}
+function getCurrentMountain() {
+  const list = master.world_mountains || [];
+  const curId = state.countryTour[state.tourStep] || 'kr_gureumbawi';
+  return list.find(m => m.id === curId) || list[0];
+}
+function completeMountainAndAdvanceTour() {
+  const curM = getCurrentMountain();
+  state.clearedMountains.add(curM.id);
+  state.badges += 2 + state.tierIdx;
+  unlockAchievement('ach_summit_1950');
+  if (state.clearedMountains.size >= master.world_mountains.length) {
+    const prev = state.tierIdx;
+    if (state.tierIdx < 2) {
+      state.tierIdx++;
+      state.maxTier = Math.max(state.maxTier, state.tierIdx);
+      if (state.tierIdx === 1) unlockAchievement('ach_tier_intermediate');
+      if (state.tierIdx === 2) unlockAchievement('ach_tier_hard');
+    }
+    state.countryTour = shuffleIds(master.world_mountains.map(m => m.id));
+    state.tourStep = 0;
+    state.clearedMountains.clear();
+    state.zoneIdx = 0; state.distM = 0; state.checkpointM = 0;
+    state.clearedNpcs.clear(); state.clearedHidden.clear();
+    sfx.tierUp();
+    saveGame(); buildCurrentZone();
+    const nt = getTierMeta(), nm = getCurrentMountain();
+    showToast(`👑 5개국 올클리어! [${nt.name}] 승급 & 희귀·전설 아이템 해금! 다음 랜덤 출발: ${nm.country_flag} ${nm.name}`, 5500);
+    return { promoted: state.tierIdx > prev };
+  } else {
+    state.tourStep = Math.min(state.countryTour.length - 1, state.tourStep + 1);
+    state.zoneIdx = 0; state.distM = 0; state.checkpointM = 0;
+    state.clearedNpcs.clear(); state.clearedHidden.clear();
+    sfx.tierUp();
+    saveGame(); buildCurrentZone();
+    const nm = getCurrentMountain();
+    showToast(`🎲 산 정복 완료! 다음 무작위 배정 국가(${state.tourStep + 1}/5): ${nm.country_flag} ${nm.country_name} · ${nm.name}!`, 4800);
+    return { promoted: false };
+  }
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      heroSlug: state.heroSlug, tierIdx: state.tierIdx, maxTier: state.maxTier,
+      countryTour: state.countryTour, tourStep: state.tourStep, clearedMountains: [...state.clearedMountains],
+      zoneIdx: state.zoneIdx, route: state.route,
+      distM: state.distM, lives: state.lives, maxLives: state.maxLives,
+      acorns: state.acorns, badges: state.badges, weatherIdx: state.weatherIdx,
+      clearedNpcs: [...state.clearedNpcs], clearedHidden: [...state.clearedHidden],
+      unlockedAch: [...state.unlockedAch], owned: [...state.owned], equipped: state.equipped
+    }));
+  } catch (_) {}
+}
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p.heroSlug) state.heroSlug = p.heroSlug;
+    if (typeof p.tierIdx === 'number') state.tierIdx = Math.min(2, Math.max(0, p.tierIdx));
+    if (typeof p.maxTier === 'number') state.maxTier = Math.min(2, Math.max(state.tierIdx, p.maxTier));
+    if (Array.isArray(p.countryTour) && p.countryTour.length === 5) state.countryTour = p.countryTour;
+    if (typeof p.tourStep === 'number') state.tourStep = Math.min(4, Math.max(0, p.tourStep));
+    if (Array.isArray(p.clearedMountains)) state.clearedMountains = new Set(p.clearedMountains);
+    if (typeof p.zoneIdx === 'number') state.zoneIdx = Math.min(master.zones.length - 1, Math.max(0, p.zoneIdx));
+    if (typeof p.acorns === 'number') state.acorns = p.acorns;
+    if (typeof p.badges === 'number') state.badges = p.badges;
+    if (typeof p.maxLives === 'number') state.maxLives = p.maxLives;
+    if (typeof p.lives === 'number') state.lives = Math.max(1, p.lives);
+    if (Array.isArray(p.clearedNpcs)) state.clearedNpcs = new Set(p.clearedNpcs);
+    if (Array.isArray(p.clearedHidden)) state.clearedHidden = new Set(p.clearedHidden);
+    if (Array.isArray(p.unlockedAch)) state.unlockedAch = new Set(p.unlockedAch);
+    if (Array.isArray(p.owned)) p.owned.forEach(x => state.owned.add(x));
+    if (p.equipped) Object.assign(state.equipped, p.equipped);
+  } catch (_) {}
+}
+loadGame();
+
+function unlockAchievement(id) {
+  if (state.unlockedAch.has(id)) return;
+  const ach = master.achievements.find(a => a.id === id);
+  if (!ach) return;
+  state.unlockedAch.add(id);
+  saveGame();
+  showToast(`🏆 업적 달성! [${ach.name}] — ${ach.desc}`, 4200);
+}
+
+// ---------------- Three.js Scene + Toy-Miniature Post-Processing ----------------
+const appEl = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.78;
+renderer.domElement.id = 'worldCanvas';
+appEl.prepend(renderer.domElement);
+
+const outlineEffect = new OutlineEffect(renderer, { defaultThickness: 0.0024, defaultColor: [0.16, 0.13, 0.11] });
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#c8ab89');
+scene.fog = new THREE.FogExp2('#c8ab89', 0.012);
+
+const camera = new THREE.PerspectiveCamera(25, window.innerWidth / window.innerHeight, 0.1, 240);
+scene.add(new THREE.HemisphereLight(0xe8d9c4, 0x6b5338, 0.92));
+
+const sunLight = new THREE.DirectionalLight(0xf5d6a6, 1.38);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+Object.assign(sunLight.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 95 });
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.04, 0.35, 0.92);
+composer.addPass(bloomPass);
+const hTilt = new ShaderPass(HorizontalTiltShiftShader);
+const vTilt = new ShaderPass(VerticalTiltShiftShader);
+composer.addPass(hTilt);
+composer.addPass(vTilt);
+composer.addPass(new OutputPass());
+
+function syncPostProcessingSize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  hTilt.enabled = vTilt.enabled = state.dofEnabled;
+  hTilt.uniforms.h.value = 1.35 / Math.max(400, w);
+  vTilt.uniforms.v.value = 1.65 / Math.max(400, h);
+  hTilt.uniforms.r.value = vTilt.uniforms.r.value = 0.52;
+}
+syncPostProcessingSize();
+
+// Materials
+const matCache = new Map();
+function clayMat(hex, rough = 0.8) {
+  const k = `c_${hex}_${rough}`;
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.02 }));
+  return matCache.get(k);
+}
+function vinylMat(hex) {
+  const k = `v_${hex}`;
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshPhysicalMaterial({
+    color: hex, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.32, sheen: 0.25
+  }));
+  return matCache.get(k);
+}
+
+// ---------------- On-Demand Meshy GLB + Animation Loader (Supports all 15 Characters!) ----------------
+const gltfLoader = new GLTFLoader();
+const glbBank = {};
+const loadingPromises = {};
+
+async function ensureCharacterGlb(slug) {
+  if (glbBank[slug]) return glbBank[slug];
+  if (loadingPromises[slug]) return loadingPromises[slug];
+  loadingPromises[slug] = (async () => {
+    try {
+      const walkGltf = await gltfLoader.loadAsync(`${MODEL_BASE}${slug}_walk.glb`);
+      const walkClip = walkGltf.animations && walkGltf.animations[0] ? walkGltf.animations[0] : null;
+      glbBank[slug] = {
+        scene: walkGltf.scene,
+        walkClip,
+        idleClip: walkClip,
+        runClip: walkClip
+      };
+      return glbBank[slug];
+    } catch (_) {
+      return null;
+    }
+  })();
+  return loadingPromises[slug];
+}
+
+await ensureCharacterGlb(state.heroSlug);
+
+const activeMixers = [];
+
+function buildProceduralFigurine(coatHex = '#3d5a96', pantsHex = '#282c37') {
+  const g = new THREE.Group();
+  const skin = vinylMat('#f3cfae');
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.32, 8, 16), vinylMat(coatHex));
+  body.position.y = 0.54; body.castShadow = true; g.add(body);
+  for (const sx of [-0.09, 0.09]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.18, 6, 10), vinylMat(pantsHex));
+    leg.position.set(sx, 0.18, 0); leg.castShadow = true; g.add(leg);
+  }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 16), skin);
+  head.position.y = 1.06; head.castShadow = true; g.add(head);
+  return g;
+}
+
+function populateCharacterHolder(holder, slug, fallbackColor, isPlayer) {
+  while (holder.children.length) holder.remove(holder.children[0]);
+  const gltf = glbBank[slug];
+  if (gltf && gltf.scene) {
+    const cloned = SkeletonUtils.clone(gltf.scene);
+    cloned.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(cloned);
+    const sz = new THREE.Vector3(); box.getSize(sz);
+    const rawH = (sz.y > 0.3 && sz.y < 10) ? sz.y : 1.45;
+    const scale = 0.46 / rawH;
+    cloned.scale.setScalar(scale);
+    cloned.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(cloned);
+    if (isFinite(box2.min.y) && Math.abs(box2.min.y) < 5) cloned.position.y = -box2.min.y;
+    cloned.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material) o.material.roughness = 0.28;
+      }
+    });
+    holder.userData.hasNativePack = true;
+    holder.add(cloned);
+    if (gltf.walkClip || gltf.idleClip) {
+      const mixer = new THREE.AnimationMixer(cloned);
+      const idleAct = gltf.idleClip ? mixer.clipAction(gltf.idleClip) : null;
+      const walkAct = gltf.walkClip ? mixer.clipAction(gltf.walkClip) : null;
+      const runAct = gltf.runClip ? mixer.clipAction(gltf.runClip) : null;
+      if (idleAct) idleAct.play(); else if (walkAct) walkAct.play();
+      const entry = { mixer, isPlayer, idleAct, walkAct, runAct, cur: idleAct ? 'idle' : 'walk' };
+      holder.userData.animEntry = entry;
+      activeMixers.push(entry);
+    }
+  } else {
+    holder.userData.hasNativePack = false;
+    holder.add(buildProceduralFigurine(fallbackColor));
+    ensureCharacterGlb(slug).then(loaded => {
+      if (loaded && holder.parent) populateCharacterHolder(holder, slug, fallbackColor, isPlayer);
+    });
+  }
+  if (isPlayer) attachPlayerEquipment(holder);
+}
+
+function createCharacterInstance(slug, fallbackColor = '#3d5a96', isPlayer = false) {
+  const holder = new THREE.Group();
+  populateCharacterHolder(holder, slug, fallbackColor, isPlayer);
+  return holder;
+}
+
+function attachPlayerEquipment(holder) {
+  const old = holder.getObjectByName('EquipSockets');
+  if (old) holder.remove(old);
+  const eq = new THREE.Group();
+  eq.name = 'EquipSockets';
+
+  if (state.equipped.head === 'head_flower_helmet') {
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), vinylMat('#ffd23f'));
+    helm.position.y = 1.02; eq.add(helm);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), vinylMat(i % 2 ? '#ff6fae' : '#ff99c8'));
+      fl.position.set(Math.cos(a) * 0.27, 1.04, Math.sin(a) * 0.27); eq.add(fl);
+    }
+  } else if (state.equipped.head === 'head_pot_lid') {
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.06, 20), vinylMat('#e2b857'));
+    lid.position.y = 1.12; eq.add(lid);
+  } else if (state.equipped.head === 'head_goblin_horn') {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 12), vinylMat('#e04838'));
+    horn.position.set(0, 1.2, 0.08); horn.rotation.x = 0.2; eq.add(horn);
+  } else if (state.equipped.head === 'head_dragon_crown') {
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.16, 16), new THREE.MeshBasicMaterial({ color: 0xffd700 }));
+    crown.position.y = 1.15; eq.add(crown);
+  } else if (state.equipped.head === 'head_neon_headset') {
+    const hs = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 10, 24), new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
+    hs.position.y = 1.02; eq.add(hs);
+  } else if (state.equipped.head === 'head_alpine_feather') {
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.26, 16), vinylMat('#2e8b57'));
+    hat.position.y = 1.12; eq.add(hat);
+  }
+
+  if (state.equipped.shoes === 'shoes_flippers') {
+    for (const sx of [-0.11, 0.11]) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.42), vinylMat('#ffcc29'));
+      fin.position.set(sx, 0.03, 0.14); eq.add(fin);
+    }
+  } else if (state.equipped.shoes === 'shoes_cloud_walkers') {
+    for (const sx of [-0.12, 0.12]) {
+      const cl = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0x9bf6ff }));
+      cl.position.set(sx, 0.05, 0.04); eq.add(cl);
+    }
+  }
+
+  if (state.equipped.backpack === 'pack_watermelon') {
+    const wm = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 16), vinylMat('#2f8f46'));
+    wm.scale.set(0.95, 1.15, 0.85); wm.position.set(0, 0.58, -0.22); eq.add(wm);
+  } else if (state.equipped.backpack === 'pack_gimbap') {
+    const gb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.58, 16), vinylMat('#232629'));
+    gb.position.set(0, 0.6, -0.22); eq.add(gb);
+  } else if (state.equipped.backpack === 'pack_rocket_jetpack') {
+    for (const sx of [-0.11, 0.11]) {
+      const thr = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.48, 14), vinylMat('#e8eef5'));
+      thr.position.set(sx, 0.6, -0.24); eq.add(thr);
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 12), new THREE.MeshBasicMaterial({ color: 0xff5d3a }));
+      fl.rotation.x = Math.PI; fl.position.set(sx, 0.28, -0.24); eq.add(fl);
+    }
+  } else if (state.equipped.backpack === 'pack_golden_taiyaki' || state.equipped.backpack === 'pack_cheese_fondue') {
+    const gpack = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 14), vinylMat('#f4b942'));
+    gpack.position.set(0, 0.58, -0.24); eq.add(gpack);
+  }
+
+  if (state.equipped.hand === 'hand_green_onion') {
+    const onion = new THREE.Group();
+    const white = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.45, 10), vinylMat('#f5f7f0'));
+    white.position.y = 0.22; onion.add(white);
+    for (const ang of [-0.22, 0, 0.22]) {
+      const leaf = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.035, 0.56, 8), vinylMat('#43b047'));
+      leaf.position.set(Math.sin(ang) * 0.06, 0.66, 0); leaf.rotation.z = ang; onion.add(leaf);
+    }
+    onion.position.set(0.28, 0.2, 0.12); eq.add(onion);
+  } else if (state.equipped.hand === 'hand_gold_axe' || state.equipped.hand === 'hand_thunder_staff' || state.equipped.hand === 'hand_rainbow_poles') {
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.94, 8), clayMat('#7a5236'));
+    handle.position.set(0.28, 0.52, 0.12); eq.add(handle);
+    const bCol = state.equipped.hand === 'hand_thunder_staff' ? 0x4cc9f0 : state.equipped.hand === 'hand_rainbow_poles' ? 0xff70a6 : 0xffd23f;
+    const blade = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), new THREE.MeshBasicMaterial({ color: bCol }));
+    blade.position.set(0.28, 0.98, 0.12); eq.add(blade);
+  }
+
+  if (state.equipped.acc === 'acc_spirit_beard') {
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 12), clayMat('#f8fafc', 0.9));
+    beard.rotation.x = Math.PI; beard.position.set(0, 0.68, 0.2); eq.add(beard);
+  } else if (state.equipped.acc === 'acc_fairy_scarf' || state.equipped.acc === 'acc_aurora_muffler') {
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.05, 10, 24), vinylMat(state.equipped.acc === 'acc_aurora_muffler' ? '#72efdd' : '#8ce0ff'));
+    scarf.rotation.x = Math.PI / 2; scarf.position.set(0, 0.72, 0); eq.add(scarf);
+  } else if (state.equipped.acc === 'acc_golden_halo_aura' || state.tierIdx >= 2) {
+    const auraRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 12, 32), new THREE.MeshBasicMaterial({ color: 0xffd700 }));
+    auraRing.rotation.x = Math.PI / 2; auraRing.position.set(0, 0.08, 0); eq.add(auraRing);
+  }
+  if (state.equipped.acc === 'acc_pet_squirrel' || state.tierIdx >= 1) {
+    const pet = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), vinylMat('#f5b700'));
+    pet.position.set(-0.42, 0.18, 0.28); eq.add(pet);
+  }
+
+  holder.add(eq);
+
+  // Weird fashion achievement check
+  const nonDefaultCount = ['head','top','bottom','shoes','backpack','hand','acc'].filter(s => {
+    const v = state.equipped[s];
+    return v && !['head_none','top_suit','bottom_slacks','shoes_sneakers','pack_office','hand_none','acc_none'].includes(v);
+  }).length;
+  if (nonDefaultCount >= 3) unlockAchievement('ach_weird_fashion');
+}
+
+// ---------------- High-Density Diorama Builders ----------------
+let zoneGroup = null;
+let playerObj = null;
+let zoneNpcEntries = [];
+let collectibleAcorns = [];
+let secretPortalMesh = null;
+let waterfallFoamMeshes = [];
+let mgStageGroup = null;
+
+function getZone() { return master.zones[state.zoneIdx]; }
+function getWeather() { return master.weathers[state.weatherIdx]; }
+
+function triWave(x) { return 2 * Math.abs(2 * (x - Math.floor(x + 0.5))) - 1; }
+
+function trailPoint(u, routeName, zone) {
+  const lenUnits = zone.length_m / 7.5;
+  const z = -u * lenUnits;
+  const slopeRad = THREE.MathUtils.degToRad(Math.min(20, zone.slope_deg * 0.46));
+  const y = u * lenUnits * Math.tan(slopeRad);
+  const cid = (getCurrentMountain() || {}).id || 'kr_gureumbawi';
+  const zIdx = zone.index || 0;
+  let sCurve = 0;
+  if (cid === 'jp_fuji') {
+    sCurve = u < 0.25 ? Math.sin(u * Math.PI * 2) * 1.1 : u < 0.56 ? Math.sin((u - 0.25) * Math.PI * 3.2) * 4.8 : triWave((u - 0.56) * (4.5 + (zIdx % 3))) * 5.6;
+  } else if (cid === 'ch_matterhorn') {
+    sCurve = Math.sin(u * Math.PI * (1.8 + (zIdx % 2) * 0.7)) * 6.8 + Math.cos(u * Math.PI * 3.4) * 1.6;
+  } else if (cid === 'us_yosemite') {
+    sCurve = u < 0.3 ? -2.2 + Math.sin(u * Math.PI * 2.5) * 1.4 : 3.2 + triWave((u - 0.3) * (3.6 + (zIdx % 3))) * 4.9;
+  } else if (cid === 'ca_banff') {
+    sCurve = (u > 0.14 && u < 0.66) ? triWave((u - 0.14) * 3.8) * 4.4 : Math.sin(u * Math.PI * 2.6) * 3.8;
+  } else {
+    sCurve = (zIdx === 3 || zIdx === 6) ? triWave(u * 4.5) * 4.8 : Math.sin(u * Math.PI * (2.6 + (zIdx % 4) * 0.8)) * 3.6;
+  }
+  let forkX = 0;
+  if (u > 0.15 && u < 0.78) {
+    const w = Math.sin(((u - 0.15) / 0.63) * Math.PI);
+    forkX = (routeName === 'left' ? -6.2 : 6.2) * w;
+  }
+  return new THREE.Vector3(sCurve + forkX, y, z);
+}
+
+// Weather Particles
+const PARTICLE_COUNT = 280;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(PARTICLE_COUNT * 3);
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  pPos[i * 3] = (Math.random() - 0.5) * 30;
+  pPos[i * 3 + 1] = Math.random() * 15;
+  pPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.0 });
+const weatherPoints = new THREE.Points(pGeo, pMat);
+scene.add(weatherPoints);
+
+function getUnlockedHiddenForCurrentZone() {
+  const wId = getWeather().id;
+  return master.hidden_missions.filter(hm => {
+    if (hm.zone_index !== state.zoneIdx) return false;
+    if (hm.weather_req === 'any') return true;
+    if (hm.weather_req === 'rain') return wId === 'rain';
+    if (hm.weather_req === 'fog_or_rain') return wId === 'fog' || wId === 'rain';
+    if (hm.weather_req === 'snow_or_fog') return wId === 'snow' || wId === 'fog';
+    return hm.weather_req === wId;
+  });
+}
+
+function applyWeatherVisuals() {
+  const w = getWeather();
+  scene.background = new THREE.Color(w.sky_top);
+  scene.fog.color.set(w.fog_color);
+  scene.fog.density = w.fog_density * 0.7;
+  if (w.id === 'clear') {
+    sunLight.intensity = 2.35; sunLight.color.set('#ffe1b5'); pMat.opacity = 0.0;
+  } else if (w.id === 'rain') {
+    sunLight.intensity = 1.15; sunLight.color.set('#b8cde0');
+    pMat.color.set('#9fd3ff'); pMat.size = 0.14; pMat.opacity = 0.84;
+  } else if (w.id === 'wind') {
+    sunLight.intensity = 1.95; sunLight.color.set('#ffd096');
+    pMat.color.set('#e8682c'); pMat.size = 0.22; pMat.opacity = 0.88;
+  } else if (w.id === 'fog') {
+    sunLight.intensity = 0.95; sunLight.color.set('#dde6ed');
+    pMat.color.set('#ffffff'); pMat.size = 0.34; pMat.opacity = 0.38;
+  } else if (w.id === 'snow') {
+    sunLight.intensity = 1.45; sunLight.color.set('#e8f2ff');
+    pMat.color.set('#ffffff'); pMat.size = 0.22; pMat.opacity = 0.92;
+  }
+  if (secretPortalMesh) secretPortalMesh.visible = getUnlockedHiddenForCurrentZone().length > 0;
+}
+
+function makeClayTree(colHex, isPine, scale = 1) {
+  scale *= 0.56;
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * scale, 0.16 * scale, 0.85 * scale, 10), clayMat('#6b4630', 0.86));
+  trunk.position.y = 0.42 * scale; trunk.castShadow = true; g.add(trunk);
+  if (isPine) {
+    for (let k = 0; k < 3; k++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry((0.68 - k * 0.15) * scale, 0.72 * scale, 14), clayMat(colHex, 0.8));
+      cone.position.y = (0.82 + k * 0.44) * scale; cone.castShadow = true; g.add(cone);
+    }
+  } else {
+    for (let k = 0; k < 5; k++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry((0.44 + (k % 2) * 0.12) * scale, 16, 12), clayMat(colHex, 0.76));
+      puff.position.set(Math.cos(k * 1.4) * 0.28 * scale, (1.02 + (k % 3) * 0.22) * scale, Math.sin(k * 1.4) * 0.28 * scale);
+      puff.scale.y = 0.84; puff.castShadow = true; g.add(puff);
+    }
+  }
+  return g;
+}
+
+function makeMossBoulder(r = 0.65) {
+  const g = new THREE.Group();
+  const rock = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), clayMat('#9b958c', 0.76));
+  rock.scale.set(1.15, 0.8, 1.0); rock.position.y = r * 0.42; rock.castShadow = true; rock.receiveShadow = true; g.add(rock);
+  const moss = new THREE.Mesh(new THREE.SphereGeometry(r * 1.02, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), clayMat('#769b3e', 0.88));
+  moss.scale.set(1.15, 0.8, 1.0); moss.position.y = r * 0.44; g.add(moss);
+  return g;
+}
+
+function makeStackedLogLodge() {
+  const g = new THREE.Group();
+  const logM = clayMat('#96633c', 0.8), roofM = clayMat('#5c3d28', 0.84);
+  for (let k = 0; k < 6; k++) {
+    for (const [len, x, z, ry] of [[3.4, 0, 1.2, 0], [3.4, 0, -1.2, 0], [2.4, 1.7, 0, Math.PI/2], [2.4, -1.7, 0, Math.PI/2]]) {
+      const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, len, 6, 10), logM);
+      l.rotation.set(0, ry, Math.PI / 2); l.position.set(x, 0.18 + k * 0.28, z); l.castShadow = true; g.add(l);
+    }
+  }
+  for (const s of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.18, 1.85), roofM);
+    r.position.set(0, 2.25, s * 0.72); r.rotation.x = s * 0.58; r.castShadow = true; g.add(r);
+  }
+  for (const wx of [-0.85, 0.85]) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.08), new THREE.MeshBasicMaterial({ color: 0xffd275 }));
+    win.position.set(wx, 1.05, 1.35); g.add(win);
+  }
+  const warmLight = new THREE.PointLight(0xffb562, 2.8, 7);
+  warmLight.position.set(0, 1.2, 2.0); g.add(warmLight);
+
+  // Sizzling Pancake Stall + Retro Arcade Machine
+  const stall = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.88, 1.0), clayMat('#a67246', 0.8));
+  stall.position.set(2.8, 0.44, 0.6); stall.castShadow = true; g.add(stall);
+  const griddle = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 0.72), vinylMat('#2b2927'));
+  griddle.position.set(2.8, 0.92, 0.6); g.add(griddle);
+
+  const arcade = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.45, 0.68), vinylMat('#564399'));
+  arcade.position.set(-2.5, 0.72, 0.9); arcade.castShadow = true; g.add(arcade);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, 0.06), new THREE.MeshBasicMaterial({ color: 0x7ef5ff }));
+  screen.position.set(-2.5, 1.05, 1.23); g.add(screen);
+  g.scale.setScalar(0.56);
+  return g;
+}
+
+function makeRestPavilion() {
+  const g = new THREE.Group();
+  g.scale.setScalar(0.56);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 2.8), clayMat('#9a6842', 0.82));
+  deck.position.y = 0.12; deck.receiveShadow = true; g.add(deck);
+  for (const sx of [-1.15, 1.15]) for (const sz of [-1.15, 1.15]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 1.85, 10), clayMat('#7a4b2c', 0.85));
+    col.position.set(sx, 1.04, sz); col.castShadow = true; g.add(col);
+  }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 0.95, 4), clayMat('#3c5b4f', 0.78));
+  roof.position.y = 2.42; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+  const springBasin = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.35, 16), clayMat('#8d8982'));
+  springBasin.position.set(2.0, 0.18, 0.5); g.add(springBasin);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.38, 16), vinylMat('#57d1e8'));
+  water.position.set(2.0, 0.19, 0.5); g.add(water);
+  return g;
+}
+
+function makeSuspensionBridge() {
+  const g = new THREE.Group();
+  const span = 5.2, sag = 0.38, N = 16;
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1), x = (u - 0.5) * span, y = -sag * (1 - Math.pow(2 * u - 1, 2));
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 1.05), clayMat('#b08050', 0.8));
+    plank.position.set(x, y, 0); plank.castShadow = true; g.add(plank);
+  }
+  for (const dz of [-0.52, 0.52]) {
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 12;
+      pts.push(new THREE.Vector3((u - 0.5) * span, -sag * (1 - Math.pow(2 * u - 1, 2)) + 0.55, dz));
+    }
+    const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.03, 6), clayMat('#7a5a3a'));
+    g.add(rope);
+  }
+  return g;
+}
+
+// ---------------- Dedicated 3D Minigame Stage Props ----------------
+function spawnMinigameStage3D(propKind, centerPos) {
+  clearMinigameStage3D();
+  mgStageGroup = new THREE.Group();
+  mgStageGroup.position.copy(centerPos);
+  zoneGroup.add(mgStageGroup);
+
+  if (propKind === 'cliff_wall' || propKind === 'climbing_wall') {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.4, 0.45), clayMat('#857e75', 0.86));
+    wall.position.set(0, 1.7, -0.55); mgStageGroup.add(wall);
+    const hCols = ['#e35d3b', '#3f7fbf', '#3f9b5f'];
+    mgStageGroup.userData.items = [-0.72, 0, 0.72].map((x, i) => {
+      const grp = new THREE.Group();
+      for (let r = 0; r < 3; r++) {
+        const hold = new THREE.Mesh(
+          propKind === 'cliff_wall' ? new THREE.BoxGeometry(0.52, 0.14, 0.36) : new THREE.SphereGeometry(0.14, 12, 10),
+          vinylMat(hCols[i])
+        );
+        hold.position.set(0, r * 0.75, 0); grp.add(hold);
+      }
+      grp.position.set(x, 0.55, -0.25); mgStageGroup.add(grp);
+      return { mesh: grp, baseY: 0.55, flipT: 0 };
+    });
+  } else if (propKind === 'swinging_rope') {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.18), clayMat('#6b4630'));
+    beam.position.set(0, 3.1, -0.2); mgStageGroup.add(beam);
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 3.1, -0.2);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.5, 10), clayMat('#dfb87c'));
+    rope.position.y = -1.25; pivot.add(rope);
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), vinylMat('#e35d3b'));
+    knot.position.y = -2.45; pivot.add(knot);
+    mgStageGroup.add(pivot);
+    mgStageGroup.userData.ropePivot = pivot;
+  } else if (propKind === 'wobbly_bridge' || propKind === 'sway_bridge') {
+    const br = makeSuspensionBridge();
+    br.scale.set(0.55, 0.75, 0.8);
+    br.position.set(0, 0.35, 0);
+    mgStageGroup.add(br);
+    mgStageGroup.userData.bridgeMesh = br;
+  } else if (propKind === 'pancake_griddle') {
+    const table = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.65, 1.0), clayMat('#9a6842'));
+    table.position.y = 0.32; mgStageGroup.add(table);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.82), vinylMat('#252422'));
+    plate.position.y = 0.68; mgStageGroup.add(plate);
+    mgStageGroup.userData.items = [-0.66, 0, 0.66].map(x => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.05, 18), vinylMat('#e8b84b'));
+      p.position.set(x, 0.75, 0); mgStageGroup.add(p);
+      return { mesh: p, baseY: 0.75, flipT: 0 };
+    });
+  } else if (propKind === 'leaking_jar') {
+    const jar = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16), vinylMat('#6e4427'));
+    jar.scale.set(0.95, 1.18, 0.95); jar.position.y = 0.68; mgStageGroup.add(jar);
+    mgStageGroup.userData.items = [-0.58, 0, 0.58].map(x => {
+      const toad = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), vinylMat('#f2c938'));
+      toad.position.set(x, 0.55, 0.48); mgStageGroup.add(toad);
+      return { mesh: toad, baseY: 0.55, flipT: 0 };
+    });
+  } else if (propKind === 'axe_pond') {
+    const pond = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.14, 24), vinylMat('#45bed4'));
+    pond.position.y = 0.08; mgStageGroup.add(pond);
+    const cols = ['#ffd23f', '#d9e2ec', '#7c858e'];
+    mgStageGroup.userData.items = [-0.65, 0, 0.65].map((x, i) => {
+      const axe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.08), vinylMat(cols[i]));
+      axe.position.set(x, 0.55, 0); mgStageGroup.add(axe);
+      return { mesh: axe, baseY: 0.55, flipT: 0 };
+    });
+  } else {
+    // Universal 3-Lane Totem / Drum / Stone Pads (Z, X, C)
+    const cols = ['#e35d3b', '#3f7fbf', '#3f9b5f'];
+    mgStageGroup.userData.items = [-0.7, 0, 0.7].map((x, i) => {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.35, 18), vinylMat(cols[i]));
+      pad.position.set(x, 0.22, 0); mgStageGroup.add(pad);
+      return { mesh: pad, baseY: 0.22, flipT: 0 };
+    });
+  }
+}
+
+function pulseMinigamePropLane(laneIdx) {
+  if (!mgStageGroup || !mgStageGroup.userData.items) return;
+  const item = mgStageGroup.userData.items[laneIdx];
+  if (item) item.flipT = 1.0;
+}
+
+function clearMinigameStage3D() {
+  if (mgStageGroup && mgStageGroup.parent) mgStageGroup.parent.remove(mgStageGroup);
+  mgStageGroup = null;
+}
+
+// ---------------- Build Current Mountain Zone ----------------
+function buildCurrentZone() {
+  activeMixers.length = 0;
+  waterfallFoamMeshes = [];
+  clearMinigameStage3D();
+  if (zoneGroup) scene.remove(zoneGroup);
+  zoneGroup = new THREE.Group();
+  scene.add(zoneGroup);
+  zoneNpcEntries = [];
+  collectibleAcorns = [];
+  secretPortalMesh = null;
+  state.springUsedInZone = false;
+
+  const zone = getZone();
+  const curMountain = getCurrentMountain();
+  const lenUnits = zone.length_m / 7.5;
+  const pal = (curMountain && curMountain.id !== 'kr_gureumbawi' && curMountain.theme_palette) ? curMountain.theme_palette : zone.theme_palette;
+  const gCol = pal.ground;
+  const fol = pal.foliage;
+
+  // Seamless Wide Mountain Slope Terrain
+  const terrain = new THREE.Mesh(new THREE.PlaneGeometry(110, lenUnits + 70, 32, 52), clayMat(gCol, 0.9));
+  const midP = trailPoint(0.5, 'left', zone);
+  terrain.position.set(0, midP.y - 0.55, midP.z);
+  terrain.rotation.x = -Math.PI / 2 + THREE.MathUtils.degToRad(Math.min(20, zone.slope_deg * 0.46));
+  terrain.receiveShadow = true;
+  zoneGroup.add(terrain);
+
+  // Distant Seorak Granite Crag Peaks framing the upper horizon
+  for (let c = 0; c < 7; c++) {
+    const topP = trailPoint(0.98, 'left', zone);
+    const h = 14 + (c % 3) * 5;
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(4.2 + (c % 2) * 1.5, h, 9), clayMat(c % 2 ? '#bcb6aa' : '#a39d92', 0.86));
+    peak.position.set(-28 + c * 9.5, topP.y + h * 0.32, topP.z - 22 - (c % 3) * 6);
+    zoneGroup.add(peak);
+  }
+
+  // Trail Steps & Lanterns & Acorns
+  const totalSteps = Math.floor(lenUnits * 1.55);
+  for (let i = 0; i <= totalSteps; i++) {
+    const u = i / totalSteps;
+    const routes = (u > 0.15 && u < 0.78) ? ['left', 'right'] : ['left'];
+    for (const r of routes) {
+      const p = trailPoint(u, r, zone);
+      const isSteppingStone = (r === 'left' && u > 0.30 && u < 0.44);
+      const stepMesh = isSteppingStone
+        ? new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.24, 14), clayMat('#949e8e', 0.74))
+        : new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.22, 0.58), clayMat(r === 'right' ? '#ada599' : '#c7beb0', 0.78));
+      stepMesh.position.set(p.x, p.y - 0.08, p.z);
+      stepMesh.receiveShadow = true; stepMesh.castShadow = true;
+      zoneGroup.add(stepMesh);
+
+      if (i % 10 === 0) {
+        const lan = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.52, 10), clayMat('#cdc5b8'));
+        post.position.y = 0.26; lan.add(post);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.26), new THREE.MeshBasicMaterial({ color: 0xffd479 }));
+        bulb.position.y = 0.62; lan.add(bulb);
+        lan.position.set(p.x + (i % 20 === 0 ? 1.55 : -1.55), p.y, p.z);
+        zoneGroup.add(lan);
+      }
+
+      if (i % 14 === 5) {
+        const acorn = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), vinylMat('#c97a2b'));
+        acorn.position.set(p.x + Math.sin(i) * 0.55, p.y + 0.3, p.z);
+        zoneGroup.add(acorn);
+        collectibleAcorns.push({ mesh: acorn, distM: u * zone.length_m, route: r, taken: false });
+      }
+    }
+  }
+
+  // Rest Pavilion & Mineral Spring (u = 0.24 Left Route)
+  const pavP = trailPoint(0.24, 'left', zone);
+  const pav = makeRestPavilion();
+  pav.position.set(pavP.x - 3.6, pavP.y, pavP.z);
+  zoneGroup.add(pav);
+
+  // Turquoise Stream + Waterfall + Secret Cave Shrine (u = 0.37 Left Route)
+  const riverP = trailPoint(0.37, 'left', zone);
+  const river = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.1, lenUnits * 0.3), vinylMat('#43b5c9'));
+  river.position.set(riverP.x - 1.5, riverP.y - 0.16, riverP.z);
+  zoneGroup.add(river);
+
+  const cliff = makeMossBoulder(2.2);
+  cliff.scale.set(1.2, 2.2, 1.0);
+  cliff.position.set(riverP.x - 4.8, riverP.y, riverP.z - 2.0);
+  zoneGroup.add(cliff);
+
+  const fallSheet = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.2, 0.25), vinylMat('#8be8ff'));
+  fallSheet.position.set(riverP.x - 3.6, riverP.y + 1.4, riverP.z - 1.8);
+  zoneGroup.add(fallSheet);
+  for (let f = 0; f < 4; f++) {
+    const foam = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), clayMat('#ffffff', 0.9));
+    foam.position.set(riverP.x - 3.6 + (f - 1.5) * 0.35, riverP.y + 0.05, riverP.z - 1.6);
+    zoneGroup.add(foam);
+    waterfallFoamMeshes.push(foam);
+  }
+
+  // Suspension Bridge (u = 0.52 Left Route)
+  const brP = trailPoint(0.52, 'left', zone);
+  const bridge = makeSuspensionBridge();
+  bridge.position.set(brP.x - 3.6, brP.y + 0.55, brP.z);
+  zoneGroup.add(bridge);
+
+  // Secret Hidden Mission Golden Shrine
+  secretPortalMesh = new THREE.Group();
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.68, 0.68), vinylMat('#ffd23f'));
+  chest.position.y = 0.38; secretPortalMesh.add(chest);
+  const aura = new THREE.PointLight(0xffd23f, 2.6, 7);
+  aura.position.y = 1.1; secretPortalMesh.add(aura);
+  secretPortalMesh.position.set(riverP.x - 3.1, riverP.y + 0.05, riverP.z - 1.5);
+  zoneGroup.add(secretPortalMesh);
+
+  // Entrance Korean Mountain Trail Arch
+  const p0 = trailPoint(0.02, 'left', zone);
+  for (const sx of [-1.55, 1.55]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 2.7, 12), clayMat('#8c452b'));
+    col.position.set(p0.x + sx, p0.y + 1.35, p0.z); col.castShadow = true; zoneGroup.add(col);
+  }
+  const archRoof = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.42, 1.15), clayMat('#36534a'));
+  archRoof.position.set(p0.x, p0.y + 2.85, p0.z); archRoof.castShadow = true; zoneGroup.add(archRoof);
+
+  // Stacked-Log Mountain Lodge + Pancake Stall + Arcade
+  const pLodge = trailPoint(0.84, 'left', zone);
+  const lodgeObj = makeStackedLogLodge();
+  lodgeObj.position.set(pLodge.x - 4.5, pLodge.y, pLodge.z);
+  lodgeObj.rotation.y = 0.35;
+  zoneGroup.add(lodgeObj);
+
+  // Zone 7 Summit Cloud Sea & Granite Marker
+  if (zone.index === 7) {
+    const pTop = trailPoint(0.95, 'left', zone);
+    const stele = new THREE.Mesh(new THREE.CapsuleGeometry(0.52, 1.45, 10, 18), clayMat('#8d8982', 0.7));
+    stele.position.set(pTop.x, pTop.y + 1.1, pTop.z - 1.2); stele.castShadow = true; zoneGroup.add(stele);
+    for (let c = 0; c < 42; c++) {
+      const ang = (c / 42) * Math.PI * 2, rad = 6 + (c % 4) * 3.5;
+      const cl = new THREE.Mesh(new THREE.SphereGeometry(1.8 + (c % 3) * 0.7, 14, 12), clayMat('#ffffff', 0.92));
+      cl.scale.y = 0.55;
+      cl.position.set(pTop.x + Math.cos(ang) * rad, pTop.y - 0.6 + (c % 2) * 0.4, pTop.z + Math.sin(ang) * rad);
+      zoneGroup.add(cl);
+    }
+  }
+
+  // Dense Clay Trees & Moss Boulders
+  let seed = 42 + zone.index * 131;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let n = 0; n < 145; n++) {
+    const u = 0.02 + rand() * 0.96;
+    const r = rand() < 0.5 ? 'left' : 'right';
+    const bp = trailPoint(u, r, zone);
+    const side = rand() < 0.5 ? -1 : 1;
+    const dx = side * (2.6 + rand() * 11.5);
+    const col = fol[Math.floor(rand() * fol.length)];
+    const prop = rand() < 0.27 ? makeMossBoulder(0.42 + rand() * 0.55) : makeClayTree(col, col.startsWith('#4') || col.startsWith('#5'), 0.85 + rand() * 0.55);
+    prop.position.set(bp.x + dx, bp.y - 0.15, bp.z + (rand() - 0.5) * 2.2);
+    zoneGroup.add(prop);
+  }
+
+  // Spawn NPCs using their real Meshy 3D slugs!
+  zone.npcs.forEach((npc, idx) => {
+    const u = zone.npcs.length === 1 ? 0.78 : 0.28 + (idx / (zone.npcs.length - 1)) * 0.60;
+    const r = u >= 0.78 ? 'left' : (idx % 2 === 0 ? 'left' : 'right');
+    const np = trailPoint(u, r, zone);
+    const slug = npc.slug || npc.id;
+    const colors = ['#e36b3c', '#9be03a', '#d9534f', '#5bc0de'];
+    const npcObj = createCharacterInstance(slug, colors[idx % colors.length], false);
+    npcObj.position.set(np.x + 0.85, np.y, np.z);
+    npcObj.rotation.y = -0.35;
+    zoneGroup.add(npcObj);
+    zoneNpcEntries.push({ npc, obj: npcObj, distM: u * zone.length_m, route: r });
+  });
+
+  // Spawn Player (Supports all 6 Diverse Protagonists!)
+  const hm = getHeroMeta();
+  playerObj = createCharacterInstance(hm.slug, hm.color || '#3d5a96', true);
+  playerObj.rotation.y = Math.PI;
+  zoneGroup.add(playerObj);
+
+  applyWeatherVisuals();
+  updateHUD();
+}
+
+// ---------------- Webtoon 2D Dialogue Cut-In ----------------
+let typingTimer = null;
+function openWebtoonDialogue({ slug, speaker, expression = '기쁨', text, actions }) {
+  state.mode = 'dialogue';
+  const ov = document.getElementById('dialogueOverlay');
+  const img = document.getElementById('dlgPortrait');
+  img.onerror = () => { img.src = `${PORTRAIT_BASE}hero_male.png`; };
+  img.src = `${PORTRAIT_BASE}${slug || 'npc_deokman'}.png`;
+  document.getElementById('dlgExpr').textContent = expression;
+  document.getElementById('dlgSpeaker').textContent = speaker;
+  const txtEl = document.getElementById('dlgText');
+  txtEl.textContent = '';
+
+  const actBox = document.getElementById('dlgActions');
+  actBox.innerHTML = '';
+  actions.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'btn ' + (a.cls || 'primary');
+    b.textContent = a.label;
+    b.onclick = () => {
+      clearInterval(typingTimer);
+      ov.style.display = 'none';
+      a.onClick();
+    };
+    actBox.appendChild(b);
+  });
+
+  ov.style.display = 'block';
+  let idx = 0;
+  clearInterval(typingTimer);
+  typingTimer = setInterval(() => {
+    idx += 2;
+    txtEl.textContent = text.slice(0, idx);
+    if (idx % 4 === 0) sfx.pip();
+    if (idx >= text.length) clearInterval(typingTimer);
+  }, 28);
+}
+
+// ---------------- Toast & HUD ----------------
+let toastTimer = null;
+function showToast(msg, ms = 3200) {
+  const el = document.getElementById('toastBanner');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function getCurrentAltitude() {
+  const z = getZone();
+  const m = getCurrentMountain();
+  const scaleH = (m.summit_m || 1950) / 1950;
+  const u = Math.min(1, Math.max(0, state.distM / z.length_m));
+  return Math.round((z.altitude_start_m + (z.altitude_end_m - z.altitude_start_m) * u) * scaleH);
+}
+
+function updateHUD() {
+  const z = getZone();
+  const w = getWeather();
+  const m = getCurrentMountain();
+  const tier = getTierMeta();
+  const hm = getHeroMeta();
+  const maxAlt = m.summit_m || 1950;
+  const alt = getCurrentAltitude();
+  document.getElementById('hudHearts').textContent = '❤️'.repeat(state.lives) + '🖤'.repeat(Math.max(0, state.maxLives - state.lives));
+  const feverTag = state.feverActive ? ' 🔥FEVER×2' : '';
+  document.getElementById('hudCurrency').textContent = `🌰 ${state.acorns} · 🏅 ${state.badges}${feverTag}`;
+  const zTitle = (m.zone_titles && m.zone_titles[state.zoneIdx]) ? m.zone_titles[state.zoneIdx] : z.name;
+  document.getElementById('hudZoneName').textContent = `${m.country_flag} ${zTitle}`;
+  document.getElementById('hudAltitude').textContent = `${alt.toLocaleString()}m / ${maxAlt.toLocaleString()}m`;
+  document.getElementById('hudAltFill').style.width = `${Math.min(100, (alt / maxAlt) * 100)}%`;
+  document.getElementById('hudTierBadge').textContent = `${tier.short_label} · ${state.tourStep + 1}/5산 (${m.country_name})`;
+  document.getElementById('hudWeather').textContent = `${w.icon} ${w.name}`;
+  document.getElementById('hudHeroLabel').textContent = `🧑 ${hm.label}`;
+  document.getElementById('hudDofLabel').textContent = state.dofEnabled ? '🔍 미니어처 블러 ON' : '🔍 미니어처 블러 OFF';
+  document.getElementById('hudSoundLabel').textContent = sfx.enabled ? '🎵 Flow Music ON' : '🔇 사운드 OFF';
+  document.getElementById('barStamina').style.width = `${state.stamina}%`;
+  document.getElementById('barTemp').style.width = `${state.temp}%`;
+
+  const u = state.distM / z.length_m;
+  document.getElementById('forkOverlay').style.display = (state.mode === 'explore' && u >= 0.11 && u <= 0.21) ? 'flex' : 'none';
+
+  const hmAvail = getUnlockedHiddenForCurrentZone().filter(h => !state.clearedHidden.has(h.id));
+  document.getElementById('hudRouteHint').textContent =
+    `[${tier.short_label}] ${m.country_flag}${m.country_name} · 루트: ${state.route === 'left' ? z.routes.left : z.routes.right} (${Math.round(state.distM)}m/${z.length_m}m) · 비경 ${hmAvail.length}개`;
+}
+
+// ---------------- Minigame Engine (With 4 Extreme Cliff/Climbing/Rope/Bridge Actions!) ----------------
+const mg = {
+  active: false, practice: false, kind: 'npc', payload: null, type: 'catch',
+  timeLimit: 18, elapsed: 0, progress: 0, breath: 20, bridgeTilt: 0, ropePhase: 0, lastKey: '',
+  activeLane: 1, laneTimer: 0, needle: 0.5, needleVel: 1.4
+};
+
+function startMinigame(kind, payload, typeId, title, propKind = 'acorn_baskets', duration = 18, isPractice = false) {
+  state.mode = 'minigame';
+  const isExtreme = ['cliff_traverse', 'rock_climbing', 'rope_swing', 'wobbly_bridge'].includes(typeId);
+  sfx.playBgm(isExtreme ? 'cliff_sudden' : 'minigame');
+  const tier = getTierMeta();
+  mg.active = true; mg.practice = isPractice; mg.kind = kind; mg.payload = payload; mg.type = typeId;
+  mg.timeLimit = duration; mg.elapsed = 0;
+  mg.progress = typeId === 'balance' ? 50 : 0;
+  mg.breath = 20; mg.bridgeTilt = 0; mg.ropePhase = 0; mg.lastKey = '';
+  mg.activeLane = Math.floor(Math.random() * 3); mg.laneTimer = 0;
+  mg.needle = 0.5; mg.needleVel = (1.3 + state.zoneIdx * 0.13) * (tier.speed_mult || 1.0);
+
+  const propPos = playerObj.position.clone().add(new THREE.Vector3(0.0, 0.0, -0.8));
+  spawnMinigameStage3D(propKind, propPos);
+  if (kind === 'npc' && payload && (payload.slug || payload.id) && mgStageGroup) {
+    const oppHolder = new THREE.Group();
+    oppHolder.position.set(1.28, 0.0, 0.15);
+    oppHolder.rotation.y = -1.1;
+    mgStageGroup.add(oppHolder);
+    populateCharacterHolder(oppHolder, payload.slug || payload.id, '#e36b3c', false);
+  }
+
+  document.getElementById('mgTitle').textContent = title;
+  const showSweet = ['timing', 'balance', 'rope_swing', 'wobbly_bridge'].includes(typeId);
+  const showNeedle = ['timing', 'rope_swing', 'wobbly_bridge'].includes(typeId);
+  document.getElementById('mgSweet').style.display = showSweet ? 'block' : 'none';
+  document.getElementById('mgNeedle').style.display = showNeedle ? 'block' : 'none';
+  const ruleMap = {
+    cliff_traverse: '🧗 절벽 타기: 낙석을 피해 노란 테두리 안전 발판(좌 Z · 중 X · 우 C)으로 게걸음 돌파!',
+    rock_climbing: '⛰️ 수직 클라이밍: 반짝이는 암벽 컬러 홀드(좌 Z · 중 X · 우 C)를 짚어 꼭대기까지 등반!',
+    rope_swing: '🪢 흔들리는 밧줄: Z·C로 밧줄 반동을 키운 뒤 빨간 바늘이 초록 중앙에 올 때 X 점프!',
+    wobbly_bridge: '🌉 흔들다리 건너기: 강풍 기울기를 Z(좌)·C(우)로 수평 유지하며 X 연타로 다리 완주!'
+  };
+  document.getElementById('mgHint').textContent = ruleMap[typeId] || '3D 무대를 보며 Z · X · C 버튼을 누르세요!';
+  document.getElementById('mgOverlay').style.display = 'block';
+  refreshMgUI();
+}
+
+function refreshMgUI() {
+  document.getElementById('mgTimer').textContent = `${Math.max(0, mg.timeLimit - mg.elapsed).toFixed(1)}초`;
+  document.getElementById('mgFill').style.width = `${Math.max(0, Math.min(100, mg.progress))}%`;
+  document.getElementById('mgNeedle').style.left = `${mg.needle * 100}%`;
+  ['padZ', 'padX', 'padC'].forEach((id, idx) => {
+    const highlight = ['catch', 'dodge', 'rhythm', 'memory', 'medley', 'cliff_traverse', 'rock_climbing'].includes(mg.type) && mg.activeLane === idx;
+    document.getElementById(id).classList.toggle('active-target', highlight);
+  });
+}
+
+function pressMgKey(k) {
+  if (!mg.active) return;
+  const laneIdx = k === 'Z' ? 0 : k === 'X' ? 1 : 2;
+  pulseMinigamePropLane(laneIdx);
+  const tier = getTierMeta();
+  const bonus = (state.judgeBuff ? 1.3 : 1.0) * (tier.judge_window_mult || 1.0);
+
+  if (mg.type === 'cliff_traverse') {
+    const target = ['Z', 'X', 'C'][mg.activeLane];
+    if (k === target) {
+      mg.progress = Math.min(100, mg.progress + 19);
+      mg.activeLane = Math.floor(Math.random() * 3); mg.laneTimer = 0;
+      sfx.rope();
+      document.getElementById('mgHint').textContent = '🧗 절벽 안전 발판 이동 성공! 낙석 회피!';
+    } else {
+      mg.progress = Math.max(0, mg.progress - 7);
+      sfx.lose();
+      document.getElementById('mgHint').textContent = `🪨 낙석 주의! 안전한 [${target}] 발판으로 이동하세요!`;
+    }
+  } else if (mg.type === 'rock_climbing') {
+    const target = ['Z', 'X', 'C'][mg.activeLane];
+    if (k === target) {
+      mg.progress = Math.min(100, mg.progress + 15);
+      mg.activeLane = (mg.activeLane + 1 + Math.floor(Math.random() * 2)) % 3; mg.laneTimer = 0;
+      sfx.rope();
+      document.getElementById('mgHint').textContent = `⛰️ 컬러 홀드 그립 성공! 암벽 등반 ${Math.round(mg.progress)}%!`;
+    } else {
+      mg.progress = Math.max(0, mg.progress - 6);
+      sfx.lose();
+      document.getElementById('mgHint').textContent = `⚠️ 손 미끄러짐! 빛나는 [${target}] 홀드를 잡으세요!`;
+    }
+  } else if (mg.type === 'rope_swing') {
+    if (k === 'Z' || k === 'C') {
+      mg.breath = Math.min(100, mg.breath + 20);
+      sfx.rope();
+      document.getElementById('mgHint').textContent = `🪢 밧줄 스윙 탄력 ${Math.round(mg.breath)}%! 바늘이 초록 중앙일 때 X 점프!`;
+    } else if (k === 'X') {
+      if (Math.abs(mg.needle - 0.5) <= 0.22 * Math.max(0.75, bonus)) {
+        mg.progress = Math.min(100, mg.progress + 32 + (mg.breath >= 40 ? 12 : 0));
+        mg.breath = 0;
+        sfx.acorn();
+        document.getElementById('mgHint').textContent = '🦅 시원한 타잔 밧줄 스윙 점프 성공!';
+      } else {
+        mg.progress = Math.max(0, mg.progress - 6);
+        sfx.lose();
+        document.getElementById('mgHint').textContent = '초록 중앙 스윗스팟에 바늘이 들어올 때 X를 누르세요!';
+      }
+    }
+  } else if (mg.type === 'wobbly_bridge') {
+    if (k === 'Z') {
+      mg.bridgeTilt = Math.max(-1, mg.bridgeTilt - 0.28);
+      sfx.rope();
+      document.getElementById('mgHint').textContent = '⬅️ 왼쪽 체중 보정! 이제 X로 전진하세요!';
+    } else if (k === 'C') {
+      mg.bridgeTilt = Math.min(1, mg.bridgeTilt + 0.28);
+      sfx.rope();
+      document.getElementById('mgHint').textContent = '➡️ 오른쪽 체중 보정! 이제 X로 전진하세요!';
+    } else if (k === 'X') {
+      if (Math.abs(mg.bridgeTilt) <= 0.58) {
+        mg.progress = Math.min(100, mg.progress + 12.5);
+        sfx.flip();
+        document.getElementById('mgHint').textContent = `🌉 출렁다리 안정 전진! (${Math.round(mg.progress)}%)`;
+      } else {
+        sfx.lose();
+        document.getElementById('mgHint').textContent = '⚠️ 다리가 너무 기울었습니다! Z·C로 먼저 수평을 잡으세요!';
+      }
+    }
+    mg.needle = Math.max(0, Math.min(1, 0.5 + mg.bridgeTilt * 0.5));
+  } else if (mg.type === 'stair_race') {
+    sfx.flip();
+    if (k === 'C') {
+      mg.breath = Math.max(0, mg.breath - 50);
+      mg.progress = Math.min(100, mg.progress + 8 * bonus);
+      document.getElementById('mgHint').textContent = '💨 시원한 심호흡! 속도 보너스!';
+    } else if (k !== mg.lastKey) {
+      mg.lastKey = k;
+      mg.progress = Math.min(100, mg.progress + 5.6 * bonus);
+      mg.breath = Math.min(100, mg.breath + 8);
+      document.getElementById('mgHint').textContent = '🏃 영차! Z·X 번갈아 계단 질주 중!';
+    } else {
+      document.getElementById('mgHint').textContent = '⚠️ 같은 발 연속 입력으로 휘청! Z와 X를 번갈아 누르세요!';
+    }
+  } else if (mg.type === 'mash') {
+    sfx.flip();
+    mg.progress = Math.min(100, mg.progress + (k !== mg.lastKey ? 7.8 : 4.2) * bonus);
+    mg.lastKey = k;
+    document.getElementById('mgHint').textContent = `🔥 전력 연타 진행도 ${Math.round(mg.progress)}%!`;
+  } else if (mg.type === 'timing') {
+    if (k === 'X' && Math.abs(mg.needle - 0.5) <= 0.16 * bonus) {
+      mg.progress = Math.min(100, mg.progress + 36);
+      sfx.acorn();
+      document.getElementById('mgHint').textContent = '🎯 정중앙 타이밍 명중!';
+    } else {
+      sfx.lose();
+      document.getElementById('mgHint').textContent = '초록 구간 한가운데에 빨간 바늘이 올 때 X!';
+    }
+  } else if (mg.type === 'balance') {
+    sfx.rope();
+    if (k === 'Z') mg.progress = Math.max(0, mg.progress - 12);
+    if (k === 'C') mg.progress = Math.min(100, mg.progress + 12);
+    document.getElementById('mgHint').textContent = '초록 중앙(36~64%)을 벗어나지 않게 Z·C 균형 유지!';
+  } else {
+    const target = ['Z', 'X', 'C'][mg.activeLane];
+    if (k === target) {
+      mg.progress = Math.min(100, mg.progress + 19 * bonus);
+      mg.activeLane = Math.floor(Math.random() * 3);
+      mg.laneTimer = 0;
+      sfx.acorn();
+      document.getElementById('mgHint').textContent = '✨ 반짝이는 칸 정확히 성공!';
+    } else {
+      mg.progress = Math.max(0, mg.progress - 5);
+      sfx.lose();
+      document.getElementById('mgHint').textContent = `지금 노란 테두리가 켜진 [${target}] 버튼을 누르세요!`;
+    }
+  }
+  if (mg.type !== 'balance' && mg.progress >= 100) finishMinigame(true);
+  refreshMgUI();
+}
+
+function finishMinigame(won) {
+  mg.active = false;
+  state.judgeBuff = false;
+  clearMinigameStage3D();
+  document.getElementById('mgOverlay').style.display = 'none';
+  sfx.playBgm('trail');
+
+  if (mg.practice) {
+    state.mode = 'explore';
+    if (won) sfx.win(); else sfx.lose();
+    showToast(won ? '🕹️ 산장 오락기 연습 클리어! 실전 감각 완벽!' : '🕹️ 오락기 연습 종료! 라이프는 줄어들지 않습니다.');
+    return;
+  }
+
+  const tier = getTierMeta();
+  if (won) {
+    sfx.win();
+    state.comboStreak++;
+    if (state.tierIdx >= 1 && state.comboStreak >= 3) state.feverActive = true;
+    const multAll = (tier.acorn_mult || 1.0) * (state.feverActive ? 2.0 : 1.0);
+    const ratio = (mg.timeLimit - mg.elapsed) / mg.timeLimit;
+    const stars = ratio > 0.35 ? 3 : ratio > 0.15 ? 2 : 1;
+    if (mg.kind === 'npc') {
+      const gain = Math.round((stars === 3 ? 80 : stars === 2 ? 50 : 35) * Math.pow(1.22, state.zoneIdx) * multAll);
+      state.acorns += gain; state.zoneAcorns += gain;
+      if (stars === 3 && !state.clearedNpcs.has(mg.payload.id)) state.badges += 1;
+      state.clearedNpcs.add(mg.payload.id);
+      state.checkpointM = state.distM;
+      unlockAchievement('ach_first_win');
+      if (mg.payload.id === 'npc_mountain_spirit') unlockAchievement('ach_summit_1950');
+      saveGame();
+      openWebtoonDialogue({
+        slug: mg.payload.slug || mg.payload.id,
+        speaker: `${mg.payload.name} (★${stars} 승리!)`,
+        expression: '감동',
+        text: `${mg.payload.win_line || '대단하구먼!'} (+${gain}🌰 도토리 획득!${state.feverActive ? ' 🔥FEVER ×2!' : ''})`,
+        actions: [{ label: '🥾 등산 계속하기', cls: 'green', onClick: () => { state.mode = 'explore'; updateHUD(); } }]
+      });
+      return;
+    } else if (mg.kind === 'sudden') {
+      const gainS = Math.round(mg.payload.reward_acorns * multAll);
+      state.acorns += gainS;
+      state.badges += (mg.payload.reward_badge || 0);
+      unlockAchievement('ach_sudden_clear');
+      if (mg.payload.is_extreme_action) unlockAchievement('ach_extreme_cliff');
+      showToast(`⚡ [${mg.payload.name}] 돌파 성공! 보너스 +${gainS}🌰`);
+    } else if (mg.kind === 'hidden') {
+      state.clearedHidden.add(mg.payload.id);
+      const gainH = Math.round(mg.payload.reward_acorns * multAll);
+      state.acorns += gainH;
+      state.badges += mg.payload.reward_badge;
+      if (mg.payload.reward_max_heart && state.maxLives < 8) { state.maxLives++; state.lives = state.maxLives; }
+      if (mg.payload.reward_item_id) {
+        state.owned.add(mg.payload.reward_item_id);
+        const eqItem = master.equipment.find(e => e.id === mg.payload.reward_item_id);
+        if (eqItem) {
+          state.equipped[eqItem.slot] = eqItem.id;
+          attachPlayerEquipment(playerObj);
+        }
+      }
+      unlockAchievement('ach_hidden_finder');
+      showToast(`🏆 히든미션 클리어! 희귀 코스튬 장착 & +${gainH}🌰 획득!`, 4200);
+    }
+  } else {
+    state.comboStreak = 0; state.feverActive = false;
+    sfx.lose();
+    state.lives = Math.max(0, state.lives - 1);
+    if (state.lives === 0) {
+      const lost = Math.floor(state.zoneAcorns * 0.5);
+      state.acorns = Math.max(0, state.acorns - lost);
+      state.zoneAcorns -= lost;
+      state.distM = state.checkpointM;
+      state.lives = state.maxLives;
+      showToast(`💔 하산 위기! 마지막 쉼터로 복귀했습니다 (구간 도토리 -${lost}🌰)`, 4200);
+    } else if (mg.kind === 'npc') {
+      state.distM = Math.max(0, state.distM - 16);
+      openWebtoonDialogue({
+        slug: mg.payload.slug || mg.payload.id,
+        speaker: `${mg.payload.name} (패배 · 라이프 -1)`,
+        expression: '기쁨',
+        text: mg.payload.lose_line || '숨 고르고 다시 도전해 보게!',
+        actions: [{ label: '😤 다시 정비하기', cls: 'primary', onClick: () => { state.mode = 'explore'; updateHUD(); } }]
+      });
+      saveGame();
+      return;
+    } else {
+      showToast('💦 돌발 위기 대처 실패! 라이프 -1');
+    }
+  }
+  state.mode = 'explore';
+  saveGame();
+  updateHUD();
+}
+
+// ---------------- Controls & Modals ----------------
+const keys = { forward: false, back: false, left: false, right: false };
+let lateralX = 0;
+let suddenCooldown = 26;
+let stepSoundTimer = 0;
+
+window.addEventListener('keydown', e => {
+  sfx.startBgmLoop(() => getWeather().bgm_tempo || 114);
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.forward = true;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.back = true;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+
+  if (e.repeat) return;
+  if (state.mode === 'minigame') {
+    if (e.code === 'KeyZ' || e.code === 'KeyJ') pressMgKey('Z');
+    if (e.code === 'KeyX' || e.code === 'KeyK') pressMgKey('X');
+    if (e.code === 'KeyC' || e.code === 'KeyL') pressMgKey('C');
+    return;
+  }
+  if (e.code === 'Tab') { e.preventDefault(); cycleHeroProtagonist(); return; }
+  if (e.code === 'KeyH') triggerHiddenMission();
+  if (e.code === 'KeyB') openLodgeModal();
+  if (e.code === 'KeyM') openZoneModal();
+  if (e.code === 'KeyG') openWorldModal();
+  if (e.code === 'KeyP') toggleSummitPhotoMode();
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.forward = false;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.back = false;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+});
+
+document.getElementById('btnMoveHold').addEventListener('pointerdown', () => {
+  sfx.startBgmLoop(() => getWeather().bgm_tempo || 114);
+  keys.forward = true;
+});
+window.addEventListener('pointerup', () => { keys.forward = false; });
+
+['Z', 'X', 'C'].forEach(k => {
+  document.getElementById('pad' + k).addEventListener('pointerdown', e => { e.preventDefault(); pressMgKey(k); });
+});
+
+document.getElementById('btnWeatherCycle').onclick = () => {
+  state.weatherIdx = (state.weatherIdx + 1) % master.weathers.length;
+  applyWeatherVisuals(); updateHUD();
+  const w = getWeather();
+  showToast(`${w.icon} [${w.name}] — ${w.desc}`);
+};
+function cycleHeroProtagonist() {
+  const heroes = master.playable_heroes || [];
+  const curIdx = heroes.findIndex(h => h.slug === state.heroSlug);
+  const next = heroes[(curIdx + 1) % heroes.length];
+  state.heroSlug = next.slug;
+  saveGame();
+  ensureCharacterGlb(next.slug).then(() => buildCurrentZone());
+  showToast(`🧑 주인공 전환: [${next.label}] — ${next.desc}`);
+}
+
+document.getElementById('btnTierInfo').onclick = openWorldModal;
+document.getElementById('btnHeroSwitch').onclick = cycleHeroProtagonist;
+document.getElementById('btnDofToggle').onclick = () => {
+  state.dofEnabled = !state.dofEnabled;
+  syncPostProcessingSize(); updateHUD();
+};
+document.getElementById('btnSoundToggle').onclick = () => {
+  sfx.enabled = !sfx.enabled;
+  if (sfx.enabled) sfx.playBgm('trail');
+  else sfx.stopAllBgm();
+  updateHUD();
+};
+
+document.getElementById('btnRouteLeft').onclick = () => { state.route = 'left'; showToast('🌊 좌측 계곡 우회길(약수터·출렁다리·폭포 비경) 선택!'); updateHUD(); };
+document.getElementById('btnRouteRight').onclick = () => { state.route = 'right'; showToast('🪨 우측 암릉 돌계단 지름길 선택!'); updateHUD(); };
+
+function triggerSuddenEvent() {
+  if (state.mode !== 'explore') return;
+  // Cycle through the 4 signature extreme cliff/climbing/rope/bridge events first so user can experience all of them immediately!
+  const extremePool = master.sudden_events.filter(ev => ev.is_extreme_action);
+  const ev = extremePool.length ? extremePool[state.suddenCycleIdx++ % extremePool.length] : master.sudden_events[0];
+  sfx.alert();
+  showToast(`⚠️ 돌발 액션! ${ev.prompt}`, 3400);
+  startMinigame('sudden', ev, ev.minigame_type, `⚠️ 돌발 · ${ev.name}`, ev.stage_prop || 'cliff_wall', ev.duration_sec);
+}
+document.getElementById('btnSuddenTest').onclick = triggerSuddenEvent;
+
+function triggerHiddenMission() {
+  if (state.mode !== 'explore') return;
+  const avail = getUnlockedHiddenForCurrentZone().filter(h => !state.clearedHidden.has(h.id));
+  if (!avail.length) {
+    const anyZoneHm = master.hidden_missions.find(h => h.zone_index === state.zoneIdx && !state.clearedHidden.has(h.id));
+    if (anyZoneHm) showToast(`🔍 히든미션 [${anyZoneHm.name}] 개방 조건: ${anyZoneHm.unlock_hint}`);
+    else showToast('🔍 현재 구간에 남은 미발견 히든미션이 없습니다 ([🗺️ 구간 · 비경 이동]에서 확인 가능)');
+    return;
+  }
+  const hm = avail[0];
+  openWebtoonDialogue({
+    slug: hm.npc_slug || 'npc_mountain_spirit',
+    speaker: `✨ 비경 조우 · ${hm.npc_name}`,
+    expression: '감동',
+    text: hm.dialogue.join(' '),
+    actions: [
+      { label: '🔥 히든미션 도전!', cls: 'secret', onClick: () => startMinigame('hidden', hm, hm.minigame_type, `✨ ${hm.name}`, hm.stage_prop || 'axe_pond', 18) },
+      { label: '나중에 오기', cls: '', onClick: () => { state.mode = 'explore'; } }
+    ]
+  });
+}
+document.getElementById('btnHiddenCheck').onclick = triggerHiddenMission;
+
+function openNpcDialogueEncounter(npc) {
+  const actions = [
+    {
+      label: '🔥 정면 승부! (Z·X·C)',
+      cls: 'primary',
+      onClick: () => startMinigame('npc', npc, npc.minigame, npc.mg_title, npc.stage_prop || 'acorn_baskets', 20)
+    }
+  ];
+  if (state.acorns >= 60 && !state.judgeBuff) {
+    actions.push({
+      label: '🍫 초코바 먹고 시작 (🌰60 · 판정+25%)',
+      cls: 'green',
+      onClick: () => {
+        state.acorns -= 60; state.judgeBuff = true; updateHUD();
+        startMinigame('npc', npc, npc.minigame, npc.mg_title, npc.stage_prop || 'acorn_baskets', 20);
+      }
+    });
+  }
+  actions.push({
+    label: '🏃 잠시 뒤로 물러나기',
+    cls: '',
+    onClick: () => { state.distM = Math.max(0, state.distM - 18); state.mode = 'explore'; updateHUD(); }
+  });
+
+  openWebtoonDialogue({
+    slug: npc.slug || npc.id,
+    speaker: npc.name,
+    expression: npc.expression || '기쁨',
+    text: npc.reason,
+    actions
+  });
+}
+
+function openLodgeModal() {
+  document.getElementById('shopWallet').textContent = `🌰 ${state.acorns} · 🏅 ${state.badges}`;
+  const cGrid = document.getElementById('consumableGrid');
+  cGrid.innerHTML = '';
+  master.shop_consumables.forEach(c => {
+    const d = document.createElement('div'); d.className = 'item-box';
+    const costTxt = c.price_badges ? `🏅 ${c.price_badges}` : `🌰 ${c.price_acorns}`;
+    d.innerHTML = `<div><strong>${c.name}</strong></div><button class="btn primary">${costTxt} 구매</button>`;
+    d.querySelector('button').onclick = () => {
+      if (state.acorns < (c.price_acorns || 0) || state.badges < (c.price_badges || 0)) { showToast('재화가 부족합니다!'); return; }
+      state.acorns -= (c.price_acorns || 0); state.badges -= (c.price_badges || 0);
+      if (c.effect === 'heal_1') state.lives = Math.min(state.maxLives, state.lives + 1);
+      if (c.effect === 'judge_buff') state.judgeBuff = true;
+      if (c.effect === 'stamina_full') { state.stamina = 100; state.temp = 100; }
+      if (c.effect === 'max_heart_1' && state.maxLives < 8) { state.maxLives++; state.lives = state.maxLives; }
+      sfx.acorn(); saveGame(); openLodgeModal(); updateHUD(); showToast(`${c.name} 적용 완료!`);
+    };
+    cGrid.appendChild(d);
+  });
+
+  sfx.playBgm('lodge');
+  const eGrid = document.getElementById('equipGrid');
+  eGrid.innerHTML = '';
+  const rarityBadgeMap = {
+    common: ['일반', '#777'], uncommon: ['고급', '#2f9e44'], rare: ['희귀', '#1971c2'],
+    epic: ['에픽', '#9c36b5'], legendary: ['전설', '#e67700'], mythic: ['신화', '#e03131']
+  };
+  master.equipment.forEach(item => {
+    const owned = state.owned.has(item.id);
+    const isEq = state.equipped[item.slot] === item.id;
+    const minT = item.min_tier || 0;
+    const lockedByTier = !owned && state.maxTier < minT && state.tierIdx < minT;
+    const [rName, rCol] = rarityBadgeMap[item.rarity || 'common'] || ['일반', '#777'];
+    const d = document.createElement('div'); d.className = 'item-box' + (isEq ? ' equipped' : '');
+    if (lockedByTier) d.style.opacity = '0.68';
+    const priceLabel = owned ? (isEq ? '✅ 장착 중' : '장착하기')
+      : lockedByTier ? `🔒 ${minT === 1 ? '중급' : '고급(하드)'} 승급 시 해금`
+      : `${item.price_acorns ? '🌰 '+item.price_acorns : ''} ${item.price_badges ? '🏅 '+item.price_badges : ''}`;
+    d.innerHTML = `<div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <strong>${item.name}</strong>
+          <span style="background:${rCol};color:#fff;font-size:0.7rem;font-weight:800;padding:2px 7px;border-radius:999px;">${rName}</span>
+        </div>
+        <div style="font-size:0.78rem;color:#666;">슬롯: ${item.slot} ${item.funny_tag ? '· '+item.funny_tag : ''}</div>
+      </div>
+      <button class="btn ${isEq ? 'green' : lockedByTier ? '' : 'primary'}">${priceLabel}</button>`;
+    d.querySelector('button').onclick = () => {
+      if (lockedByTier) {
+        showToast(`🔒 5개국 명산을 모두 클리어해 [${minT === 1 ? '중급' : '고급(하드)'}] 난이도로 승급하면 해금됩니다! (월드맵에서 난이도 체험 전환 가능)`);
+        return;
+      }
+      if (!owned) {
+        if (state.acorns < item.price_acorns || state.badges < item.price_badges) { showToast('도토리 또는 배지가 부족합니다!'); return; }
+        state.acorns -= item.price_acorns; state.badges -= item.price_badges;
+        state.owned.add(item.id);
+      }
+      state.equipped[item.slot] = item.id;
+      attachPlayerEquipment(playerObj);
+      sfx.acorn(); saveGame(); openLodgeModal(); updateHUD();
+      showToast(`🎭 [${item.name}] (${rName}) 장착 완료!`);
+    };
+    eGrid.appendChild(d);
+  });
+
+  // Arcade Practice Machines (Includes all 4 new Cliff/Climbing/Rope/Bridge sudden games!)
+  const aGrid = document.getElementById('arcadeGrid');
+  aGrid.innerHTML = '';
+  const arcadeGames = [
+    { title: '🧗 [신규 돌발] 절벽 벼랑 게걸음 통과', type: 'cliff_traverse', prop: 'cliff_wall' },
+    { title: '⛰️ [신규 돌발] 수직 암벽 컬러 홀드 클라이밍', type: 'rock_climbing', prop: 'climbing_wall' },
+    { title: '🪢 [신규 돌발] 협곡 위 흔들리는 외줄 밧줄 타기', type: 'rope_swing', prop: 'swinging_rope' },
+    { title: '🌉 [신규 돌발] 강풍에 출렁이는 흔들다리 건너기', type: 'wobbly_bridge', prop: 'wobbly_bridge' },
+    { title: '🥞 봉순이모 철판 파전 뒤집기', type: 'catch', prop: 'pancake_griddle' },
+    { title: '🏃 철봉아저씨 단풍 계단 경주', type: 'stair_race', prop: 'stair_sprint' },
+    { title: '🏺 콩쥐 깨진 물항아리 막기', type: 'catch', prop: 'leaking_jar' },
+    { title: '🪓 산신령 금도끼 은도끼 건지기', type: 'timing', prop: 'axe_pond' }
+  ];
+  arcadeGames.forEach(ag => {
+    const d = document.createElement('div'); d.className = 'item-box';
+    d.innerHTML = `<div><strong>${ag.title}</strong><div style="font-size:0.78rem;color:#666;">무료 연습 · 라이프 소모 없음</div></div>
+      <button class="btn blue">🕹️ 오락기 플레이</button>`;
+    d.querySelector('button').onclick = () => {
+      document.getElementById('lodgeModal').style.display = 'none';
+      startMinigame('arcade', ag, ag.type, ag.title, ag.prop, 18, true);
+    };
+    aGrid.appendChild(d);
+  });
+
+  document.getElementById('lodgeModal').style.display = 'grid';
+}
+document.getElementById('btnOpenLodge').onclick = openLodgeModal;
+document.getElementById('btnCloseLodge').onclick = () => { document.getElementById('lodgeModal').style.display = 'none'; sfx.playBgm('trail'); };
+
+function openZoneModal() {
+  const zGrid = document.getElementById('zoneListGrid');
+  zGrid.innerHTML = '';
+  master.zones.forEach(z => {
+    const b = document.createElement('button');
+    b.className = 'btn ' + (z.index === state.zoneIdx ? 'green' : '');
+    b.innerHTML = `${z.name}<br><small>${z.length_m}m · 경사 ${z.slope_deg}° · NPC ${z.npcs.length}명</small>`;
+    b.onclick = () => {
+      state.zoneIdx = z.index; state.distM = 0; state.checkpointM = 0;
+      const wIdx = master.weathers.findIndex(w => w.id === z.default_weather);
+      if (wIdx >= 0) state.weatherIdx = wIdx;
+      buildCurrentZone();
+      document.getElementById('zoneModal').style.display = 'none';
+      showToast(`⛰️ ${z.name} (${z.altitude_start_m}m~${z.altitude_end_m}m) 진입!`);
+    };
+    zGrid.appendChild(b);
+  });
+
+  const hGrid = document.getElementById('hiddenListGrid');
+  hGrid.innerHTML = '';
+  master.hidden_missions.forEach(hm => {
+    const done = state.clearedHidden.has(hm.id);
+    const box = document.createElement('div');
+    box.className = 'item-box' + (done ? ' equipped' : '');
+    box.innerHTML = `<div><strong>${hm.name}</strong><div style="font-size:0.8rem;color:#555;">${hm.zone_index}구간 · ${hm.unlock_hint}</div></div>
+      <button class="btn secret">${done ? '✅ 클리어 완료 (재방문)' : '✨ 비경 입구로 바로 이동'}</button>`;
+    box.querySelector('button').onclick = () => {
+      state.zoneIdx = hm.zone_index;
+      state.route = 'left';
+      state.distM = master.zones[hm.zone_index].length_m * 0.36;
+      if (hm.weather_req === 'rain' || hm.weather_req === 'fog_or_rain') {
+        state.weatherIdx = master.weathers.findIndex(w => w.id === (hm.weather_req === 'rain' ? 'rain' : 'fog'));
+      } else if (hm.weather_req === 'snow_or_fog') {
+        state.weatherIdx = master.weathers.findIndex(w => w.id === 'snow');
+      }
+      buildCurrentZone();
+      document.getElementById('zoneModal').style.display = 'none';
+      showToast(`✨ 비경 폭포 도착! [✨ 히든미션 탐색 (H)] 버튼을 눌러 시작하세요!`);
+    };
+    hGrid.appendChild(box);
+  });
+  document.getElementById('zoneModal').style.display = 'grid';
+}
+document.getElementById('btnOpenZones').onclick = openZoneModal;
+document.getElementById('btnCloseZones').onclick = () => { document.getElementById('zoneModal').style.display = 'none'; };
+
+function openWorldModal() {
+  sfx.playBgm('lodge');
+  const tier = getTierMeta();
+  const curM = getCurrentMountain();
+  const tBox = document.getElementById('tierSummaryBox');
+  tBox.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div>
+        <strong style="font-size:1.1rem;">현재 난이도: ${tier.name}</strong>
+        <span style="margin-left:8px;font-size:0.84rem;color:#555;">(현재 회차 정복: ${state.clearedMountains.size} / 5개국 명산)</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn primary" id="btnSimMountainClear">⛰️ 현재 산(${curM.country_name}) 정복 & 다음 랜덤 국가 진행</button>
+        <button class="btn secret" id="btnRerollTour">🎲 5개국 순서 재추첨</button>
+        <button class="btn" id="btnPreviewNextTier">👑 난이도 체험 전환 (${tier.short_label})</button>
+      </div>
+    </div>
+    <div style="font-size:0.84rem;color:#333;line-height:1.5;">
+      ${(tier.special_features || []).map(f => `<span style="display:inline-block;background:#fff;border:1.5px solid #241f1b;border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-weight:700;">${f}</span>`).join('')}
+    </div>`;
+
+  tBox.querySelector('#btnSimMountainClear').onclick = () => {
+    completeMountainAndAdvanceTour();
+    openWorldModal();
+  };
+  tBox.querySelector('#btnRerollTour').onclick = () => {
+    state.countryTour = shuffleIds(master.world_mountains.map(m => m.id));
+    state.tourStep = 0; state.clearedMountains.clear(); state.zoneIdx = 0; state.distM = 0;
+    sfx.acorn(); saveGame(); buildCurrentZone(); openWorldModal();
+    showToast(`🎲 새로운 무작위 5개국 투어 배정! 1번째 출발 국가: ${getCurrentMountain().country_flag} ${getCurrentMountain().country_name}`);
+  };
+  tBox.querySelector('#btnPreviewNextTier').onclick = () => {
+    state.tierIdx = (state.tierIdx + 1) % 3;
+    state.maxTier = Math.max(state.maxTier, state.tierIdx);
+    state.acorns = Math.max(state.acorns, 1800);
+    state.badges = Math.max(state.badges, 12);
+    sfx.tierUp(); saveGame(); buildCurrentZone(); openWorldModal();
+    showToast(`👑 [${getTierMeta().name}] 전환! 산장 옷장에서 신규 해금된 희귀·에픽·전설·신화 아이템을 입어 보세요!`, 4600);
+  };
+
+  const wGrid = document.getElementById('worldMountainGrid');
+  wGrid.innerHTML = '';
+  state.countryTour.forEach((mId, stepIdx) => {
+    const wm = master.world_mountains.find(x => x.id === mId) || master.world_mountains[0];
+    const isCleared = state.clearedMountains.has(wm.id);
+    const isCurrent = stepIdx === state.tourStep;
+    const isUnlocked = stepIdx <= state.tourStep || isCleared;
+    const d = document.createElement('div');
+    d.className = 'item-box' + (isCurrent ? ' equipped' : '');
+    d.innerHTML = `<div>
+      <div style="font-size:0.76rem;font-weight:800;color:#7c5ce6;">랜덤 투어 ${stepIdx + 1}번째 배정 산</div>
+      <strong>${wm.country_flag} ${wm.country_name} · ${wm.name}</strong>
+      <div style="font-size:0.78rem;color:#e35d3b;font-weight:700;margin:3px 0;">테마: ${wm.key_tier}</div>
+      <div style="font-size:0.78rem;color:#555;">전래동화: ${wm.folklore}</div>
+    </div>
+    <button class="btn ${isCurrent ? 'green' : isCleared ? 'blue' : isUnlocked ? 'primary' : ''}">
+      ${isCurrent ? '🥾 현재 등반 중 (클릭 시 이동)' : isCleared ? '✅ 정복 완료 (재등반)' : '🔒 이전 배정 산 정복 후 해금'}
+    </button>`;
+    if (isUnlocked) {
+      d.querySelector('button').onclick = () => {
+        state.tourStep = stepIdx; state.zoneIdx = 0; state.distM = 0;
+        saveGame(); buildCurrentZone();
+        document.getElementById('worldModal').style.display = 'none';
+        sfx.playBgm('trail');
+        showToast(`${wm.country_flag} ${wm.country_name} [${wm.name}] 등반 시작!`);
+      };
+    }
+    wGrid.appendChild(d);
+  });
+
+  const aGrid = document.getElementById('achGrid');
+  aGrid.innerHTML = '';
+  master.achievements.forEach(a => {
+    const ok = state.unlockedAch.has(a.id);
+    const d = document.createElement('div');
+    d.className = 'item-box' + (ok ? ' equipped' : '');
+    d.innerHTML = `<div><strong>${ok ? '🏆' : '⬜'} ${a.name}</strong><div style="font-size:0.8rem;color:#555;">${a.desc}</div></div>`;
+    aGrid.appendChild(d);
+  });
+  document.getElementById('worldModal').style.display = 'grid';
+}
+document.getElementById('btnOpenWorld').onclick = openWorldModal;
+document.getElementById('btnCloseWorld').onclick = () => { document.getElementById('worldModal').style.display = 'none'; sfx.playBgm('trail'); };
+
+function toggleSummitPhotoMode() {
+  if (state.mode === 'photo') {
+    sfx.shutter();
+    const link = document.createElement('a');
+    link.download = `lets-go-summit-${Date.now()}.png`;
+    link.href = renderer.domElement.toDataURL('image/png');
+    link.click();
+    state.mode = 'explore';
+    if (state.zoneIdx === master.zones.length - 1) {
+      completeMountainAndAdvanceTour();
+    } else {
+      sfx.playBgm('trail');
+      showToast('📸 등산 패션 인증샷 PNG 저장 완료!');
+    }
+  } else {
+    state.mode = 'photo';
+    sfx.playBgm('summit');
+    showToast('📸 포토 모드 전환! 한 번 더 누르면 PNG 인증샷 저장 (& 정상일 경우 다음 랜덤 국가 출발)!', 4400);
+  }
+}
+document.getElementById('btnSummitPhoto').onclick = toggleSummitPhotoMode;
+
+window.addEventListener('resize', syncPostProcessingSize);
+
+// ---------------- Main Loop ----------------
+buildCurrentZone();
+showToast(`🎲 v0.6 준비 완료! 이번 랜덤 출발지: ${getCurrentMountain().country_flag} ${getCurrentMountain().country_name} (${getTierMeta().short_label}) · 6종 주인공 · 절벽/밧줄 돌발 · Flow Music 탑재!`, 5000);
+
+const clock = new THREE.Clock();
+let bobPhase = 0;
+
+function animate() {
+  const dt = Math.min(0.05, clock.getDelta());
+  const zone = getZone();
+  const w = getWeather();
+
+  // Skeletal Animation State Machine
+  const isMoving = state.mode === 'explore' && (keys.forward || keys.back);
+  const isRacing = state.mode === 'minigame' && (mg.type === 'stair_race' || mg.type === 'mash');
+  activeMixers.forEach(entry => {
+    const want = entry.isPlayer ? (isRacing ? 'run' : isMoving ? 'walk' : 'idle') : (isRacing ? 'run' : 'idle');
+    if (want !== entry.cur) {
+      const prevAct = entry[entry.cur + 'Act'] || entry.walkAct || entry.idleAct;
+      const nextAct = entry[want + 'Act'] || entry.walkAct || entry.idleAct;
+      if (nextAct && nextAct !== prevAct) {
+        if (prevAct) prevAct.fadeOut(0.18);
+        nextAct.reset().fadeIn(0.18).play();
+      }
+      entry.cur = want;
+    }
+    entry.mixer.update(dt);
+  });
+
+  // Animate Waterfall Foam & 3D Minigame Stage Props
+  waterfallFoamMeshes.forEach((f, idx) => {
+    f.scale.setScalar(0.85 + Math.sin(clock.elapsedTime * 5 + idx) * 0.22);
+  });
+  if (mgStageGroup && mgStageGroup.userData.items) {
+    mgStageGroup.userData.items.forEach((it, idx) => {
+      if (it.flipT > 0) {
+        it.flipT = Math.max(0, it.flipT - dt * 2.6);
+        it.mesh.position.y = it.baseY + Math.sin(it.flipT * Math.PI) * 0.85;
+        it.mesh.rotation.x = (1 - it.flipT) * Math.PI * 2;
+      } else {
+        it.mesh.position.y = it.baseY + (mg.activeLane === idx ? Math.sin(clock.elapsedTime * 8) * 0.08 : 0);
+        it.mesh.rotation.x = 0;
+      }
+    });
+  }
+
+  if (state.mode === 'explore') {
+    const dir = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
+    if (keys.left) lateralX = Math.max(-1.05, lateralX - dt * 2.4);
+    if (keys.right) lateralX = Math.min(1.05, lateralX + dt * 2.4);
+
+    if (w.wind_push > 0.05) {
+      const gust = Math.sin(clock.elapsedTime * 1.9) * w.wind_push * 0.55;
+      lateralX = Math.max(-1.15, Math.min(1.15, lateralX + gust * dt));
+    }
+    state.temp = Math.max(15, Math.min(100, state.temp - w.temp_drain * dt * 1.4));
+
+    if (dir !== 0) {
+      bobPhase += dt * 10;
+      stepSoundTimer -= dt;
+      if (stepSoundTimer <= 0) { stepSoundTimer = 0.28; sfx.step(); }
+      const speed = 35 * w.speed_mult;
+      state.distM = Math.max(0, Math.min(zone.length_m, state.distM + dir * speed * dt));
+      state.stamina = Math.max(10, state.stamina - dt * 1.6);
+
+      suddenCooldown -= dt;
+      if (suddenCooldown <= 0 && dir > 0) {
+        suddenCooldown = 36;
+        triggerSuddenEvent();
+      }
+    } else {
+      state.stamina = Math.min(100, state.stamina + dt * 6);
+    }
+
+    // Rest Pavilion Spring Healing (u ~ 0.24 on Left Route)
+    const uNow = state.distM / zone.length_m;
+    if (!state.springUsedInZone && state.route === 'left' && Math.abs(uNow - 0.24) < 0.025) {
+      state.springUsedInZone = true;
+      state.stamina = 100; state.temp = 100;
+      if (state.lives < state.maxLives) state.lives++;
+      sfx.acorn();
+      showToast('💧 약수터 정자 도착! 시원한 약수로 체력·체온 100% & 라이프 +1 회복!');
+    }
+
+    // Collect Acorns
+    collectibleAcorns.forEach(ac => {
+      if (!ac.taken && ac.route === state.route && Math.abs(ac.distM - state.distM) < 9) {
+        ac.taken = true; ac.mesh.visible = false;
+        state.acorns += 8; state.zoneAcorns += 8;
+        sfx.acorn();
+      }
+    });
+
+    // NPC Encounter -> Opens Webtoon 2D Portrait Cut-In first!
+    for (const entry of zoneNpcEntries) {
+      if (state.clearedNpcs.has(entry.npc.id)) continue;
+      const sameRoute = entry.route === state.route || (entry.distM / zone.length_m >= 0.78);
+      if (sameRoute && Math.abs(entry.distM - state.distM) < 13) {
+        openNpcDialogueEncounter(entry.npc);
+        break;
+      }
+    }
+
+    // Zone Completion
+    if (state.distM >= zone.length_m - 2) {
+      if (state.zoneIdx < master.zones.length - 1) {
+        state.zoneIdx++;
+        state.distM = 0; state.checkpointM = 0; state.zoneAcorns = 0; state.badges += 1;
+        const nextZ = getZone();
+        const wIdx = master.weathers.findIndex(item => item.id === nextZ.default_weather);
+        if (wIdx >= 0) state.weatherIdx = wIdx;
+        sfx.win(); saveGame(); buildCurrentZone();
+        showToast(`🎊 구간 돌파! [🏅+1] 다음 구간: ${nextZ.name}`, 4000);
+      } else if (state.mode !== 'photo') {
+        state.mode = 'photo';
+        unlockAchievement('ach_summit_1950');
+        showToast('🏔️ 해발 1,950m 구름바위산 정상 정복! [📸 정상 포토모드]로 인증샷을 저장하세요!', 5000);
+      }
+    }
+    updateHUD();
+  } else if (state.mode === 'minigame') {
+    mg.elapsed += dt;
+    const tMult = getTierMeta().speed_mult || 1.0;
+    if (mg.type === 'timing') {
+      mg.needle += mg.needleVel * dt;
+      if (mg.needle > 1) { mg.needle = 1; mg.needleVel = -Math.abs(mg.needleVel); }
+      if (mg.needle < 0) { mg.needle = 0; mg.needleVel = Math.abs(mg.needleVel); }
+    } else if (mg.type === 'rope_swing') {
+      mg.ropePhase += dt * 2.9 * tMult;
+      mg.needle = 0.5 + Math.sin(mg.ropePhase) * 0.46;
+      if (mgStageGroup && mgStageGroup.userData.ropePivot) {
+        mgStageGroup.userData.ropePivot.rotation.z = Math.sin(mg.ropePhase) * 0.65;
+      }
+    } else if (mg.type === 'wobbly_bridge') {
+      const gust = Math.sin(mg.elapsed * 3.1) * 0.72 * tMult + Math.cos(mg.elapsed * 5.2) * 0.25 * (state.tierIdx + 1);
+      mg.bridgeTilt = Math.max(-1, Math.min(1, mg.bridgeTilt + gust * dt));
+      mg.needle = Math.max(0, Math.min(1, 0.5 + mg.bridgeTilt * 0.5));
+      if (mgStageGroup && mgStageGroup.userData.bridgeMesh) {
+        mgStageGroup.userData.bridgeMesh.rotation.x = mg.bridgeTilt * 0.42;
+      }
+      if (Math.abs(mg.bridgeTilt) >= 0.96) finishMinigame(false);
+    } else if (mg.type === 'balance') {
+      mg.progress = Math.max(0, Math.min(100, mg.progress + Math.sin(mg.elapsed * 2.5) * 28 * tMult * dt));
+      if (mg.progress <= 4 || mg.progress >= 96) finishMinigame(false);
+    } else {
+      mg.laneTimer += dt * tMult;
+      if (mg.laneTimer > 1.25) { mg.laneTimer = 0; mg.activeLane = Math.floor(Math.random() * 3); }
+    }
+    if (mg.active && mg.elapsed >= mg.timeLimit) {
+      finishMinigame(mg.type === 'balance' ? (mg.progress >= 30 && mg.progress <= 70) : mg.progress >= 100);
+    }
+    refreshMgUI();
+  }
+
+  // Player & Camera Placement
+  const u = Math.min(1, Math.max(0, state.distM / zone.length_m));
+  const tp = trailPoint(u, state.route, zone);
+  const hop = (state.mode === 'explore' && (keys.forward || keys.back)) ? Math.abs(Math.sin(bobPhase)) * 0.08 : 0;
+  const climbLift = (state.mode === 'minigame' && mg.type === 'rock_climbing') ? (mg.progress / 100) * 1.9 : 0;
+  const duelShiftX = (state.mode === 'minigame' && mg.kind === 'npc') ? -1.22 : 0;
+  playerObj.position.set(tp.x + lateralX + duelShiftX, tp.y + hop + climbLift, tp.z);
+
+  weatherPoints.position.copy(playerObj.position);
+  if (pMat.opacity > 0.05) {
+    const arr = pGeo.attributes.position.array;
+    const fallY = w.id === 'rain' ? 14 : w.id === 'snow' ? 3.2 : 2.2;
+    const pushX = w.id === 'wind' ? 9.5 : -1.2;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      arr[i * 3] += pushX * dt;
+      arr[i * 3 + 1] -= fallY * dt;
+      if (arr[i * 3 + 1] < -1) arr[i * 3 + 1] = 13;
+      if (arr[i * 3] > 14) arr[i * 3] = -14;
+      if (arr[i * 3] < -14) arr[i * 3] = 14;
+    }
+    pGeo.attributes.position.needsUpdate = true;
+  }
+
+  let camGoal, lookGoal;
+  if (state.mode === 'minigame' && mg.kind === 'npc' && mgStageGroup) {
+    playerObj.rotation.y = 1.12;
+    camGoal = new THREE.Vector3(mgStageGroup.position.x, mgStageGroup.position.y + 1.95, mgStageGroup.position.z + 4.35);
+    lookGoal = new THREE.Vector3(mgStageGroup.position.x, mgStageGroup.position.y + 0.85, mgStageGroup.position.z);
+  } else if (state.mode === 'minigame' || state.mode === 'dialogue') {
+    camGoal = new THREE.Vector3(playerObj.position.x + 1.3, playerObj.position.y + 2.4, playerObj.position.z + 4.4);
+    lookGoal = new THREE.Vector3(playerObj.position.x + 0.4, playerObj.position.y + 0.75, playerObj.position.z - 0.8);
+  } else if (state.mode === 'photo') {
+    playerObj.rotation.y = 0.15;
+    camGoal = new THREE.Vector3(playerObj.position.x + 0.4, playerObj.position.y + 1.8, playerObj.position.z + 3.8);
+    lookGoal = new THREE.Vector3(playerObj.position.x, playerObj.position.y + 0.9, playerObj.position.z - 0.5);
+  } else {
+    playerObj.rotation.y = Math.PI;
+    if (camera.fov !== 22) { camera.fov = 22; camera.updateProjectionMatrix(); }
+    camGoal = new THREE.Vector3(playerObj.position.x + 1.8, playerObj.position.y + 11.8, playerObj.position.z + 13.0);
+    lookGoal = new THREE.Vector3(playerObj.position.x - 0.3, playerObj.position.y + 0.4, playerObj.position.z - 2.8);
+  }
+  camera.position.lerp(camGoal, Math.min(1, dt * 5));
+  camera.lookAt(lookGoal);
+  sunLight.position.set(playerObj.position.x - 10, playerObj.position.y + 18, playerObj.position.z + 12);
+  sunLight.target.position.copy(playerObj.position);
+
+  if (state.dofEnabled) composer.render();
+  else outlineEffect.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+window.__summitGame = { state, master, triggerSuddenEvent, triggerHiddenMission, openLodgeModal, openZoneModal, openWorldModal };
+</script>
+</body>
+</html>

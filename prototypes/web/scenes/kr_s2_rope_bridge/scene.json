@@ -1,0 +1,26 @@
+{
+  "id": "kr_s2_rope_bridge",
+  "title": "2구간 · 계곡 다리길",
+  "size": [1376, 768],
+  "plate": "plate.jpg",
+  "front": "front.png",
+  "camera": { "fov": 30, "pitchDeg": 25, "dist": 14 },
+  "light": {
+    "hemi":   { "sky": "#ffe3b8", "ground": "#8c5a2c", "intensity": 1.5 },
+    "sun":    { "color": "#ffcb8a", "intensity": 3.4, "offset": [-6, 6, 4.5] },
+    "fill":   { "color": "#ffe6c8", "intensity": 2.0, "offset": [0.5, 2.5, 10] },
+    "bounce": { "color": "#ff9a4a", "intensity": 0.35, "offset": [1, -4, 5] },
+    "rim":    { "color": "#ffc27a", "intensity": 0.8, "offset": [5, 3, -6] }
+  },
+  "path": {
+    "mode": "vertical-plane",
+    "points": [[300,335],[370,318],[450,333],[550,350],[650,353],[750,347],[850,331],[930,313],[1000,293],[1060,277],[1150,272]],
+    "charPx": 160,
+    "charPxAt": 0.5
+  },
+  "deck": { "up": 34, "down": 32, "pressSigma": 60, "pressMax": 4 },
+  "shadow": { "color": "#3a1e0a", "tint": [0.46, 0.33, 0.22], "blob": 0.85, "cast": 0.6 },
+  "grade": { "warm": [1.03, 1.0, 0.94], "lift": [0.05, 0.03, 0.012], "sat": 1.0, "gain": 1.04, "grain": 0.012 },
+  "props": [],
+  "npcs": []
+}

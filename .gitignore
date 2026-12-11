@@ -1,8 +1,18 @@
+# Godot 4+
+.godot/
+build/
+export/
+*.translation
+
+# Rust tools
+tools/**/target/
+tools/**/target-gnu/
+
+# Node / Web inspect
 node_modules/
 dist/
-android/
-*.log
-.DS_Store
-build/
-godot/.godot/
-*.whl
+
+# Secrets (never commit)
+.env
+*.key
+*.jks
